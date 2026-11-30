@@ -50,6 +50,7 @@ décrivent les **changements** sans décrire l'état de départ.
 | `20261116090000_code_seance.sql` | Codes de séance SA1… | ☑ 2026-11-16 |
 | `20261124090000_phase_seance.sql` | Phase de séance P1… | ☑ 2026-11-24 |
 | `20261130080000_consigne_tempo_exercice.sql` | Consigne et tempo d'exercice | ☑ 2026-11-30 |
+| `20261130085000_tempo_source_unique.sql` | Tempo : source unique (APRÈS déploiement) | ☐ |
 
 Tous ces fichiers sont **additifs** : ils ajoutent des colonnes nullables, des contraintes qui ne
 mordent que sur des valeurs hors bornes, et une policy qui élargit l'accès. Aucun ne supprime, ne

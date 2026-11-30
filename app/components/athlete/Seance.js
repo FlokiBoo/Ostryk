@@ -174,7 +174,7 @@ function construireBlocs(session, ajouts = {}) {
           pas_sec: 5,
           unite_reps,
           pas_reps: unite_reps === 'secondes' ? 5 : 1,
-          tempo: e.tempo || details.map(d => d?.tempo).find(Boolean) || null,
+          tempo: e.tempo || null,
           instruction: e.instruction || null,
           note: e.note || null,
           // Coach uniquement (lot A9) : l'API sportif ne l'envoie jamais.

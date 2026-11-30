@@ -26,7 +26,8 @@ import ProfilTab from '@/app/components/athlete/ProfilTab'
 import Seance, { sessionProgressKey } from '@/app/components/athlete/Seance'
 import SectionTexteVideo, { FenetreVideo } from '@/app/components/SectionTexteVideo'
 import { sectionDeSeance } from '@/lib/sectionsTexte'
-import TempoBadge, { getTempoDisplay } from '@/app/components/TempoBadge'
+import TempoBadge from '@/app/components/TempoBadge'
+import TexteRiche from '@/app/components/TexteRiche'
 import { unitesDeSerie, secondesPrescrites } from '@/lib/unitesSerie'
 import { UNITS, unitOf, formatPerformance } from '@/app/components/TrackedMovementsBlock'
 import TimerModal from '@/app/components/TimerModal'
@@ -2188,7 +2189,8 @@ function SessionCard({ session, idx, isOpen, isCompleted, isSkipped = false, onT
                         {exo.rest && <Pill value={exo.rest} label="récup" color="#EFF6FF" textColor="#1D4ED8" />}
                       </div>
                     )}
-                    <TempoBadge tempo={getTempoDisplay(exo.set_details)} />
+                    <TempoBadge tempo={exo.tempo} />
+                    {exo.instruction && <div style={{ fontSize: 13, color: 'var(--text)', marginTop: 8, lineHeight: 1.5, whiteSpace: 'pre-wrap', borderLeft: '2px solid var(--bordeaux)', paddingLeft: 8 }}><TexteRiche texte={exo.instruction} couleurLien="var(--bordeaux)" /></div>}
                     {exo.note && <div style={{ fontSize: 12, color: 'var(--text2)', fontStyle: 'italic', marginTop: 8, lineHeight: 1.5, whiteSpace: 'pre-wrap' }}>{exo.note}</div>}
                   </div>
                   {(session.circuits || []).filter(c => circuitSlot(c) === ei + 1).map(c => renderCircuit(c))}
@@ -2245,7 +2247,8 @@ function SessionCard({ session, idx, isOpen, isCompleted, isSkipped = false, onT
                   contrairement au détail sets/reps/pace ci-dessous, c'est une note permanente que
                   l'athlète doit pouvoir relire pendant tout l'exercice (ex: consigne de respiration
                   sur un run), pas un détail de saisie qui ne sert plus une fois enregistré. */}
-              {!isCollapsed && <TempoBadge tempo={getTempoDisplay(exo.set_details)} />}
+              {!isCollapsed && <TempoBadge tempo={exo.tempo} />}
+              {exo.instruction && <div style={{ fontSize: 13, color: 'var(--text)', marginTop: 4, lineHeight: 1.5, whiteSpace: 'pre-wrap', borderLeft: '2px solid var(--bordeaux)', paddingLeft: 8 }}><TexteRiche texte={exo.instruction} couleurLien="var(--bordeaux)" /></div>}
               {exo.note && <div style={{ fontSize: 12, color: 'var(--text2)', fontStyle: 'italic', marginTop: 4, lineHeight: 1.5, whiteSpace: 'pre-wrap' }}>{exo.note}</div>}
 
               {!isCollapsed && <>

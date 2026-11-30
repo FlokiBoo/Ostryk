@@ -210,7 +210,7 @@ function groupExercisesIntoBlocks(rows, musclesMap = {}) {
         if (!unitesParDefaut(unitesExo)) unites[exId] = unitesExo
         r.set_details.forEach((d, i) => {
           const set = sets[i]
-          if (set && d && (d.reps || d.kg != null || d.sec != null || d.tempo)) {
+          if (set && d && (d.reps || d.kg != null || d.sec != null)) {
             setValues[`${set.id}:${exId}`] = { reps: d.reps || '', kg: d.kg != null ? String(d.kg) : '', sec: d.sec != null ? String(d.sec) : '', tempo: d.tempo || '' }
           }
         })
@@ -235,8 +235,8 @@ function groupExercisesIntoBlocks(rows, musclesMap = {}) {
         muscles: musclesMap[r.name.trim().toLowerCase()] || '',
         focus_muscles: r.focus_muscles || '',
         materiel: r.materiel || '',
-        // Tempo d'exercice : colonne dédiée, sinon (séances d'avant) le premier tempo de série.
-        tempo: r.tempo || (Array.isArray(r.set_details) ? r.set_details.map(d => d?.tempo).find(Boolean) : '') || '',
+        // Seule source du tempo : program_exercises.tempo (plus aucun tempo par série).
+        tempo: r.tempo || '',
         instruction: r.instruction || '',
       })),
       sets,
@@ -382,7 +382,6 @@ function flattenBlocksToExerciseRows(blocks, activityMode) {
             reps: v?.reps || null,
             kg: nombre('kg', v?.kg),
             sec: nombre('sec', v?.sec),
-            tempo: ex.tempo || null,
             note: block.setNotes?.[`${s.id}:${ex.id}`] || null,
             ...(unitesParDefaut(unites) ? {} : { unites }),
           }
@@ -401,7 +400,7 @@ function flattenBlocksToExerciseRows(blocks, activityMode) {
           pct_low: null,
           pct_high: null,
           cardio_structure: null,
-          set_details: setDetails.some(d => d.reps || d.kg != null || d.sec != null || d.tempo || d.note) || !unitesParDefaut(unites) ? setDetails : null,
+          set_details: setDetails.some(d => d.reps || d.kg != null || d.sec != null || d.note) || !unitesParDefaut(unites) ? setDetails : null,
           timer_config,
           focus_muscles: ex.focus_muscles || null,
         })
@@ -1875,7 +1874,7 @@ export default function SessionBlockEditor({ sessionId, backHref, canManageCatal
       if (i !== activeBlockIndex) return b
       const key = setCellKey(setId, exerciseId)
       const setValues = { ...(b.setValues || {}) }
-      setValues[key] = { ...(setValues[key] || { reps: '', kg: '', sec: '', tempo: '' }), [field]: value }
+      setValues[key] = { ...(setValues[key] || { reps: '', kg: '', sec: '' }), [field]: value }
       return { ...b, setValues }
     }))
     setUnsavedChanges(true)
@@ -2899,7 +2898,7 @@ export default function SessionBlockEditor({ sessionId, backHref, canManageCatal
                           </div>
                           {activeBlock.exercises.map(ex => {
                             const hasNote = Boolean(activeBlock.setNotes?.[setCellKey(s.id, ex.id)])
-                            const value = activeBlock.setValues?.[setCellKey(s.id, ex.id)] || { reps: '', kg: '', sec: '', tempo: '' }
+                            const value = activeBlock.setValues?.[setCellKey(s.id, ex.id)] || { reps: '', kg: '', sec: '' }
                             const unites = activeBlock.unites?.[ex.id] || UNITES_PAR_DEFAUT
                             return (
                               <div key={ex.id} style={{ marginBottom: 10 }}>

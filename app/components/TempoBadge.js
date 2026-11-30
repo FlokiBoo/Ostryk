@@ -17,18 +17,6 @@ function describeDigit(d) {
   return d.toUpperCase() === 'X' ? 'Le plus vite possible' : `${d} seconde${d === '1' ? '' : 's'}`
 }
 
-// Résume les tempos saisis par set (program_exercises.set_details[].tempo) en une seule chaîne à
-// afficher : un tempo unique si tous les sets saisis sont identiques, sinon le détail par set pour
-// ne pas faire croire à l'athlète qu'un seul tempo s'applique à toute la série.
-export function getTempoDisplay(setDetails) {
-  if (!Array.isArray(setDetails)) return null
-  const tempos = setDetails.map(d => d?.tempo || null)
-  if (!tempos.some(Boolean)) return null
-  const distinct = [...new Set(tempos.filter(Boolean))]
-  if (distinct.length === 1 && tempos.every(t => t === distinct[0] || !t)) return distinct[0]
-  return tempos.map((t, i) => t ? `S${i + 1} ${t}` : null).filter(Boolean).join(' · ')
-}
-
 // Badge "Tempo 3010" affiché sous le nom de l'exercice — au tap, explique la lecture du tempo
 // (une saisie par exercice, rarement consultée : on évite d'occuper l'écran en permanence avec le
 // détail des 4 phases).
