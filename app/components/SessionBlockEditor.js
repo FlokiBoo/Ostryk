@@ -19,13 +19,13 @@ import { MUSCLE_GROUPS as REAL_MUSCLE_GROUPS, JOINT_GROUPS } from '@/app/compone
 import { parseMusclesFromText } from '@/app/components/CelebrationModal'
 import { isCardioMovementName, cardioMovementSortKey, PACE_BASES } from '@/lib/raceEstimates'
 import { hasCardioSteps } from '@/lib/cardioSteps'
-import { UNITES_SERIE, UNITES_PAR_DEFAUT, unitesParDefaut, unitesDeSerie } from '@/lib/unitesSerie'
+import { MESURES, CLES_MESURES, mesuresDeLigne, mesuresParDefaut, valeursSerie } from '@/lib/mesuresSerie'
 import CardioStepEditor from '@/app/components/CardioStepEditor'
 import {
   X, TextB, TextItalic, LinkSimple, ListBullets, TextTSlash,
   CaretLeft, CaretRight, ArrowsDownUp, Plus, FileText, Flame, Snowflake, Barbell,
   DotsThreeVertical, Info, MagnifyingGlass, Check, Timer, DotsSixVertical,
-  ArrowsClockwise, Heartbeat, CopySimple, Lightbulb, Target, Eye, EyeSlash, Backpack, CaretDown, ClockCounterClockwise, FilePdf,
+  ArrowsClockwise, Heartbeat, CopySimple, Lightbulb, Target, Eye, EyeSlash, Backpack, ClockCounterClockwise, FilePdf,
 } from '@phosphor-icons/react'
 import { SortableGroup, SortableItem } from '@/app/components/SortableItem'
 import TimerConfigEditor, { defaultTimerConfig } from '@/app/components/TimerConfigEditor'
@@ -188,33 +188,21 @@ function groupExercisesIntoBlocks(rows, musclesMap = {}) {
     const sets = Array.from({ length: setCount }, (_, i) => ({ id: `set-${firstId}-${i}` }))
     const setNotes = {}
     const setValues = {}
-    const unites = {}
     const paceValues = {}
     const cardioStructures = {}
-    // Notes par set : relues depuis set_details[i].note quand l'éditeur les y a écrites. Sinon
-    // (anciennes séances, copies, vue cardio), `note` — un seul texte par exercice — est réattaché
-    // au premier set ET sous une clé "note:<ex>" dédiée (vue cardio, pas de grille de sets).
+    // Une seule source par donnée : la consigne d'exercice (ex.instruction) pour tout l'exercice,
+    // set_details[i].note pour une série, set_details[i].values pour ses mesures — y compris celles
+    // des colonnes masquées, qui réapparaissent si la colonne revient.
     g.rows.forEach(r => {
       const exId = `ex-${r.id}`
-      const notesParSet = Array.isArray(r.set_details) && r.set_details.some(d => d?.note)
-      if (r.note) {
-        if (!notesParSet) setNotes[`${sets[0].id}:${exId}`] = r.note
-        setNotes[`note:${exId}`] = r.note
-      }
-      if (notesParSet) {
-        r.set_details.forEach((d, i) => { if (sets[i] && d?.note) setNotes[`${sets[i].id}:${exId}`] = d.note })
-      }
-      // set_details : reps/kg/sec par set, index-aligné sur `sets` (voir flattenBlocksToExerciseRows).
-      if (Array.isArray(r.set_details)) {
-        const unitesExo = unitesDeSerie(r.set_details)
-        if (!unitesParDefaut(unitesExo)) unites[exId] = unitesExo
-        r.set_details.forEach((d, i) => {
-          const set = sets[i]
-          if (set && d && (d.reps || d.kg != null || d.sec != null)) {
-            setValues[`${set.id}:${exId}`] = { reps: d.reps || '', kg: d.kg != null ? String(d.kg) : '', sec: d.sec != null ? String(d.sec) : '', tempo: d.tempo || '' }
-          }
-        })
-      }
+      sets.forEach((set, i) => {
+        const d = Array.isArray(r.set_details) ? r.set_details[i] : null
+        if (d?.note) setNotes[`${set.id}:${exId}`] = d.note
+        const valeurs = valeursSerie(r, i)
+        if (Object.keys(valeurs).length) {
+          setValues[`${set.id}:${exId}`] = Object.fromEntries(Object.entries(valeurs).map(([k, v]) => [k, v == null ? '' : String(v)]))
+        }
+      })
       if (r.pace_base || r.pct_low != null || r.pct_high != null) {
         paceValues[exId] = { base: r.pace_base || '', pctLow: r.pct_low ?? '', pctHigh: r.pct_high ?? '' }
       }
@@ -238,12 +226,12 @@ function groupExercisesIntoBlocks(rows, musclesMap = {}) {
         // Seule source du tempo : program_exercises.tempo (plus aucun tempo par série).
         tempo: r.tempo || '',
         instruction: r.instruction || '',
+        metrics: mesuresDeLigne(r),
       })),
       sets,
       restSeconds: parseRestToSeconds(g.rows[0].rest),
       setNotes,
       setValues,
-      unites,
       paceValues,
       cardioStructures,
       // Timer lié au bloc entier (superset compris) : porté par le premier exercice du bloc
@@ -348,9 +336,10 @@ function flattenBlocksToExerciseRows(blocks, activityMode) {
           name: ex.name,
           sets: null,
           rest: null,
-          note: block.setNotes?.[`note:${ex.id}`] || null,
+          note: null,
           instruction: ex.instruction?.trim() || null,
           tempo: null,
+          metrics: null,
           materiel: ex.materiel || null,
           superset_group: supersetToken,
           pace_base: pace.base || null,
@@ -362,45 +351,37 @@ function flattenBlocksToExerciseRows(blocks, activityMode) {
           cardio_structure: block.cardioStructures?.[ex.id] || null,
         })
       } else {
-        // addSet recopie la note du set précédent sur le nouveau set (voir plus haut) : sans
-        // dédoublonnage ici, une note laissée identique d'un set à l'autre serait répétée autant
-        // de fois que de sets dans le texte final vu par l'athlète.
-        const notes = [...new Set(
-          (block.sets || [])
-            .map(s => block.setNotes?.[`${s.id}:${ex.id}`])
-            .filter(Boolean)
-        )]
-        // Reps/kg gardent leur granularité par set (contrairement à `note` ci-dessus, fusionnée
-        // en une seule chaîne) : un tableau index-aligné sur `sets`, relu par groupExercisesIntoBlocks.
-        // Seules les mesures affichées sont écrites : une valeur restée dans une unité retirée ne
-        // doit pas réapparaître côté sportif.
-        const unites = block.unites?.[ex.id] || UNITES_PAR_DEFAUT
-        const nombre = (unite, v) => unites.includes(unite) && v !== '' && v != null && !Number.isNaN(parseFloat(v)) ? parseFloat(v) : null
+        // Toutes les valeurs saisies sont écrites, colonnes masquées comprises : masquer une
+        // colonne ne supprime rien (la vue sportif n'affiche que ex.metrics).
         const setDetails = (block.sets || []).map(s => {
-          const v = block.setValues?.[`${s.id}:${ex.id}`]
-          return {
-            reps: v?.reps || null,
-            kg: nombre('kg', v?.kg),
-            sec: nombre('sec', v?.sec),
-            note: block.setNotes?.[`${s.id}:${ex.id}`] || null,
-            ...(unitesParDefaut(unites) ? {} : { unites }),
-          }
+          const v = block.setValues?.[`${s.id}:${ex.id}`] || {}
+          const values = {}
+          CLES_MESURES.forEach(cle => {
+            const brut = v[cle]
+            if (brut === '' || brut == null) return
+            if (MESURES[cle].texte) { values[cle] = String(brut).trim(); return }
+            const n = parseFloat(String(brut).replace(',', '.'))
+            if (!Number.isNaN(n)) values[cle] = n
+          })
+          const note = block.setNotes?.[`${s.id}:${ex.id}`] || null
+          return { values, ...(note ? { note } : {}) }
         })
         rows.push({
           block_type: block.type,
           name: ex.name,
           sets: block.sets?.length || 1,
           rest: formatRestLabel(block.restSeconds ?? 60),
-          note: notes.length ? notes.join(' / ') : null,
+          note: null,
           instruction: ex.instruction?.trim() || null,
           tempo: ex.tempo || null,
+          metrics: ex.metrics?.length ? ex.metrics : mesuresParDefaut(ex.name),
           materiel: ex.materiel || null,
           superset_group: supersetToken,
           pace_base: null,
           pct_low: null,
           pct_high: null,
           cardio_structure: null,
-          set_details: setDetails.some(d => d.reps || d.kg != null || d.sec != null || d.note) || !unitesParDefaut(unites) ? setDetails : null,
+          set_details: setDetails.some(d => Object.keys(d.values).length || d.note) ? setDetails : null,
           timer_config,
           focus_muscles: ex.focus_muscles || null,
         })
@@ -431,7 +412,7 @@ const stable = v => JSON.stringify(v, (k, x) => (x && typeof x === 'object' && !
 const estVide = v => v === undefined || v === null || v === '' || (Array.isArray(v) && v.length === 0)
 
 // Tout ce qui se règle sur un exercice en dehors de son nom et de sa consigne.
-const PRESCRIPTION = ['sets', 'rest', 'set_details', 'tempo', 'instruction', 'materiel', 'focus_muscles', 'pace_base', 'pct_low', 'pct_high', 'cardio_structure', 'timer_config']
+const PRESCRIPTION = ['sets', 'rest', 'set_details', 'metrics', 'tempo', 'materiel', 'focus_muscles', 'pace_base', 'pct_low', 'pct_high', 'cardio_structure', 'timer_config']
 const prescriptionDe = r => stable(Object.fromEntries(PRESCRIPTION.map(k => [k, estVide(r?.[k]) ? null : r[k]])))
 
 // Ce qui a été enregistré, par id d'exercice de l'éditeur : son code (A1…), son nom, sa consigne,
@@ -443,7 +424,7 @@ function etatParExercice(rows, ids, bruts = rows) {
   rows.forEach((r, i) => {
     if (ids[i]) {
       etat[ids[i]] = {
-        code: codes[i], nom: (r.name || '').trim(), note: (r.note || '').trim(),
+        code: codes[i], nom: (r.name || '').trim(), note: (r.instruction || '').trim(),
         presc: prescriptionDe(r), prescBrute: prescriptionDe(bruts[i]),
       }
     }
@@ -501,7 +482,7 @@ function changementsDepuis(avant, rows, ids) {
     ajout = null
     ancre = { code: prev.code, superset_group: r.superset_group, block_type: r.block_type }
     const nom = (r.name || '').trim()
-    const note = (r.note || '').trim()
+    const note = (r.instruction || '').trim()
     if (prev.nom && nom && !memeNom(prev.nom, nom)) {
       changements.push({ type: 'remplacement', code: prev.code, codeAffiche: code, ancien: prev.nom, nouveau: nom })
     }
@@ -800,7 +781,6 @@ export default function SessionBlockEditor({ sessionId, backHref, canManageCatal
   // copySetValueToAllSets — un seul à la fois, comme les autres popovers de ce fichier (RestDivider).
   const [copyMenuOpenKey, setCopyMenuOpenKey] = useState(null)
   // Popover de choix d'unité (kg / secondes) : `${setCellKey}:${rang de la mesure}`.
-  const [uniteMenuOpenKey, setUniteMenuOpenKey] = useState(null)
   const blockIdCounter = useRef(0)
   // Bloc créé par « Add exercise / circuit » en attente de son premier exercice : retiré si la
   // modale se ferme sans qu'on en ait choisi un (sinon un clic raté laissait un bloc vide).
@@ -822,7 +802,7 @@ export default function SessionBlockEditor({ sessionId, backHref, canManageCatal
     async function load() {
       const [{ data: sessionRow }, { data: exerciseRows }, { data: movs }] = await Promise.all([
         supabase.from('program_sessions').select('id, program_id, phase_numero, seance_lettre, seance_numero, title, coach_notes, circuits, session_type, recurring_daily_target, activity_mode, warmup_block, cooldown_block, warmup_content, cooldown_content, timer_config, activation, activation_videos, materiel, hidden_until_run, programs(group_id)').eq('id', sessionId).single(),
-        supabase.from('program_exercises').select('id, order_index, name, sets, rest, note, instruction, tempo, materiel, superset_group, block_type, pace_base, pct_low, pct_high, set_details, timer_config, focus_muscles, cardio_structure').eq('program_session_id', sessionId).order('order_index'),
+        supabase.from('program_exercises').select('id, order_index, name, sets, rest, instruction, tempo, metrics, materiel, superset_group, block_type, pace_base, pct_low, pct_high, set_details, timer_config, focus_muscles, cardio_structure').eq('program_session_id', sessionId).order('order_index'),
         // Bibliothèque récupérée en entier (petit volume) plutôt que filtrée par nom — sensible à
         // la casse côté Postgres, raterait silencieusement un nom mal accordé. Même approche que
         // l'ancien éditeur plein écran (page.js:629-638).
@@ -1149,7 +1129,7 @@ export default function SessionBlockEditor({ sessionId, backHref, canManageCatal
         : circuit))
     }
     const champsExo = ch => (ch.type === 'remplacement' ? { name: ch.nouveau }
-      : ch.type === 'consigne' ? { note: ch.nouvelle || null }
+      : ch.type === 'consigne' ? { instruction: ch.nouvelle || null }
         : ch.valeurs)
     const maj = propagation.flatMap(ch => (ch.type === 'ajout' || ch.type === 'suppression' ? [] : cochees(ch).map(t => ({
       t,
@@ -1270,10 +1250,6 @@ export default function SessionBlockEditor({ sessionId, backHref, canManageCatal
     Object.entries(original.paceValues || {}).forEach(([exId, value]) => {
       paceValues[exerciseIdMap.get(exId) ?? exId] = value
     })
-    const unites = {}
-    Object.entries(original.unites || {}).forEach(([exId, value]) => {
-      unites[exerciseIdMap.get(exId) ?? exId] = value
-    })
     const cardioStructures = {}
     Object.entries(original.cardioStructures || {}).forEach(([exId, value]) => {
       cardioStructures[exerciseIdMap.get(exId) ?? exId] = value
@@ -1287,7 +1263,6 @@ export default function SessionBlockEditor({ sessionId, backHref, canManageCatal
       sets,
       setNotes: remapRecord(original.setNotes),
       setValues: remapRecord(original.setValues),
-      unites,
       paceValues,
       cardioStructures,
     }
@@ -1498,11 +1473,9 @@ export default function SessionBlockEditor({ sessionId, backHref, canManageCatal
       const setNotes = Object.fromEntries(Object.entries(b.setNotes || {}).filter(([k]) => !dropKey(k)))
       const paceValues = { ...(b.paceValues || {}) }
       delete paceValues[exerciseId]
-      const unites = { ...(b.unites || {}) }
-      delete unites[exerciseId]
       const cardioStructures = { ...(b.cardioStructures || {}) }
       delete cardioStructures[exerciseId]
-      return { ...b, exercises, setValues, setNotes, unites, paceValues, cardioStructures }
+      return { ...b, exercises, setValues, setNotes, paceValues, cardioStructures }
     }))
     setUnsavedChanges(true)
     setExerciseMenuOpenId(null)
@@ -1596,7 +1569,7 @@ export default function SessionBlockEditor({ sessionId, backHref, canManageCatal
     try {
       const [{ data: seance }, { data: exercises }, { data: movs }, { data: athlete }] = await Promise.all([
         supabase.from('program_sessions').select('title, coach_notes, materiel, circuits, activation, activation_videos, warmup_block, cooldown_block, warmup_content, cooldown_content, programs(title)').eq('id', sessionId).single(),
-        supabase.from('program_exercises').select('id, order_index, name, sets, reps, kg, rest, note, materiel, superset_group, block_type, pace_base, pct_low, pct_high, set_details, cardio_structure').eq('program_session_id', sessionId).order('order_index'),
+        supabase.from('program_exercises').select('id, order_index, name, sets, reps, kg, rest, instruction, tempo, metrics, materiel, superset_group, block_type, pace_base, pct_low, pct_high, set_details, cardio_structure').eq('program_session_id', sessionId).order('order_index'),
         supabase.from('movements').select('id, name, video_url, youtube_url'),
         athleteId ? supabase.from('athletes').select('name').eq('id', athleteId).maybeSingle() : Promise.resolve({ data: null }),
       ])
@@ -1643,7 +1616,7 @@ export default function SessionBlockEditor({ sessionId, backHref, canManageCatal
     const exoIds = programs.flatMap(p => p.sessions.flatMap(s => s.exercises.map(e => e.id)))
     const seanceIds = programs.flatMap(p => p.sessions.map(s => s.id))
     const [{ data: sets }, { data: logs }, { data: comps }] = exoIds.length ? await Promise.all([
-      supabase.from('program_exercise_sets').select('program_exercise_id, set_index, reps_done, kg_done, sec_done').eq('athlete_id', athleteId).in('program_exercise_id', exoIds).order('set_index'),
+      supabase.from('program_exercise_sets').select('program_exercise_id, set_index, reps_done, kg_done, sec_done, values_done').eq('athlete_id', athleteId).in('program_exercise_id', exoIds).order('set_index'),
       supabase.from('program_exercise_logs').select('program_exercise_id, sets_done, reps_done, kg_done, note').eq('athlete_id', athleteId).in('program_exercise_id', exoIds),
       supabase.from('program_completions').select('program_session_id, completed_at').eq('athlete_id', athleteId).in('program_session_id', seanceIds),
     ]) : [{ data: [] }, { data: [] }, { data: [] }]
@@ -1693,7 +1666,7 @@ export default function SessionBlockEditor({ sessionId, backHref, canManageCatal
       if (i !== activeBlockIndex) return b
       const sets = b.sets?.length > 0 ? b.sets : [{ id: nextBlockId() }]
       const restSeconds = b.restSeconds ?? 60
-      return { ...b, exercises: [...(b.exercises || []), { id: nextBlockId(), name: ex.name, muscles: ex.muscles }], sets, restSeconds }
+      return { ...b, exercises: [...(b.exercises || []), { id: nextBlockId(), name: ex.name, muscles: ex.muscles, metrics: mesuresParDefaut(ex.name) }], sets, restSeconds }
     }))
     setUnsavedChanges(true)
     setExercisesModalOpen(false)
@@ -1724,7 +1697,7 @@ export default function SessionBlockEditor({ sessionId, backHref, canManageCatal
         i === activeBlockIndex
           ? {
               ...b,
-              exercises: [...(b.exercises || []), { id: nextBlockId(), name: pendingExercise.name, muscles: pendingExercise.muscles }],
+              exercises: [...(b.exercises || []), { id: nextBlockId(), name: pendingExercise.name, muscles: pendingExercise.muscles, metrics: mesuresParDefaut(pendingExercise.name) }],
               sets: newSets,
               restSeconds: pendingRest,
             }
@@ -1800,7 +1773,7 @@ export default function SessionBlockEditor({ sessionId, backHref, canManageCatal
       if (i !== activeBlockIndex) return b
       const newExercises = [
         ...(b.exercises || []),
-        ...pendingCircuitExercises.map(ex => ({ id: nextBlockId(), name: ex.name, muscles: ex.muscles })),
+        ...pendingCircuitExercises.map(ex => ({ id: nextBlockId(), name: ex.name, muscles: ex.muscles, metrics: mesuresParDefaut(ex.name) })),
       ]
       const sets = b.sets?.length > 0 ? b.sets : Array.from({ length: 3 }, () => ({ id: nextBlockId() }))
       const restSeconds = b.restSeconds ?? 60
@@ -1874,48 +1847,33 @@ export default function SessionBlockEditor({ sessionId, backHref, canManageCatal
       if (i !== activeBlockIndex) return b
       const key = setCellKey(setId, exerciseId)
       const setValues = { ...(b.setValues || {}) }
-      setValues[key] = { ...(setValues[key] || { reps: '', kg: '', sec: '' }), [field]: value }
+      setValues[key] = { ...(setValues[key] || {}), [field]: value }
       return { ...b, setValues }
     }))
     setUnsavedChanges(true)
   }
 
-  // Mesures affichées à côté des reps (kg, secondes, ou les deux) : un choix par exercice, valable
-  // pour tous les sets du bloc — un maintien reste un maintien d'un set à l'autre.
-  const updateUnites = (exerciseId, transformer) => {
-    setBlocks(blocks.map((b, i) => {
-      if (i !== activeBlockIndex) return b
-      const avant = b.unites?.[exerciseId] || UNITES_PAR_DEFAUT
-      const apres = transformer(avant)
-      const setValues = { ...(b.setValues || {}) }
-      // Une seule mesure dont on change l'unité : le nombre déjà tapé suit la case.
-      const renomme = avant.length === 1 && apres.length === 1 && avant[0] !== apres[0]
-      for (const s of (b.sets || [])) {
-        const key = setCellKey(s.id, exerciseId)
-        const v = setValues[key]
-        if (!v) continue
-        const suivant = { ...v }
-        if (renomme) suivant[apres[0]] = v[avant[0]] || ''
-        Object.keys(UNITES_SERIE).forEach(u => { if (!apres.includes(u)) suivant[u] = '' })
-        setValues[key] = suivant
-      }
-      return { ...b, setValues, unites: { ...(b.unites || {}), [exerciseId]: apres } }
-    }))
+  // Colonnes de mesure d'un exercice (ex.metrics) : retirer une colonne la masque seulement, ses
+  // valeurs restent dans setValues et reviennent si on la remet.
+  const mesuresDe = ex => (ex?.metrics?.length ? ex.metrics : mesuresParDefaut(ex?.name))
+  const changerMesures = (exerciseId, transformer) => {
+    setBlocks(blocks.map((b, i) => (i !== activeBlockIndex ? b : {
+      ...b, exercises: (b.exercises || []).map(e => (e.id === exerciseId ? { ...e, metrics: transformer(mesuresDe(e)) } : e)),
+    })))
     setUnsavedChanges(true)
   }
-
-  // Choisir l'unité déjà prise par l'autre case échange simplement les deux.
-  const changeUnite = (exerciseId, rang, unite) => updateUnites(exerciseId, avant => {
-    if (avant[rang] === unite) return avant
-    return avant.includes(unite) ? [...avant].reverse() : avant.map((u, k) => (k === rang ? unite : u))
+  const ajouterMesure = (exerciseId, cle) => changerMesures(exerciseId, m => (m.includes(cle) ? m : [...m, cle]))
+  const retirerMesure = (exerciseId, cle) => changerMesures(exerciseId, m => (m.length > 1 ? m.filter(x => x !== cle) : m))
+  // Glisser une étiquette sur une autre : elle prend sa place (un seul setState, ordre recalculé
+  // depuis l'état courant — pas de suite d'appels pas à pas comme SortableGroup).
+  const deplacerMesure = (exerciseId, cle, versCle) => changerMesures(exerciseId, m => {
+    if (cle === versCle || !m.includes(cle) || !m.includes(versCle)) return m
+    const sans = m.filter(x => x !== cle)
+    const k = sans.indexOf(versCle) + (m.indexOf(cle) < m.indexOf(versCle) ? 1 : 0)
+    return [...sans.slice(0, k), cle, ...sans.slice(k)]
   })
-  const addUnite = (exerciseId) => updateUnites(exerciseId, avant => {
-    const libre = Object.keys(UNITES_SERIE).find(u => !avant.includes(u))
-    return libre ? [...avant, libre] : avant
-  })
-  const removeUnite = (exerciseId, rang) => updateUnites(exerciseId, avant => (
-    avant.length > 1 ? avant.filter((_, k) => k !== rang) : avant
-  ))
+  const [mesureGlissee, setMesureGlissee] = useState(null)
+  const [menuMesuresExId, setMenuMesuresExId] = useState(null)
 
   // Copie reps+kg d'un set vers le set juste après, pour ce même exercice.
   const copySetValueToNextSet = (setId, exerciseId) => {
@@ -2772,7 +2730,6 @@ export default function SessionBlockEditor({ sessionId, backHref, canManageCatal
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                     {activeBlock.exercises.map(ex => {
                       const pace = activeBlock.paceValues?.[ex.id] || { base: '', pctLow: '', pctHigh: '' }
-                      const hasNote = Boolean(activeBlock.setNotes?.[setCellKey('note', ex.id)])
                       const cardioStructure = activeBlock.cardioStructures?.[ex.id] || null
                       const hasSteps = hasCardioSteps(cardioStructure)
                       const stepEditorOpen = cardioStepEditorExId === ex.id
@@ -2805,16 +2762,15 @@ export default function SessionBlockEditor({ sessionId, backHref, canManageCatal
                             />
                             <span style={{ fontSize: 13, color: c.textMuted }}>%</span>
                           </div>
+                          <textarea
+                            value={ex.instruction || ''}
+                            onChange={e => updateExerciseField(ex.id, 'instruction', e.target.value)}
+                            placeholder="Consigne de l'exercice"
+                            aria-label={`Consigne — ${ex.name}`}
+                            rows={2}
+                            style={{ width: '100%', boxSizing: 'border-box', border: `1px solid ${c.border}`, borderRadius: 6, padding: '8px 10px', fontSize: 13, outline: 'none', resize: 'vertical', fontFamily: 'inherit', color: c.text, background: c.bg, marginBottom: 8 }}
+                          />
                           <div style={{ display: 'flex', gap: 8 }}>
-                            <button
-                              onClick={() => openSetNotesModal('note', ex.id)}
-                              style={{
-                                display: 'flex', alignItems: 'center', gap: 6, borderRadius: 6, padding: '6px 10px', fontSize: 12, cursor: 'pointer',
-                                border: `1px solid ${hasNote ? c.blue : c.border}`, background: hasNote ? c.blueBorder : c.bg, color: hasNote ? c.blue : c.text,
-                              }}
-                            >
-                              <FileText size={14} /> Notes
-                            </button>
                             <button
                               onClick={() => setCardioStepEditorExId(stepEditorOpen ? null : ex.id)}
                               title="Structurer l'effort en plusieurs steps (échauffement/effort/récup), pour l'export .FIT montre"
@@ -2865,6 +2821,73 @@ export default function SessionBlockEditor({ sessionId, backHref, canManageCatal
                             style={{ width: 70, boxSizing: 'border-box', textAlign: 'center', letterSpacing: '2px', border: `1px solid ${c.border}`, borderRadius: 6, padding: '6px 6px', fontSize: 14, outline: 'none', fontFamily: 'inherit' }}
                           />
                         </div>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginBottom: 8 }}>
+                          <span style={{ fontSize: 12, color: c.textMuted, marginRight: 2 }}>Mesures</span>
+                          {mesuresDe(ex).map(cle => (
+                            <span
+                              key={cle}
+                              draggable
+                              onDragStart={e => { setMesureGlissee({ exId: ex.id, cle }); e.dataTransfer.effectAllowed = 'move' }}
+                              onDragOver={e => { if (mesureGlissee?.exId === ex.id) e.preventDefault() }}
+                              onDrop={e => { e.preventDefault(); if (mesureGlissee?.exId === ex.id) deplacerMesure(ex.id, mesureGlissee.cle, cle); setMesureGlissee(null) }}
+                              onDragEnd={() => setMesureGlissee(null)}
+                              title="Glisser pour changer l'ordre des colonnes"
+                              style={{
+                                display: 'inline-flex', alignItems: 'center', gap: 4, padding: '4px 4px 4px 10px', borderRadius: 999, fontSize: 12, fontWeight: 600,
+                                border: `1px solid ${c.blue}`, color: c.blue, background: c.blueBorder, cursor: 'grab',
+                                opacity: mesureGlissee?.exId === ex.id && mesureGlissee.cle === cle ? 0.4 : 1,
+                              }}
+                            >
+                              {MESURES[cle].nom}
+                              <button
+                                type="button"
+                                onClick={() => retirerMesure(ex.id, cle)}
+                                disabled={mesuresDe(ex).length <= 1}
+                                aria-label={`Retirer la colonne ${MESURES[cle].nom} — ${ex.name}`}
+                                title="Masquer cette colonne (les valeurs sont gardées)"
+                                style={{ display: 'flex', border: 'none', background: 'none', padding: 2, cursor: mesuresDe(ex).length <= 1 ? 'default' : 'pointer', color: c.blue, opacity: mesuresDe(ex).length <= 1 ? 0.3 : 1 }}
+                              >
+                                <X size={12} weight="bold" />
+                              </button>
+                            </span>
+                          ))}
+                          {mesuresDe(ex).length < CLES_MESURES.length && (
+                            <div style={{ position: 'relative' }}>
+                              <button
+                                type="button"
+                                onClick={() => setMenuMesuresExId(id => (id === ex.id ? null : ex.id))}
+                                aria-label={`Ajouter une colonne — ${ex.name}`}
+                                aria-haspopup="menu"
+                                aria-expanded={menuMesuresExId === ex.id}
+                                style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 26, height: 26, borderRadius: '50%', border: `1.5px solid ${c.blue}`, background: 'none', color: c.blue, cursor: 'pointer', padding: 0 }}
+                              >
+                                <Plus size={12} weight="bold" />
+                              </button>
+                              {menuMesuresExId === ex.id && (
+                                <>
+                                  <div onClick={() => setMenuMesuresExId(null)} style={{ position: 'fixed', inset: 0, zIndex: 90 }} />
+                                  <div role="menu" style={{
+                                    position: 'absolute', left: 0, top: '100%', marginTop: 4, background: c.bg, border: `1px solid ${c.border}`,
+                                    borderRadius: 8, boxShadow: '0 8px 24px rgba(0,0,0,0.12)', zIndex: 100, padding: 6,
+                                    display: 'flex', flexDirection: 'column', gap: 2, width: 160, whiteSpace: 'nowrap',
+                                  }}>
+                                    {CLES_MESURES.filter(cle => !mesuresDe(ex).includes(cle)).map(cle => (
+                                      <button
+                                        key={cle}
+                                        type="button"
+                                        role="menuitem"
+                                        onClick={() => { ajouterMesure(ex.id, cle); setMenuMesuresExId(null) }}
+                                        style={{ textAlign: 'left', padding: '6px 8px', borderRadius: 6, fontSize: 13, fontWeight: 600, cursor: 'pointer', border: 'none', background: 'none', color: c.text }}
+                                      >
+                                        {MESURES[cle].nom}
+                                      </button>
+                                    ))}
+                                  </div>
+                                </>
+                              )}
+                            </div>
+                          )}
+                        </div>
                         <textarea
                           value={ex.instruction || ''}
                           onChange={e => updateExerciseField(ex.id, 'instruction', e.target.value)}
@@ -2898,8 +2921,7 @@ export default function SessionBlockEditor({ sessionId, backHref, canManageCatal
                           </div>
                           {activeBlock.exercises.map(ex => {
                             const hasNote = Boolean(activeBlock.setNotes?.[setCellKey(s.id, ex.id)])
-                            const value = activeBlock.setValues?.[setCellKey(s.id, ex.id)] || { reps: '', kg: '', sec: '' }
-                            const unites = activeBlock.unites?.[ex.id] || UNITES_PAR_DEFAUT
+                            const value = activeBlock.setValues?.[setCellKey(s.id, ex.id)] || {}
                             return (
                               <div key={ex.id} style={{ marginBottom: 10 }}>
                                 <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, flexWrap: 'wrap', marginBottom: 6 }}>
@@ -2939,84 +2961,21 @@ export default function SessionBlockEditor({ sessionId, backHref, canManageCatal
                                 >
                                   <FileText size={14} /> Notes
                                 </button>
-                                <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                                  <input
-                                    type="text"
-                                    placeholder=""
-                                    value={value.reps}
-                                    onChange={e => updateSetValue(s.id, ex.id, 'reps', e.target.value)}
-                                    style={{ width: 60, boxSizing: 'border-box', textAlign: 'center', border: `1px solid ${c.border}`, borderRadius: 6, padding: '8px 6px', fontSize: 14, outline: 'none', fontFamily: 'inherit' }}
-                                  />
-                                  <span style={{ fontSize: 13, color: c.textMuted }}>rep</span>
-                                  {unites.map((unite, rang) => {
-                                    const menuKey = `${setCellKey(s.id, ex.id)}:${rang}`
-                                    return (
-                                      <div key={unite} style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-                                        <input
-                                          type="number"
-                                          step={UNITES_SERIE[unite].pas}
-                                          min="0"
-                                          placeholder=""
-                                          aria-label={`${UNITES_SERIE[unite].nom} — ${ex.name}, set ${i + 1}`}
-                                          value={value[unite] || ''}
-                                          onChange={e => updateSetValue(s.id, ex.id, unite, e.target.value)}
-                                          style={{ width: 60, boxSizing: 'border-box', textAlign: 'center', border: `1px solid ${c.border}`, borderRadius: 6, padding: '8px 6px', fontSize: 14, outline: 'none', fontFamily: 'inherit' }}
-                                        />
-                                        <div style={{ position: 'relative' }}>
-                                          <button
-                                            onClick={() => setUniteMenuOpenKey(k => k === menuKey ? null : menuKey)}
-                                            title="Changer d'unité"
-                                            aria-haspopup="menu"
-                                            aria-expanded={uniteMenuOpenKey === menuKey}
-                                            style={{ display: 'flex', alignItems: 'center', gap: 2, border: `1px solid ${c.border}`, background: c.bg, borderRadius: 6, padding: '4px 6px', cursor: 'pointer', color: c.text, fontSize: 13, fontFamily: 'inherit' }}
-                                          >
-                                            {UNITES_SERIE[unite].suffixe} <CaretDown size={10} />
-                                          </button>
-                                          {uniteMenuOpenKey === menuKey && (
-                                            <>
-                                              <div onClick={() => setUniteMenuOpenKey(null)} style={{ position: 'fixed', inset: 0, zIndex: 90 }} />
-                                              <div role="menu" style={{
-                                                position: 'absolute', left: 0, top: '100%', marginTop: 4, background: c.bg, border: `1px solid ${c.border}`,
-                                                borderRadius: 8, boxShadow: '0 8px 24px rgba(0,0,0,0.12)', zIndex: 100, padding: 6,
-                                                display: 'flex', flexDirection: 'column', gap: 2, width: 150, whiteSpace: 'nowrap',
-                                              }}>
-                                                {Object.entries(UNITES_SERIE).map(([cle, u]) => (
-                                                  <button
-                                                    key={cle}
-                                                    role="menuitem"
-                                                    onClick={() => { changeUnite(ex.id, rang, cle); setUniteMenuOpenKey(null) }}
-                                                    style={{ textAlign: 'left', padding: '6px 8px', borderRadius: 6, fontSize: 13, fontWeight: 600, cursor: 'pointer', border: 'none', background: cle === unite ? c.blueBorder : 'none', color: cle === unite ? c.blue : c.text }}
-                                                  >
-                                                    {u.nom}
-                                                  </button>
-                                                ))}
-                                                {unites.length > 1 && (
-                                                  <button
-                                                    role="menuitem"
-                                                    onClick={() => { removeUnite(ex.id, rang); setUniteMenuOpenKey(null) }}
-                                                    style={{ textAlign: 'left', padding: '6px 8px', borderRadius: 6, fontSize: 13, fontWeight: 600, cursor: 'pointer', border: 'none', borderTop: `1px solid ${c.border}`, background: 'none', color: '#991B1B' }}
-                                                  >
-                                                    Retirer
-                                                  </button>
-                                                )}
-                                              </div>
-                                            </>
-                                          )}
-                                        </div>
-                                      </div>
-                                    )
-                                  })}
-                                  {unites.length < Object.keys(UNITES_SERIE).length && (
-                                    <button
-                                      onClick={() => addUnite(ex.id)}
-                                      title="Ajouter une mesure (kg ou secondes)"
-                                      aria-label={`Ajouter une mesure sur ${ex.name}`}
-                                      style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 26, height: 26, flexShrink: 0, borderRadius: '50%', border: `1.5px solid ${c.blue}`, background: 'none', color: c.blue, cursor: 'pointer', padding: 0 }}
-                                    >
-                                      <Plus size={12} weight="bold" />
-                                    </button>
-                                  )}
-                                  {activeBlock.sets.length > 1 && (value.reps || value.kg || value.sec) && (
+                                <div style={{ display: 'flex', alignItems: 'flex-end', gap: 8, flexWrap: 'wrap' }}>
+                                  {mesuresDe(ex).map(cle => (
+                                    <label key={cle} style={{ display: 'flex', flexDirection: 'column', gap: 3, width: 72 }}>
+                                      <span style={{ fontSize: 10, fontWeight: 700, letterSpacing: '0.3px', textTransform: 'uppercase', color: c.textMuted }}>{MESURES[cle].nom}</span>
+                                      <input
+                                        type="text"
+                                        inputMode={MESURES[cle].texte ? 'text' : 'decimal'}
+                                        aria-label={`${MESURES[cle].nom} — ${ex.name}, set ${i + 1}`}
+                                        value={value[cle] ?? ''}
+                                        onChange={e => updateSetValue(s.id, ex.id, cle, MESURES[cle].texte ? e.target.value : e.target.value.replace(/[^0-9.,]/g, ''))}
+                                        style={{ width: '100%', boxSizing: 'border-box', textAlign: 'center', border: `1px solid ${c.border}`, borderRadius: 6, padding: '8px 6px', fontSize: 14, outline: 'none', fontFamily: 'inherit' }}
+                                      />
+                                    </label>
+                                  ))}
+                                  {activeBlock.sets.length > 1 && mesuresDe(ex).some(cle => value[cle]) && (
                                     <div style={{ position: 'relative' }}>
                                       <button
                                         onClick={() => setCopyMenuOpenKey(k => k === setCellKey(s.id, ex.id) ? null : setCellKey(s.id, ex.id))}
@@ -3704,7 +3663,7 @@ export default function SessionBlockEditor({ sessionId, backHref, canManageCatal
                     {h.series.map((st, i) => (
                       <div key={i} style={{ display: 'flex', gap: 10, fontSize: 14, color: c.text, margin: '2px 0' }}>
                         <span style={{ fontSize: 12, color: c.textMuted, minWidth: 52 }}>Série {i + 1}</span>
-                        <span>{[st.reps != null && st.reps !== '' ? `${st.reps} reps` : null, st.kg != null && st.kg !== '' ? `${String(st.kg).replace('.', ',')} kg` : null, st.sec != null && st.sec !== '' ? `${st.sec} sec` : null].filter(Boolean).join(' × ')}</span>
+                        <span>{st.texte}</span>
                       </div>
                     ))}
                     {h.resume && (

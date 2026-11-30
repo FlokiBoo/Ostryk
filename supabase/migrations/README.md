@@ -52,6 +52,7 @@ décrivent les **changements** sans décrire l'état de départ.
 | `20261130080000_consigne_tempo_exercice.sql` | Consigne et tempo d'exercice | ☑ 2026-11-30 |
 | `20261130085000_tempo_source_unique.sql` | Tempo : source unique (APRÈS déploiement) | ☐ |
 | `20261130087000_notes_vers_consigne.sql` | Notes d'exercice → consigne (5241) | ☑ 2026-11-30 |
+| `20261130090000_mesures_exercice.sql` | Mesures configurables : partie A ☑ 2026-11-30, partie B (APRÈS déploiement) ☐ | ◐ |
 
 Tous ces fichiers sont **additifs** : ils ajoutent des colonnes nullables, des contraintes qui ne
 mordent que sur des valeurs hors bornes, et une policy qui élargit l'accès. Aucun ne supprime, ne

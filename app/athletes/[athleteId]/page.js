@@ -10,6 +10,7 @@ import LiensInvitation from '@/app/components/coach/LiensInvitation'
 import Seance, { sessionProgressKey } from '@/app/components/athlete/Seance'
 import { sectionDeSeance } from '@/lib/sectionsTexte'
 import { historiqueParExercice } from '@/lib/historiqueExercice'
+import { valeursSerie, valeursFaites } from '@/lib/mesuresSerie'
 
 // Fiche sportif côté coach. Branche FicheSportifCoach sur les données réelles.
 //
@@ -62,9 +63,9 @@ function blocsDeSeance(session, setsParExercice) {
         unite: kg != null ? 'kg' : null,
         pas: 2.5,
         prescritTexte: Number.isNaN(nombre) && e.reps ? String(e.reps) : null,
-        prescrit: Array.from({ length: nbSeries }, (_, k) => ({ kg, reps: Number.isNaN(nombre) ? 1 : nombre, sec: e.set_details?.[k]?.sec ?? null })),
+        prescrit: Array.from({ length: nbSeries }, (_, k) => ({ kg, reps: Number.isNaN(nombre) ? 1 : nombre, sec: valeursSerie(e, k).hold_s ?? null })),
         realise: faites.length
-          ? faites.map(s => ({ kg: s.kg_done != null ? Number(s.kg_done) : null, reps: parseInt(s.reps_done, 10) || 0, sec: s.sec_done != null ? Number(s.sec_done) : null }))
+          ? faites.map(s => { const v = valeursFaites(s); return { kg: v.kg != null ? Number(v.kg) : null, reps: parseInt(v.reps, 10) || 0, sec: v.hold_s != null ? Number(v.hold_s) : null } })
           : null,
       }
     }),
@@ -529,7 +530,7 @@ function CoachingSeance({ athleteId, athleteNom, brute, setsInitiaux, historique
   // comme pour toute séance validée par le coach (pending_celebration), et reçoit une notification.
   const partagerRecap = async ({ plaisir, difficulte, duree_min, citation, muscles }) => {
     const tonnage = Object.values(setsRef.current).flat()
-      .reduce((t, s) => t + (parseFloat(s.kg_done) || 0) * (parseInt(s.reps_done, 10) || 0), 0)
+      .reduce((t, s) => { const v = valeursFaites(s); return t + (parseFloat(v.kg) || 0) * (parseInt(v.reps, 10) || 0) }, 0)
     try {
       await enregistrerSeance({
         pleasure: plaisir, difficulty: difficulte, duration_minutes: duree_min,

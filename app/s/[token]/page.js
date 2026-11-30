@@ -28,7 +28,7 @@ import SectionTexteVideo, { FenetreVideo } from '@/app/components/SectionTexteVi
 import { sectionDeSeance } from '@/lib/sectionsTexte'
 import TempoBadge from '@/app/components/TempoBadge'
 import TexteRiche from '@/app/components/TexteRiche'
-import { unitesDeSerie, secondesPrescrites } from '@/lib/unitesSerie'
+import { mesuresDeLigne, resumeMesure } from '@/lib/mesuresSerie'
 import { UNITS, unitOf, formatPerformance } from '@/app/components/TrackedMovementsBlock'
 import TimerModal from '@/app/components/TimerModal'
 import SplitTimerSession from '@/app/components/SplitTimerSession'
@@ -2185,13 +2185,12 @@ function SessionCard({ session, idx, isOpen, isCompleted, isSkipped = false, onT
                         {exo.sets && <Pill value={exo.sets} label="séries" />}
                         {exo.reps && <Pill value={exo.reps} label="reps" />}
                         {exo.kg && <Pill value={`${exo.kg} kg`} />}
-                  {secondesPrescrites(exo.set_details) && <Pill value={secondesPrescrites(exo.set_details)} label="sec" />}
+                  {resumeMesure(exo, 'hold_s') && <Pill value={resumeMesure(exo, 'hold_s')} label="sec" />}
                         {exo.rest && <Pill value={exo.rest} label="récup" color="#EFF6FF" textColor="#1D4ED8" />}
                       </div>
                     )}
                     <TempoBadge tempo={exo.tempo} />
                     {exo.instruction && <div style={{ fontSize: 13, color: 'var(--text)', marginTop: 8, lineHeight: 1.5, whiteSpace: 'pre-wrap', borderLeft: '2px solid var(--bordeaux)', paddingLeft: 8 }}><TexteRiche texte={exo.instruction} couleurLien="var(--bordeaux)" /></div>}
-                    {exo.note && <div style={{ fontSize: 12, color: 'var(--text2)', fontStyle: 'italic', marginTop: 8, lineHeight: 1.5, whiteSpace: 'pre-wrap' }}>{exo.note}</div>}
                   </div>
                   {(session.circuits || []).filter(c => circuitSlot(c) === ei + 1).map(c => renderCircuit(c))}
                 </Fragment>
@@ -2216,7 +2215,7 @@ function SessionCard({ session, idx, isOpen, isCompleted, isSkipped = false, onT
             <Fragment key={exo.id}>
             <div style={{ background: 'var(--bg2)', border: '1px solid var(--border)', borderRadius: 'var(--r)', padding: '12px 14px' }}>
               <div onClick={isCollapsed ? () => setExpandedOverride(p => ({ ...p, [exo.id]: true })) : undefined}
-                style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: (exo.note || (!isCollapsed && (exo.sets || exo.reps || exo.kg || exo.tempo))) ? 8 : 0, cursor: isCollapsed ? 'pointer' : 'default' }}>
+                style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: (exo.instruction || (!isCollapsed && (exo.sets || exo.reps || exo.kg || exo.tempo))) ? 8 : 0, cursor: isCollapsed ? 'pointer' : 'default' }}>
                 <div style={{
                   minWidth: 24, height: 24, borderRadius: '50%',
                   background: isCollapsed ? '#DCFCE7' : 'var(--green-light)', color: isCollapsed ? '#166534' : 'var(--green)',
@@ -2249,7 +2248,6 @@ function SessionCard({ session, idx, isOpen, isCompleted, isSkipped = false, onT
                   sur un run), pas un détail de saisie qui ne sert plus une fois enregistré. */}
               {!isCollapsed && <TempoBadge tempo={exo.tempo} />}
               {exo.instruction && <div style={{ fontSize: 13, color: 'var(--text)', marginTop: 4, lineHeight: 1.5, whiteSpace: 'pre-wrap', borderLeft: '2px solid var(--bordeaux)', paddingLeft: 8 }}><TexteRiche texte={exo.instruction} couleurLien="var(--bordeaux)" /></div>}
-              {exo.note && <div style={{ fontSize: 12, color: 'var(--text2)', fontStyle: 'italic', marginTop: 4, lineHeight: 1.5, whiteSpace: 'pre-wrap' }}>{exo.note}</div>}
 
               {!isCollapsed && <>
               {(() => {
@@ -2351,17 +2349,17 @@ function SessionCard({ session, idx, isOpen, isCompleted, isSkipped = false, onT
               )}
               {isRunMovement(exo.name) ? (
                 exo.sets && (
-                  <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: exo.note ? 6 : 0 }}>
+                  <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: exo.instruction ? 6 : 0 }}>
                     <Pill value={exo.sets} label="action" />
                     {exo.rest && <Pill value={exo.rest} label="repos" color="#EFF6FF" textColor="#1D4ED8" onClick={() => { unlockAudio(); unlockSpeech(); setShowTimer({ seconds: parseRestSeconds(exo.rest), label: 'RÉCUP' }) }} />}
                   </div>
                 )
               ) : (exo.sets || exo.reps || exo.kg || exo.rest) && (
-                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: exo.note ? 6 : 0 }}>
+                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: exo.instruction ? 6 : 0 }}>
                   {exo.sets && <Pill value={exo.sets} label="séries" />}
                   {exo.reps && <Pill value={exo.reps} label="reps" />}
                   {exo.kg && <Pill value={`${exo.kg} kg`} />}
-                  {secondesPrescrites(exo.set_details) && <Pill value={secondesPrescrites(exo.set_details)} label="sec" />}
+                  {resumeMesure(exo, 'hold_s') && <Pill value={resumeMesure(exo, 'hold_s')} label="sec" />}
                   {exo.rest && <Pill value={exo.rest} label="récup" color="#EFF6FF" textColor="#1D4ED8" onClick={() => { unlockAudio(); unlockSpeech(); setShowTimer({ seconds: parseRestSeconds(exo.rest), label: 'RÉCUP' }) }} />}
                 </div>
               )}
@@ -2407,10 +2405,10 @@ function SessionCard({ session, idx, isOpen, isCompleted, isSkipped = false, onT
                               onBlur={e => onSaveExerciseSet(exo.id, s.id, 'reps_done', e.target.value)}
                               style={logInputStyle} />
                           </div>
-                          {unitesDeSerie(exo.set_details).includes('sec') && (
+                          {mesuresDeLigne(exo).includes('hold_s') && (
                             <div style={{ flex: 1 }}>
                               <div style={{ fontSize: 10, color: 'var(--text3)', fontWeight: 600, marginBottom: 3 }}>Temps (sec)</div>
-                              <input id={`log-set-sec-${s.id}`} type="text" inputMode="decimal" placeholder={secondesPrescrites(exo.set_details) || ''} defaultValue={s.sec_done ?? ''}
+                              <input id={`log-set-sec-${s.id}`} type="text" inputMode="decimal" placeholder={resumeMesure(exo, 'hold_s') || ''} defaultValue={s.sec_done ?? ''}
                                 onChange={() => setSavedIds(p => ({ ...p, [exo.id]: false }))}
                                 onBlur={e => onSaveExerciseSet(exo.id, s.id, 'sec_done', e.target.value)}
                                 style={logInputStyle} />

@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react'
 import { supabase } from '@/lib/supabase'
 import { CheckCircle, PencilSimple, X } from '@phosphor-icons/react'
+import { mesuresDeLigne, resumeFait } from '@/lib/mesuresSerie'
 
 const rempli = v => v != null && v !== ''
 
@@ -125,8 +126,8 @@ export default function SeanceRealisee({ sessionId, athleteId, onEdit, onClose }
               {sets.length > 0 && (
                 <div style={{ background: 'var(--green-light)', borderRadius: 'var(--r)', padding: '6px 10px', display: 'flex', flexDirection: 'column', gap: 3 }}>
                   {sets.map((s, i) => {
-                    const fait = mesures(s.reps_done, s.kg_done, s.sec_done)
-                    const prescrit = mesures(s.reps_prescribed, s.kg_prescribed, s.sec_prescribed)
+                    const fait = resumeFait(s, mesuresDeLigne(e))
+                    const prescrit = resumeFait(s, mesuresDeLigne(e), true)
                     return (
                       <div key={s.id} style={{ display: 'flex', alignItems: 'baseline', gap: 8, fontSize: 13 }}>
                         <span style={{ width: 52, fontSize: 11, fontWeight: 700, color: 'var(--green)', flexShrink: 0 }}>Série {i + 1}</span>
@@ -147,7 +148,7 @@ export default function SeanceRealisee({ sessionId, athleteId, onEdit, onClose }
               )}
 
               {log.note && <Note label="Note du sportif" couleur="var(--text)">{log.note}</Note>}
-              {e.note && <Note label="Consigne">{e.note}</Note>}
+              {e.instruction && <Note label="Consigne">{e.instruction}</Note>}
               {e.private_coach_note && <Note label="Note privée">{e.private_coach_note}</Note>}
               {rienSaisi && <div style={{ fontSize: 12, color: 'var(--text3)', fontStyle: 'italic' }}>Rien de saisi sur cet exercice.</div>}
             </div>

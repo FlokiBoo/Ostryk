@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react'
 import { supabase } from '@/lib/supabase'
 import SessionBlockEditor from '@/app/components/SessionBlockEditor'
+import { resumeFait } from '@/lib/mesuresSerie'
 
 // Panneau de la vue côte à côte d'une fiche groupe : le contenu de la séance (éditeur) ou ses
 // résultats, pour garder par exemple la séance de la semaine dernière ouverte à côté de celle du
@@ -32,10 +33,7 @@ export default function PanneauSeanceGroupe({ groupId, sessionId, onClose }) {
 }
 
 const dateFr = (iso) => new Date(`${iso}T12:00:00`).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' })
-const serie = (s) => {
-  const reps = s.reps_done != null && s.reps_done !== '' ? `${s.reps_done}` : '—'
-  return s.kg_done != null && s.kg_done !== '' ? `${reps} × ${s.kg_done} kg` : `${reps} reps`
-}
+const serie = (s) => resumeFait(s) || '—'
 
 function ResultatsSeance({ groupId, sessionId }) {
   const [donnees, setDonnees] = useState(null)
@@ -54,7 +52,7 @@ function ResultatsSeance({ groupId, sessionId }) {
       const exercices = (exos || []).filter(e => (e.name || '').trim())
       const [{ data: sets }, { data: att }] = await Promise.all([
         membres.length && exercices.length
-          ? supabase.from('program_exercise_sets').select('athlete_id, program_exercise_id, set_index, reps_done, kg_done')
+          ? supabase.from('program_exercise_sets').select('athlete_id, program_exercise_id, set_index, reps_done, kg_done, sec_done, values_done')
             .in('athlete_id', membres.map(m => m.id)).in('program_exercise_id', exercices.map(e => e.id)).order('set_index')
           : Promise.resolve({ data: [] }),
         (runs || []).length

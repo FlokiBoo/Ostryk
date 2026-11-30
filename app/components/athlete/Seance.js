@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { unitesDeSerie } from '@/lib/unitesSerie'
+import { MESURES, mesuresDeLigne, valeursSerie, valeurFaite, serieRemplie } from '@/lib/mesuresSerie'
 import TexteRiche from '@/app/components/TexteRiche'
 import { cleExercice } from '@/lib/historiqueExercice'
 import Toast from '@/app/components/Toast'
@@ -121,7 +121,7 @@ function grouperEnBlocs(exos) {
   return groupes
 }
 
-function construireBlocs(session, ajouts = {}) {
+function construireBlocs(session) {
   // Les exercices d'un ancien bloc échauffement / retour au calme vivent dans leur section.
   const exos = (session.exercises || []).filter(e => e.name && !['warmup', 'cooldown'].includes(e.block_type))
   return grouperEnBlocs(exos).map((groupe, gi) => {
@@ -137,46 +137,38 @@ function construireBlocs(session, ajouts = {}) {
       exercices: groupe.map((e, i) => {
         const details = Array.isArray(e.set_details) ? e.set_details : []
         const nbSeries = Math.max(1, parseInt(e.sets, 10) || 1)
-        const repsRef = details.find(d => d?.reps)?.reps ?? e.reps
+        // Colonnes prescrites par le coach (program_exercises.metrics), dans son ordre. Le sportif
+        // remplit celles-là, il n'en ajoute pas.
+        const mesures = mesuresDeLigne(e)
+        const repsRef = details.map((_, k) => valeursSerie(e, k).reps).find(Boolean) ?? e.reps
         const unite_reps = uniteReps(repsRef)
-        // Maintien chronométré choisi par le coach (unité « secondes » de l'éditeur), lesté ou non.
-        const unites = unitesDeSerie(details)
-        const maintien = unites.includes('sec')
-        // Mesures que le coach n'a pas prévues et que le sportif peut ajouter lui-même (voir
-        // `ajouts` dans Seance). Pas de secondes en plus sur un exercice déjà compté en secondes.
-        const chargePrevue = maintien ? unites.includes('kg') : unite_reps === 'reps'
-        const ajoutable = { kg: !chargePrevue, sec: !maintien && unite_reps !== 'secondes' }
-        const ajoute = { kg: ajoutable.kg && !!ajouts[e.id]?.kg, sec: ajoutable.sec && !!ajouts[e.id]?.sec }
-        // Prescription explicite par série (set_details), ou, pour la première, les reps/kg de
+        // Prescription par série (set_details[k].values), ou, pour la première, les reps/kg de
         // l'exercice. null quand le coach n'a rien écrit pour cette série : le tour reprend alors les
         // valeurs du tour précédent (voir valeursTour).
         const prescriptions = Array.from({ length: nbSeries }, (_, k) => {
-          const d = details[k] || {}
-          const repsTexte = d.reps || (k === 0 ? e.reps : null) || null
-          const kgBrut = d.kg ?? (k === 0 && e.kg !== undefined && e.kg !== '' ? e.kg : null)
-          const sec = maintien && d.sec != null && !Number.isNaN(parseFloat(d.sec)) ? parseFloat(d.sec) : null
-          if (!repsTexte && kgBrut === null && sec === null) return null
-          const kg = kgBrut === null ? null : parseFloat(kgBrut)
-          return { reps: premierNombre(repsTexte), repsTexte: repsTexte ? String(repsTexte) : null, kg: Number.isNaN(kg) ? null : kg, sec }
+          let v = valeursSerie(e, k)
+          if (k === 0 && !Object.keys(v).length) v = { reps: e.reps || undefined, kg: e.kg !== undefined && e.kg !== '' && e.kg !== null ? e.kg : undefined }
+          const out = {}
+          mesures.forEach(c => {
+            if (v[c] == null || v[c] === '') return
+            if (c === 'reps') { out.reps = premierNombre(v.reps); out.repsTexte = String(v.reps); return }
+            const n = parseFloat(String(v[c]).replace(',', '.'))
+            if (!Number.isNaN(n)) out[c] = n
+          })
+          return Object.keys(out).length ? out : null
         })
         return {
           id: e.id,
           // Position dans l'enchaînement (1, 2…), seulement pour une super série.
           code: groupe.length > 1 ? String(i + 1) : null,
           nom: e.name,
-          // Charge proposée sur tout exercice compté en répétitions (même au poids du corps, où elle
-          // reste simplement vide) ; pas sur un exercice au temps, aux calories ou à la distance.
-          unite: chargePrevue || ajoute.kg ? 'kg' : undefined,
-          maintien: maintien || ajoute.sec,
-          ajoutable,
-          ajoute,
-          pas: 2.5,
-          pas_sec: 5,
+          mesures,
           unite_reps,
           pas_reps: unite_reps === 'secondes' ? 5 : 1,
           tempo: e.tempo || null,
           instruction: e.instruction || null,
-          note: e.note || null,
+          // Note du coach sur une série précise : affichée sur ce tour seulement.
+          notesSeries: Array.from({ length: nbSeries }, (_, k) => details[k]?.note || null),
           // Coach uniquement (lot A9) : l'API sportif ne l'envoie jamais.
           note_privee: e.private_coach_note || '',
           video_url: e.video_url || null,
@@ -205,7 +197,9 @@ const libelleMuscle = (m) => (m.charAt(0).toUpperCase() + m.slice(1)).replace(/-
 /* ------------------------------------------------------------------ */
 
 const rempli = (v) => v !== null && v !== undefined && v !== ''
-const serieFaite = (s) => !!s && [s.reps_done, s.kg_done, s.sec_done, s.reps_prescribed, s.kg_prescribed, s.sec_prescribed].some(rempli)
+// Série validée : une valeur réalisée (lue par serieRemplie, lib/mesuresSerie.js) ou une prescription figée.
+const serieFaite = (s) => !!s && (serieRemplie(s) || [s.reps_prescribed, s.kg_prescribed, s.sec_prescribed].some(rempli)
+  || Object.values(s.values_prescribed || {}).some(rempli))
 
 // Tours déjà validés d'un bloc : séries faites en tête de liste, pour TOUS les exercices du bloc.
 function toursValides(bloc, exerciseSets) {
@@ -230,8 +224,7 @@ function valeursTour(bloc, index, precedent) {
   const out = {}
   bloc.exercices.forEach(e => {
     const p = e.prescriptions[index]
-    if (p) out[e.id] = { kg: e.unite === 'kg' ? p.kg : null, reps: p.reps, sec: e.maintien ? p.sec ?? null : null }
-    else out[e.id] = { kg: precedent?.[e.id]?.kg ?? null, reps: precedent?.[e.id]?.reps ?? null, sec: precedent?.[e.id]?.sec ?? null }
+    out[e.id] = Object.fromEntries(e.mesures.map(c => [c, p ? p[c] ?? null : precedent?.[e.id]?.[c] ?? null]))
   })
   return out
 }
@@ -245,11 +238,10 @@ function etatInitialBloc(bloc, exerciseSets) {
     const t = {}
     bloc.exercices.forEach(e => {
       const s = (exerciseSets[e.id] || [])[i]
-      t[e.id] = {
-        kg: e.unite === 'kg' && rempli(s.kg_done) ? parseFloat(s.kg_done) : null,
-        reps: premierNombre(s.reps_done),
-        sec: e.maintien && rempli(s.sec_done) ? parseFloat(s.sec_done) : null,
-      }
+      t[e.id] = Object.fromEntries(e.mesures.map(c => {
+        const brut = valeurFaite(s, c)
+        return [c, c === 'reps' ? premierNombre(brut) : rempli(brut) ? parseFloat(brut) : null]
+      }))
     })
     liste.push(t)
   }
@@ -429,12 +421,12 @@ function Champ({ exercice, champ, valeur, suffixe, onPas, onSaisie }) {
       display: 'flex', alignItems: 'center', background: vide ? T.videFond : T.fond,
       border: `1px solid ${vide ? `${T.ocre}55` : 'transparent'}`, borderRadius: 100, padding: 3, marginTop: 6,
     }}>
-      <button type="button" aria-label={`Diminuer ${champ === 'kg' ? 'la charge' : 'la valeur'} sur ${exercice.nom}`} onClick={() => { setBrouillon(null); onPas(-1) }} style={bouton}>−</button>
+      <button type="button" aria-label={`Diminuer ${MESURES[champ]?.nom || 'la valeur'} sur ${exercice.nom}`} onClick={() => { setBrouillon(null); onPas(-1) }} style={bouton}>−</button>
       <input
         value={brouillon ?? fmt(valeur)}
         placeholder="—"
         inputMode="decimal"
-        aria-label={`${champ === 'kg' ? 'Charge' : 'Valeur'} sur ${exercice.nom}`}
+        aria-label={`${MESURES[champ]?.nom || 'Valeur'} sur ${exercice.nom}`}
         onFocus={e => e.target.scrollIntoView({ block: 'center', behavior: 'smooth' })}
         onChange={e => {
           const propre = e.target.value.replace(/[^0-9,.]/g, '').replace('.', ',')
@@ -448,17 +440,17 @@ function Champ({ exercice, champ, valeur, suffixe, onPas, onSaisie }) {
           textAlign: 'center', color: T.texte, outline: 'none', padding: 0,
         }}
       />
-      <button type="button" aria-label={`Augmenter ${champ === 'kg' ? 'la charge' : 'la valeur'} sur ${exercice.nom}`} onClick={() => { setBrouillon(null); onPas(1) }} style={bouton}>+</button>
+      <button type="button" aria-label={`Augmenter ${MESURES[champ]?.nom || 'la valeur'} sur ${exercice.nom}`} onClick={() => { setBrouillon(null); onPas(1) }} style={bouton}>+</button>
       <span style={{ fontSize: 10, color: T.texteSec, padding: '0 7px 0 3px', whiteSpace: 'nowrap' }}>{suffixe}</span>
     </div>
   )
 }
 
-// Un exercice = une ligne pleine largeur : nom et icônes, puis les champs côte à côte. Les options
-// secondaires (mesure ajoutée, remplacement) sont repliées derrière « ⋯ » : c'est ce qui permet à un
-// biset ou un triset de tenir sur l'écran sans défiler. La note du sportif est une par exercice, pas
-// par tour : la même s'affiche à chaque tour.
-function CarteExercice({ exercice, valeur, onPas, onSaisie, onTempo, onVideo, notePrivee = null, onNotePrivee = null, maNote = '', onMaNote = null, onAjout = null, onHistorique = null, onRemplacer = null }) {
+// Un exercice = une ligne pleine largeur : nom et icônes, consigne, note de la série en cours, puis
+// une case par mesure prescrite. Le remplacement (coach) est replié derrière « ⋯ » : c'est ce qui
+// permet à un biset ou un triset de tenir sur l'écran sans défiler. La note du sportif est une par
+// exercice, pas par tour : la même s'affiche à chaque tour.
+function CarteExercice({ exercice, valeur, noteSerie = null, onPas, onSaisie, onTempo, onVideo, notePrivee = null, onNotePrivee = null, maNote = '', onMaNote = null, onHistorique = null, onRemplacer = null }) {
   const [noteOuverte, setNoteOuverte] = useState(false)
   const [saisieNote, setSaisieNote] = useState(false)
   const [optionsOuvertes, setOptionsOuvertes] = useState(false)
@@ -470,8 +462,7 @@ function CarteExercice({ exercice, valeur, onPas, onSaisie, onTempo, onVideo, no
     border: 'none', background: 'none', color: T.texteSec, borderRadius: 6, width: 30, height: 30,
     fontSize: 13, padding: 0, cursor: 'pointer', flex: 'none', fontFamily: 'inherit',
   }
-  const mesuresAjoutables = onAjout ? ['kg', 'sec'].filter(c => exercice.ajoutable[c]) : []
-  const options = mesuresAjoutables.length > 0 || onRemplacer
+  const options = !!onRemplacer
   // Plus gros que les autres icônes : ce sont les deux gestes qu'on fait en pleine série.
   const iconeForte = { ...icone, width: 38, height: 38, fontSize: 18, borderRadius: 10, background: T.sable, color: T.vert }
   return (
@@ -523,31 +514,24 @@ function CarteExercice({ exercice, valeur, onPas, onSaisie, onTempo, onVideo, no
         </div>
       ) : null}
 
-      {exercice.note ? (
+      {noteSerie ? (
         <button type="button" onClick={() => setNoteOuverte(o => !o)} aria-expanded={noteOuverte} style={{
           display: 'block', width: '100%', textAlign: 'left', marginTop: 2, background: 'none', border: 'none',
           borderLeft: `2px solid ${T.bordeaux}`, padding: '1px 0 1px 7px', cursor: 'pointer', fontFamily: 'inherit',
           fontSize: 11, lineHeight: 1.4, color: T.texteCorps, whiteSpace: noteOuverte ? 'pre-wrap' : 'nowrap',
           ...(noteOuverte ? {} : { overflow: 'hidden', textOverflow: 'ellipsis' }),
         }}>
-          {exercice.note}
+          {noteSerie}
         </button>
       ) : null}
 
       <div style={{ display: 'flex', gap: 6 }}>
-        {exercice.unite === 'kg' ? (
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <Champ exercice={exercice} champ="kg" valeur={valeur.kg} suffixe="kg" onPas={d => onPas('kg', d)} onSaisie={v => onSaisie('kg', v)} />
+        {exercice.mesures.map(c => (
+          <div key={c} style={{ flex: 1, minWidth: 0 }}>
+            <Champ exercice={exercice} champ={c} valeur={valeur[c] ?? null} suffixe={c === 'reps' ? exercice.unite_reps : MESURES[c].court}
+              onPas={d => onPas(c, d)} onSaisie={v => onSaisie(c, v)} />
           </div>
-        ) : null}
-        {exercice.maintien ? (
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <Champ exercice={exercice} champ="sec" valeur={valeur.sec ?? null} suffixe="sec" onPas={d => onPas('sec', d)} onSaisie={v => onSaisie('sec', v)} />
-          </div>
-        ) : null}
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <Champ exercice={exercice} champ="reps" valeur={valeur.reps} suffixe={exercice.unite_reps} onPas={d => onPas('reps', d)} onSaisie={v => onSaisie('reps', v)} />
-        </div>
+        ))}
       </div>
 
       {onMaNote && (saisieNote || maNote) ? (
@@ -571,11 +555,6 @@ function CarteExercice({ exercice, valeur, onPas, onSaisie, onTempo, onVideo, no
 
       {options && optionsOuvertes ? (
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 6 }}>
-          {mesuresAjoutables.map(c => (
-            <button key={c} type="button" onClick={() => onAjout(c)} style={pastille}>
-              {exercice.ajoute[c] ? '×' : '+'} {c === 'kg' ? 'Charge' : 'Secondes'}
-            </button>
-          ))}
           {onRemplacer ? (
             <button type="button" onClick={() => onRemplacer(exercice)} style={pastille}>⇄ Remplacer</button>
           ) : null}
@@ -943,16 +922,7 @@ function SeanceEcran({ session, athleteId, mouvementsSections = {}, exerciseSets
   const [video, setVideo] = useState(null)
   const chrono = useChrono(memo?.repos)
   const [debut] = useState(() => (typeof memo?.debut === 'number' ? memo.debut : Date.now()))
-  // Charge ou secondes ajoutées par le sportif sur un exercice où le coach ne les a pas prévues.
-  // Retrouvées au montage dans la mémoire du téléphone, sinon dans les séries déjà saisies.
-  const [ajouts, setAjouts] = useState(() => Object.fromEntries((session.exercises || []).map(e => {
-    const sets = exerciseSets[e.id] || []
-    return [e.id, {
-      kg: !!memo?.ajouts?.[e.id]?.kg || sets.some(s => rempli(s?.kg_done)),
-      sec: !!memo?.ajouts?.[e.id]?.sec || sets.some(s => rempli(s?.sec_done)),
-    }]
-  })))
-  const blocs = useMemo(() => construireBlocs(session, ajouts), [session, ajouts])
+  const blocs = useMemo(() => construireBlocs(session), [session])
   // Étapes de navigation : échauffement (△), blocs A, B, C…, retour au calme (▽). Sections envoyées
   // prêtes par l'API ; recalculées ici pour une séance créée côté client (séance libre).
   const sections = useMemo(() => session.sections || {
@@ -998,10 +968,10 @@ function SeanceEcran({ session, athleteId, mouvementsSections = {}, exerciseSets
   useEffect(() => {
     try {
       localStorage.setItem(sessionProgressKey(athleteId, session.id), JSON.stringify({
-        blockIndex: index, section: etapes[index]?.id, blocs: tours, faits, ajouts, repos: chrono.etat, debut, updatedAt: Date.now(),
+        blockIndex: index, section: etapes[index]?.id, blocs: tours, faits, repos: chrono.etat, debut, updatedAt: Date.now(),
       }))
     } catch { /* stockage indisponible — reprise sur les séries en base */ }
-  }, [athleteId, session.id, index, etapes, tours, faits, ajouts, chrono.etat, debut])
+  }, [athleteId, session.id, index, etapes, tours, faits, chrono.etat, debut])
 
   // Séries à créer pour le bloc affiché (autant que de tours listés, au moins les tours prévus).
   // Provisionnement local et synchrone côté page ; le ref évite un double appel (effets rejoués en
@@ -1051,14 +1021,29 @@ function SeanceEcran({ session, athleteId, mouvementsSections = {}, exerciseSets
       const v = t[e.id]
       const p = prescriptionEffective(e, etat.courant)
       const id = lignes[k].id
-      onSaveExerciseSet(e.id, id, 'reps_done', v.reps === null ? '' : String(v.reps))
-      onSaveExerciseSet(e.id, id, 'kg_done', e.unite === 'kg' && v.kg !== null ? String(v.kg) : '')
-      onSaveExerciseSet(e.id, id, 'reps_prescribed', p.repsTexte ?? (p.reps != null ? String(p.reps) : null))
-      onSaveExerciseSet(e.id, id, 'kg_prescribed', e.unite === 'kg' ? p.kg ?? null : null)
-      // Uniquement sur un maintien : aucun autre exercice n'écrit ces colonnes.
-      if (e.maintien) {
-        onSaveExerciseSet(e.id, id, 'sec_done', v.sec ?? null)
-        onSaveExerciseSet(e.id, id, 'sec_prescribed', p.sec ?? null)
+      // Une seule place par valeur : reps / kg / hold_s dans leurs colonnes (historique, records,
+      // stats), les autres mesures dans values_done / values_prescribed.
+      const autres = {}
+      const autresPrescrites = {}
+      e.mesures.forEach(c => {
+        const m = MESURES[c]
+        if (c === 'reps') {
+          onSaveExerciseSet(e.id, id, 'reps_done', v.reps === null ? '' : String(v.reps))
+          onSaveExerciseSet(e.id, id, 'reps_prescribed', p.repsTexte ?? (p.reps != null ? String(p.reps) : null))
+        } else if (c === 'kg') {
+          onSaveExerciseSet(e.id, id, 'kg_done', v.kg !== null && v.kg !== undefined ? String(v.kg) : '')
+          onSaveExerciseSet(e.id, id, 'kg_prescribed', p.kg ?? null)
+        } else if (m.colonneFaite) {
+          onSaveExerciseSet(e.id, id, m.colonneFaite, v[c] ?? null)
+          onSaveExerciseSet(e.id, id, m.colonnePrescrite, p[c] ?? null)
+        } else {
+          if (v[c] != null) autres[c] = v[c]
+          if (p[c] != null) autresPrescrites[c] = p[c]
+        }
+      })
+      if (e.mesures.some(c => !MESURES[c].colonneFaite)) {
+        onSaveExerciseSet(e.id, id, 'values_done', Object.keys(autres).length ? autres : null)
+        onSaveExerciseSet(e.id, id, 'values_prescribed', Object.keys(autresPrescrites).length ? autresPrescrites : null)
       }
     })
     setToast(`${b.enchaine ? 'Tour enregistré' : 'Série enregistrée'}`)
@@ -1069,7 +1054,7 @@ function SeanceEcran({ session, athleteId, mouvementsSections = {}, exerciseSets
     // Récap : uniquement ce que le sportif a validé — séries avec reps ou charge saisies (une prescription
     // du coach seule ne compte pas), exercices des blocs terminés dans le player.
     const series = blocs.reduce((acc, b) => acc + b.exercices.reduce((n, e) =>
-      n + (exerciseSets[e.id] || []).filter(st => rempli(st?.reps_done) || rempli(st?.kg_done) || rempli(st?.sec_done)).length, 0), 0)
+      n + (exerciseSets[e.id] || []).filter(serieRemplie).length, 0), 0)
     const exercicesValides = blocs.filter(b => faits[b.id]).reduce((n, b) => n + b.exercices.length, 0)
     if (coach) {
       return (
@@ -1153,7 +1138,7 @@ function SeanceEcran({ session, athleteId, mouvementsSections = {}, exerciseSets
               {h.series.map((st, i) => (
                 <p key={i} style={{ fontSize: 13, color: T.texte, margin: '2px 0', display: 'flex', gap: 10 }}>
                   <span style={{ fontSize: 11, color: T.texteSec, minWidth: 48 }}>Série {i + 1}</span>
-                  <span>{[st.reps != null && st.reps !== '' ? `${st.reps} reps` : null, st.kg != null && st.kg !== '' ? `${fmt(Number(st.kg))} kg` : null, st.sec != null && st.sec !== '' ? `${fmt(Number(st.sec))} sec` : null].filter(Boolean).join(' × ')}</span>
+                  <span>{st.texte}</span>
                 </p>
               ))}
               {h.resume ? (
@@ -1229,10 +1214,11 @@ function SeanceEcran({ session, athleteId, mouvementsSections = {}, exerciseSets
       <span style={{ fontSize: 12, color: T.texteSec, minWidth: 52 }}>{mot.charAt(0).toUpperCase() + mot.slice(1)} {i + 1}</span>
       <span style={{ fontSize: 11, color: T.texteCorps, flex: 1 }}>
         {bloc.exercices.map(e => {
-          const v = tt[e.id]
-          const tenu = e.maintien ? `${fmt(v.sec ?? null) || '—'} sec` : null
-          const reps = tenu ? (v.reps === null ? tenu : `${v.reps} × ${tenu}`) : `${v.reps ?? '—'} ${e.unite_reps}`
-          const valeur = e.unite === 'kg' && v.kg !== null ? `${fmt(v.kg)} kg × ${reps}` : reps
+          const v = tt[e.id] || {}
+          const valeur = e.mesures.map(c => {
+            const n = v[c] == null ? '—' : c === 'reps' ? v.reps : fmt(v[c])
+            return ['rpe', 'rir'].includes(c) ? `${MESURES[c].court} ${n}` : `${n} ${c === 'reps' ? e.unite_reps : MESURES[c].court}`
+          }).join(' × ')
           return bloc.enchaine ? `${e.nom} : ${valeur}` : valeur
         }).join(' · ')}
       </span>
@@ -1261,7 +1247,8 @@ function SeanceEcran({ session, athleteId, mouvementsSections = {}, exerciseSets
             <CarteExercice
               key={e.id}
               exercice={e}
-              valeur={t[e.id]}
+              valeur={t[e.id] || {}}
+              noteSerie={e.notesSeries[etat.courant] || null}
               onTempo={setTempo}
               onVideo={e => setVideo({ nom: e.nom, video_url: e.video_url })}
               notePrivee={notesPrivees[e.id]}
@@ -1270,25 +1257,18 @@ function SeanceEcran({ session, athleteId, mouvementsSections = {}, exerciseSets
               onMaNote={onEnregistrerNote ? (ex, texte) => onEnregistrerNote(ex.id, ex.nom, texte) : null}
               onHistorique={historique[cleExercice(e.nom)]?.length ? setHistoriqueOuvert : null}
               onRemplacer={coach && onRemplacerExercice ? ex => setRemplacement({ exercice: ex, texte: '', envoi: false }) : null}
-              onAjout={champ => {
-                // Mesure retirée : sa valeur du tour en cours part avec elle.
-                if (e.ajoute[champ]) majValeur(bloc, e, champ, v => ({ ...v, [champ]: null }))
-                setAjouts(prev => ({ ...prev, [e.id]: { ...prev[e.id], [champ]: !e.ajoute[champ] } }))
-              }}
               onPas={(champ, d) => majValeur(bloc, e, champ, v => {
                 const ref = prescriptionEffective(e, etat.courant)
                 // Case vide : la première flèche repose la valeur de référence.
-                if (champ === 'kg') v.kg = v.kg === null ? ref.kg ?? 0 : Math.max(0, v.kg + d * e.pas)
-                else if (champ === 'sec') v.sec = v.sec == null ? ref.sec ?? e.pas_sec : Math.max(0, v.sec + d * e.pas_sec)
-                else v.reps = v.reps === null ? ref.reps ?? 1 : Math.max(0, v.reps + d * e.pas_reps)
+                const pas = champ === 'reps' ? e.pas_reps : MESURES[champ].pas
+                const depart = champ === 'kg' ? 0 : champ === 'reps' ? 1 : pas
+                v[champ] = v[champ] == null ? ref[champ] ?? depart : Math.max(0, Math.round((v[champ] + d * pas) * 10) / 10)
                 return v
               })}
               onSaisie={(champ, brut) => majValeur(bloc, e, champ, v => {
                 const n = brut.trim() === '' ? null : parseFloat(brut.replace(',', '.'))
                 const valide = n === null || Number.isNaN(n) ? null : n
-                if (champ === 'kg') v.kg = valide
-                else if (champ === 'sec') v.sec = valide
-                else v.reps = valide === null ? null : Math.round(valide)
+                v[champ] = champ === 'reps' && valide !== null ? Math.round(valide) : valide
                 return v
               })}
             />

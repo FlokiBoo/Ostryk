@@ -127,7 +127,7 @@ export default function Home() {
           .limit(40),
         supabase
           .from('program_completions')
-          .select('id, completed_at, athlete_id, pleasure, difficulty, duration_minutes, athletes(id, name), program_sessions(id, title, program_id, program_exercises(id, name, sets, reps, kg, note, private_coach_note))')
+          .select('id, completed_at, athlete_id, pleasure, difficulty, duration_minutes, athletes(id, name), program_sessions(id, title, program_id, program_exercises(id, name, sets, reps, kg, instruction, private_coach_note))')
           .order('completed_at', { ascending: false })
           .limit(40),
         supabase
@@ -219,7 +219,7 @@ export default function Home() {
           coachNotes: null,
           feedback: { pleasure: c.pleasure, difficulty: c.difficulty, duration_minutes: c.duration_minutes },
           exosDone: (c.program_sessions.program_exercises || []).filter(e => e.name).map(e => ({
-            id: e.id, name: e.name, sets: e.sets, reps: e.reps, kg: e.kg, note: e.note, privateNote: e.private_coach_note,
+            id: e.id, name: e.name, sets: e.sets, reps: e.reps, kg: e.kg, note: e.instruction, privateNote: e.private_coach_note,
             log: progLogsMap[e.id] || {},
           })),
         }))
@@ -755,7 +755,7 @@ function SessionBrowserModal({ programId, initialSessionId, athleteId, athleteNa
     async function load() {
       const { data: sessData } = await supabase
         .from('program_sessions')
-        .select('id, title, order_index, coach_notes, program_exercises(id, name, sets, reps, kg, note, materiel, order_index)')
+        .select('id, title, order_index, coach_notes, program_exercises(id, name, sets, reps, kg, instruction, materiel, order_index)')
         .eq('program_id', programId)
         .order('order_index')
 
@@ -899,8 +899,9 @@ function SessionMiniCard({ session, onClose, onDuplicate, athleteId }) {
   const saveSessionNote = async (value) => {
     await supabase.from('program_sessions').update({ coach_notes: value }).eq('id', session.id)
   }
+  // Consigne de l'exercice : la même que dans l'éditeur de séance (program_exercises.instruction).
   const saveExerciseNote = async (exerciseId, value) => {
-    await supabase.from('program_exercises').update({ note: value }).eq('id', exerciseId)
+    await supabase.from('program_exercises').update({ instruction: value.trim() || null }).eq('id', exerciseId)
   }
   const saveExerciseField = async (exerciseId, field, value) => {
     await supabase.from('program_exercises').update({ [field]: value }).eq('id', exerciseId)
@@ -982,8 +983,8 @@ function SessionMiniCard({ session, onClose, onDuplicate, athleteId }) {
               )}
 
               <textarea
-                placeholder="Note coach pour cet exercice…"
-                defaultValue={e.note || ''}
+                placeholder="Consigne de l'exercice…"
+                defaultValue={e.instruction || ''}
                 onBlur={ev => saveExerciseNote(e.id, ev.target.value)}
                 rows={2}
                 style={noteFieldStyle}

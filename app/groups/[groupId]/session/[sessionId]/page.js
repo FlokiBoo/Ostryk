@@ -264,7 +264,7 @@ function GroupCoachingSessionPage({ params }) {
               {exo.kg && <span>{exo.kg} kg</span>}
               {exo.rest && <span>récup {exo.rest}</span>}
             </div>
-            {exo.note && <div style={{ fontSize: 12, color: 'var(--text2)', fontStyle: 'italic', marginBottom: 8 }}>{exo.note}</div>}
+            {exo.instruction && <div style={{ fontSize: 12, color: 'var(--text2)', fontStyle: 'italic', marginBottom: 8, whiteSpace: 'pre-wrap' }}>{exo.instruction.replace(/\*\*/g, '')}</div>}
             <textarea placeholder="Note perso (visible uniquement par toi)…" value={exerciseNotes[`exercise:${exo.id}`] || ''}
               onChange={e => { setExerciseNotes(prev => ({ ...prev, [`exercise:${exo.id}`]: e.target.value })); modifie() }}
               rows={2} style={{ ...inp, resize: 'vertical' }} />
