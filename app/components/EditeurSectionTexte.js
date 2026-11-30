@@ -40,8 +40,10 @@ const T = {
 }
 
 const NB_SUGGESTIONS = 6
-// "#" puis 0 à 28 caractères : lettres, chiffres (90/90, 4-6), espaces, tirets, apostrophes.
-const DECLENCHEUR = /#([\p{L}\p{N}\-'/ ]{0,28})$/u
+// "#" puis 0 à 60 caractères : lettres, chiffres (90/90, 4-6), espaces, tirets, apostrophes,
+// parenthèses, points, virgules, « & » et « + ». 60 couvre les noms longs de la bibliothèque
+// (« Hip Flexion Straight Leg - PRL » en fait 30 : à 28, la liste ne s'ouvrait plus).
+const DECLENCHEUR = /#([\p{L}\p{N}\-'’/ ().,&+]{0,60})$/u
 
 function styleJeton(etat) {
   const couleurs = {
@@ -186,6 +188,9 @@ export default function EditeurSectionTexte({ titre, contenu = [], bibliotheque 
     const espace = document.createTextNode(' ')
     plage.insertNode(jeton)
     jeton.after(espace)
+    // Focus d'abord (sans faire défiler la page), curseur ensuite : dans l'autre ordre, focus()
+    // pouvait replacer le curseur et faire sauter la page.
+    editeur.current.focus({ preventScroll: true })
     const sel = window.getSelection()
     const nouvelle = document.createRange()
     nouvelle.setStart(espace, 1)
@@ -193,7 +198,6 @@ export default function EditeurSectionTexte({ titre, contenu = [], bibliotheque 
     sel.removeAllRanges()
     sel.addRange(nouvelle)
     setSuggestions(null)
-    editeur.current.focus()
     onChange(lireContenu())
   }
 
@@ -223,7 +227,9 @@ export default function EditeurSectionTexte({ titre, contenu = [], bibliotheque 
       if (!mouvement?.id) throw new Error('création impossible')
       const contexte = creation.contexte
       setCreation(null)
-      insererJeton(contexte, mouvement)
+      // Insertion après la fermeture de la fiche : retirer du DOM le bouton qui a le focus
+      // renvoyait le focus sur la page, et la frappe suivante était perdue.
+      setTimeout(() => insererJeton(contexte, mouvement), 0)
     } catch (err) {
       setCreation(c => ({ ...c, envoi: false, erreur: err?.message || 'Création impossible, réessaie.' }))
     }

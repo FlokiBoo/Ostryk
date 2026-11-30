@@ -13,6 +13,7 @@ import { notifyAssigned } from '@/lib/notify'
 import { coachingHref } from '@/lib/coachingHref'
 import ActivityTypeSelect from '@/app/components/ActivityTypeSelect'
 import { copieExercice } from '@/lib/copieExercice'
+import { codeSeance } from '@/lib/codeSeance'
 
 export default function MicrocyclesBlock({ athleteId, athleteToken }) {
   const router = useRouter()
@@ -53,7 +54,7 @@ export default function MicrocyclesBlock({ athleteId, athleteToken }) {
     const [{ data }, { data: completions }] = await Promise.all([
       supabase
         .from('programs')
-        .select('*, program_sessions(id, title, order_index, program_exercises(name))')
+        .select('*, program_sessions(id, title, order_index, phase_numero, seance_lettre, seance_numero, program_exercises(name))')
         .eq('athlete_id', athleteId)
         .order('created_at', { ascending: false }),
       supabase.from('program_completions').select('program_session_id').eq('athlete_id', athleteId),
@@ -185,7 +186,7 @@ export default function MicrocyclesBlock({ athleteId, athleteToken }) {
 
       for (const sess of (sessions || [])) {
         const { data: newSess } = await supabase.from('program_sessions')
-          .insert({ program_id: newProg.id, order_index: sess.order_index, visible_client: sess.visible_client !== false, title: sess.title || '', coach_notes: sess.coach_notes, activation: sess.activation, activation_videos: sess.activation_videos, warmup_content: sess.warmup_content || null, cooldown_content: sess.cooldown_content || null, circuits: sess.circuits, source_session_id: sess.id, session_type: sess.session_type || null, recurring_daily_target: sess.recurring_daily_target ?? null, week_number: sess.week_number, materiel: sess.materiel || null, day_of_week: sess.day_of_week ?? null, hidden_until_run: !!sess.hidden_until_run })
+          .insert({ program_id: newProg.id, order_index: sess.order_index, visible_client: sess.visible_client !== false, title: sess.title || '', phase_numero: sess.phase_numero ?? null, seance_lettre: sess.seance_lettre || null, seance_numero: sess.seance_numero ?? null, coach_notes: sess.coach_notes, activation: sess.activation, activation_videos: sess.activation_videos, warmup_content: sess.warmup_content || null, cooldown_content: sess.cooldown_content || null, circuits: sess.circuits, source_session_id: sess.id, session_type: sess.session_type || null, recurring_daily_target: sess.recurring_daily_target ?? null, week_number: sess.week_number, materiel: sess.materiel || null, day_of_week: sess.day_of_week ?? null, hidden_until_run: !!sess.hidden_until_run })
           .select().single()
         if (!newSess) continue
 
@@ -476,7 +477,8 @@ export default function MicrocyclesBlock({ athleteId, athleteToken }) {
                       href={`/programs/${athleteId}/${prog.id}/session/${sess.id}`}
                       style={{ flex: 1, fontWeight: 600, fontSize: 13, color: 'var(--text)', textDecoration: 'none' }}
                     >
-                      {sess.title || `Séance ${si + 1}`}
+                      {codeSeance(sess) && <span style={{ marginRight: 6, fontWeight: 800 }}>{codeSeance(sess)}</span>}
+                      {sess.title || (codeSeance(sess) ? '' : `Séance ${si + 1}`)}
                     </Link>
                     {athleteToken && (
                       // Reste dans l'app (Link + pas de target="_blank") : le coaching en direct est

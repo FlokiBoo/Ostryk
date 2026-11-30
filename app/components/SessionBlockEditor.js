@@ -14,7 +14,7 @@ import VideoListEditor from '@/app/components/VideoListEditor'
 import { CIRCUIT_MODES } from '@/lib/circuitModes'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
-import { setUnsavedChanges, hasUnsavedChanges } from '@/lib/unsavedChanges'
+import { setUnsavedChanges as signalerModifs, hasUnsavedChanges } from '@/lib/unsavedChanges'
 import { MUSCLE_GROUPS as REAL_MUSCLE_GROUPS, JOINT_GROUPS } from '@/app/components/MuscleAnatomyDiagram'
 import { parseMusclesFromText } from '@/app/components/CelebrationModal'
 import { isCardioMovementName, cardioMovementSortKey, PACE_BASES } from '@/lib/raceEstimates'
@@ -191,14 +191,18 @@ function groupExercisesIntoBlocks(rows, musclesMap = {}) {
     const unites = {}
     const paceValues = {}
     const cardioStructures = {}
-    // La granularité par set est perdue côté ancien schéma (un seul `note` par exercice) : on la
-    // réattache au premier set de chaque exercice (grille standard) ET sous une clé "note:<ex>"
-    // dédiée (vue cardio, pas de grille de sets) pour ne pas la perdre silencieusement.
+    // Notes par set : relues depuis set_details[i].note quand l'éditeur les y a écrites. Sinon
+    // (anciennes séances, copies, vue cardio), `note` — un seul texte par exercice — est réattaché
+    // au premier set ET sous une clé "note:<ex>" dédiée (vue cardio, pas de grille de sets).
     g.rows.forEach(r => {
       const exId = `ex-${r.id}`
+      const notesParSet = Array.isArray(r.set_details) && r.set_details.some(d => d?.note)
       if (r.note) {
-        setNotes[`${sets[0].id}:${exId}`] = r.note
+        if (!notesParSet) setNotes[`${sets[0].id}:${exId}`] = r.note
         setNotes[`note:${exId}`] = r.note
+      }
+      if (notesParSet) {
+        r.set_details.forEach((d, i) => { if (sets[i] && d?.note) setNotes[`${sets[i].id}:${exId}`] = d.note })
       }
       // set_details : reps/kg/sec par set, index-aligné sur `sets` (voir flattenBlocksToExerciseRows).
       if (Array.isArray(r.set_details)) {
@@ -374,6 +378,7 @@ function flattenBlocksToExerciseRows(blocks, activityMode) {
             kg: nombre('kg', v?.kg),
             sec: nombre('sec', v?.sec),
             tempo: v?.tempo || null,
+            note: block.setNotes?.[`${s.id}:${ex.id}`] || null,
             ...(unitesParDefaut(unites) ? {} : { unites }),
           }
         })
@@ -389,7 +394,7 @@ function flattenBlocksToExerciseRows(blocks, activityMode) {
           pct_low: null,
           pct_high: null,
           cardio_structure: null,
-          set_details: setDetails.some(d => d.reps || d.kg != null || d.sec != null || d.tempo) || !unitesParDefaut(unites) ? setDetails : null,
+          set_details: setDetails.some(d => d.reps || d.kg != null || d.sec != null || d.tempo || d.note) || !unitesParDefaut(unites) ? setDetails : null,
           timer_config,
           focus_muscles: ex.focus_muscles || null,
         })
@@ -665,6 +670,10 @@ export default function SessionBlockEditor({ sessionId, backHref, canManageCatal
   const [notFound, setNotFound] = useState(false)
   const [saving, setSaving] = useState(false)
   const [savedFlash, setSavedFlash] = useState(false)
+  // Miroir local du signal partagé lib/unsavedChanges (simple variable de module, invisible pour
+  // React) : sert à afficher en continu qu'il reste des modifications à enregistrer.
+  const [modifsEnAttente, setModifsEnAttente] = useState(false)
+  const setUnsavedChanges = (v) => { signalerModifs(v); setModifsEnAttente(v) }
 
   const [sessionTitle, setSessionTitle] = useState('')
   // Code de séance (Upper Sem 1, Lower Sem 2…) : libellé libre + numéro de semaine, voir lib/codeSeance.js.
@@ -787,6 +796,9 @@ export default function SessionBlockEditor({ sessionId, backHref, canManageCatal
   // Popover de choix d'unité (kg / secondes) : `${setCellKey}:${rang de la mesure}`.
   const [uniteMenuOpenKey, setUniteMenuOpenKey] = useState(null)
   const blockIdCounter = useRef(0)
+  // Bloc créé par « Add exercise / circuit » en attente de son premier exercice : retiré si la
+  // modale se ferme sans qu'on en ait choisi un (sinon un clic raté laissait un bloc vide).
+  const blocEnAttente = useRef(null)
 
   const nextBlockId = () => {
     blockIdCounter.current += 1
@@ -876,6 +888,17 @@ export default function SessionBlockEditor({ sessionId, backHref, canManageCatal
     load()
     return () => { cancelled = true }
   }, [sessionId])
+
+  // Chaque ouverture de la modale repart d'une recherche vide : garder l'ancienne collait la
+  // nouvelle saisie à la précédente (« Zercher » + « Pull Up » → « ZercherPull Up »).
+  const [modaleExercicesAvant, setModaleExercicesAvant] = useState(false)
+  if (exercisesModalOpen !== modaleExercicesAvant) {
+    setModaleExercicesAvant(exercisesModalOpen)
+    if (exercisesModalOpen) setExerciseSearch('')
+  }
+  useEffect(() => {
+    if (!exercisesModalOpen) blocEnAttente.current = null
+  }, [exercisesModalOpen])
 
   // Recherche de mouvements côté serveur (débounced), tant que la modale Exercises est ouverte —
   // pas de fetch fixe : la bibliothèque de mouvements peut dépasser largement une seule page.
@@ -1037,7 +1060,7 @@ export default function SessionBlockEditor({ sessionId, backHref, canManageCatal
       setBlocks(blocksAEcrire)
       setUnsavedChanges(false)
       setSavedFlash(true)
-      setTimeout(() => setSavedFlash(false), 2000)
+      setTimeout(() => setSavedFlash(false), 5000)
     } finally {
       setSaving(false)
     }
@@ -1189,6 +1212,7 @@ export default function SessionBlockEditor({ sessionId, backHref, canManageCatal
     setAddMenuOpen(false)
     setAddingSecondaryExercise(false)
     setPendingCircuitExercises([])
+    blocEnAttente.current = newBlock.id
     setExercisesModalOpen(true)
   }
 
@@ -1432,6 +1456,15 @@ export default function SessionBlockEditor({ sessionId, backHref, canManageCatal
     setExercisesModalOpen(false)
     setPendingCircuitExercises([])
     setReplacingExerciseId(null)
+    const idVide = blocEnAttente.current
+    blocEnAttente.current = null
+    const index = blocks.findIndex(b => b.id === idVide)
+    const b = blocks[index]
+    if (b?.type === 'exercise' && !b.exercises?.length && !b.name) {
+      const reste = blocks.filter((_, i) => i !== index)
+      setBlocks(reste)
+      setActiveBlockId(reste[Math.min(index, reste.length - 1)]?.id ?? null)
+    }
   }
 
   const replaceExerciseInActiveBlock = (ex) => {
@@ -2085,7 +2118,11 @@ export default function SessionBlockEditor({ sessionId, backHref, canManageCatal
             placeholder='Texte libre (ex. Force bas du corps)'
             style={{ ...input, flex: 1, fontSize: 15, padding: '10px 14px' }}
           />
-          {savedFlash && <span style={{ fontSize: 13, color: c.blue, fontWeight: 600 }}>✓ Sauvegardé</span>}
+          {modifsEnAttente ? (
+            <span role="status" style={{ flexShrink: 0, fontSize: 13, color: '#B45309', fontWeight: 600, whiteSpace: 'nowrap' }}>● Non enregistré</span>
+          ) : savedFlash ? (
+            <span role="status" style={{ flexShrink: 0, fontSize: 13, color: c.blue, fontWeight: 600, whiteSpace: 'nowrap' }}>✓ Sauvegardé</span>
+          ) : null}
           <button
             onClick={telechargerPdf}
             disabled={pdfEnCours}
@@ -2100,6 +2137,7 @@ export default function SessionBlockEditor({ sessionId, backHref, canManageCatal
           </button>
           <button onClick={handleSave} disabled={saving} style={{
             flexShrink: 0, background: c.blue, color: '#fff', border: 'none', borderRadius: 6,
+            boxShadow: modifsEnAttente ? '0 0 0 3px rgba(180, 83, 9, 0.35)' : 'none',
             padding: '10px 28px', fontSize: 14, fontWeight: 600, cursor: saving ? 'default' : 'pointer', opacity: saving ? 0.7 : 1,
           }}>
             {saving ? 'Saving…' : 'Save'}
@@ -3144,6 +3182,7 @@ export default function SessionBlockEditor({ sessionId, backHref, canManageCatal
                     <input
                       value={exerciseSearch}
                       onChange={e => setExerciseSearch(e.target.value)}
+                      autoFocus
                       placeholder="Search"
                       style={{ ...input, width: 220, paddingLeft: 30 }}
                     />
