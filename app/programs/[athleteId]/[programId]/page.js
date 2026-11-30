@@ -709,7 +709,7 @@ function ProgramEditorPage({ params }) {
       source_session_id: _src, needs_sync: _ns, customized_at: _cu, is_coached: _co,
       ...fields
     } = src
-    // Séance codée (SA1) : la copie prend le numéro suivant de sa lettre et garde son titre. Le
+    // Séance codée (Upper Sem 1) : la copie prend la semaine suivante de son libellé et garde son titre. Le
     // maximum est relu en base, pas dans `sessions` : la duplication multiple enchaîne les copies
     // sans re-render, l'état y serait périmé et donnerait deux fois le même numéro.
     let code = {}

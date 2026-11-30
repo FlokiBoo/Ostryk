@@ -399,7 +399,7 @@ function flattenBlocksToExerciseRows(blocks, activityMode) {
   return rows
 }
 
-// --- Report sur les séances suivantes (SA1 → SA2, SA3…) -----------------------------------------
+// --- Report sur les séances suivantes (Upper Sem 1 → Sem 2, Sem 3…)--------------------------------------
 
 // Id d'éditeur de chaque ligne de flattenBlocksToExerciseRows, dans le même ordre. Un exercice
 // chargé garde `ex-<id en base>`, un exercice ajouté reçoit `new-…` (nextBlockId), et un
@@ -667,7 +667,7 @@ export default function SessionBlockEditor({ sessionId, backHref, canManageCatal
   const [savedFlash, setSavedFlash] = useState(false)
 
   const [sessionTitle, setSessionTitle] = useState('')
-  // Code de séance (SA1, SA2…) : lettre + numéro libres, voir lib/codeSeance.js.
+  // Code de séance (Upper Sem 1, Lower Sem 2…) : libellé libre + numéro de semaine, voir lib/codeSeance.js.
   const [programId, setProgramId] = useState(null)
   const [seanceLettre, setSeanceLettre] = useState('')
   const [seanceNumero, setSeanceNumero] = useState('')
@@ -991,8 +991,8 @@ export default function SessionBlockEditor({ sessionId, backHref, canManageCatal
       const ecrit = {
           title: sessionTitle, coach_notes: description, circuits: flattenBlocksToCircuits(blocksAEcrire),
           ...(canManageCatalog ? {
-            seance_lettre: seanceLettre || null,
-            seance_numero: seanceLettre && seanceNumero !== '' ? parseInt(seanceNumero, 10) : null,
+            seance_lettre: seanceLettre.trim() || null,
+            seance_numero: seanceLettre.trim() && seanceNumero !== '' ? parseInt(seanceNumero, 10) : null,
             phase_numero: phaseNumero !== '' ? parseInt(phaseNumero, 10) : null,
           } : {}),
           warmup_block: extractBlockMeta(blocksAEcrire, 'warmup'), cooldown_block: extractBlockMeta(blocksAEcrire, 'cooldown'),
@@ -1043,16 +1043,17 @@ export default function SessionBlockEditor({ sessionId, backHref, canManageCatal
     }
   }
 
-  // Séances suivantes de la même lettre (numéro supérieur, même programme, même phase) : pour
+  // Séances suivantes du même libellé (semaine supérieure, même programme, même phase) : pour
   // chaque changement, on repère l'emplacement correspondant chez elles (même code d'exercice, ou
   // l'exercice d'ancrage pour un ajout). Une séance déjà réalisée par le sportif reste intouchable.
   const proposerPropagation = async (changements) => {
     const numero = parseInt(seanceNumero, 10)
-    if (!seanceLettre || !programId || Number.isNaN(numero)) return
-    // Même phase seulement : SA1 de la phase 2 n'est pas la suite de SA3 de la phase 1.
+    const libelle = seanceLettre.trim()
+    if (!libelle || !programId || Number.isNaN(numero)) return
+    // Même phase seulement : Upper Sem 1 de la phase 2 n'est pas la suite d'Upper Sem 3 de la phase 1.
     const { data: suivantes } = await memePhase(supabase.from('program_sessions')
       .select(`id, phase_numero, seance_lettre, seance_numero, ${CHAMPS_SEANCE.map(([cle]) => cle).join(', ')}, program_exercises(*)`)
-      .eq('program_id', programId).eq('seance_lettre', seanceLettre).gt('seance_numero', numero),
+      .eq('program_id', programId).eq('seance_lettre', libelle).gt('seance_numero', numero),
       phaseNumero !== '' ? parseInt(phaseNumero, 10) : null)
       .order('seance_numero')
     if (!suivantes?.length) return
@@ -2054,7 +2055,7 @@ export default function SessionBlockEditor({ sessionId, backHref, canManageCatal
             <X size={22} />
           </button>
           {canManageCatalog && (
-            <div title="Phase (P1, P2…) puis code de séance : S + lettre + numéro (ex. SA1). Dupliquer SA1 crée SA2 dans la même phase."
+            <div title="Phase (P1, P2…) puis séance : libellé libre + numéro de semaine (ex. Upper Sem 1). Dupliquer Upper Sem 1 crée Upper Sem 2 dans la même phase."
               style={{ display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0, fontSize: 15, fontWeight: 700, color: c.textMuted }}>
               P
               <input
@@ -2063,18 +2064,18 @@ export default function SessionBlockEditor({ sessionId, backHref, canManageCatal
                 placeholder="1" inputMode="numeric" aria-label="Numéro de la phase"
                 style={{ ...input, width: 40, fontSize: 15, padding: '10px 4px', textAlign: 'center', fontWeight: 700, marginRight: 8 }}
               />
-              S
               <input
                 value={seanceLettre}
                 onChange={e => { setSeanceLettre(normaliserLettre(e.target.value)); setUnsavedChanges(true) }}
-                placeholder="A" aria-label="Lettre de la séance"
-                style={{ ...input, width: 40, fontSize: 15, padding: '10px 4px', textAlign: 'center', fontWeight: 700, textTransform: 'uppercase' }}
+                placeholder="Upper" aria-label="Libellé de la séance (Upper, Lower, FB…)"
+                style={{ ...input, width: 96, fontSize: 15, padding: '10px 8px', textAlign: 'center', fontWeight: 700, marginRight: 4 }}
               />
+              Sem
               <input
                 value={seanceNumero}
                 onChange={e => { setSeanceNumero(e.target.value.replace(/[^0-9]/g, '').slice(0, 3)); setUnsavedChanges(true) }}
-                placeholder="1" inputMode="numeric" aria-label="Numéro de la séance" disabled={!seanceLettre}
-                style={{ ...input, width: 44, fontSize: 15, padding: '10px 4px', textAlign: 'center', fontWeight: 700, opacity: seanceLettre ? 1 : 0.5 }}
+                placeholder="1" inputMode="numeric" aria-label="Numéro de la semaine" disabled={!seanceLettre.trim()}
+                style={{ ...input, width: 44, fontSize: 15, padding: '10px 4px', textAlign: 'center', fontWeight: 700, opacity: seanceLettre.trim() ? 1 : 0.5 }}
               />
             </div>
           )}
