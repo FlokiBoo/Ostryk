@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { unitesDeSerie } from '@/lib/unitesSerie'
+import TexteRiche from '@/app/components/TexteRiche'
 import { cleExercice } from '@/lib/historiqueExercice'
 import Toast from '@/app/components/Toast'
 import { parseMusclesFromText, randomCitation, BodySVG } from '@/app/components/CelebrationModal'
@@ -173,7 +174,8 @@ function construireBlocs(session, ajouts = {}) {
           pas_sec: 5,
           unite_reps,
           pas_reps: unite_reps === 'secondes' ? 5 : 1,
-          tempo: details.map(d => d?.tempo).find(Boolean) || null,
+          tempo: e.tempo || details.map(d => d?.tempo).find(Boolean) || null,
+          instruction: e.instruction || null,
           note: e.note || null,
           // Coach uniquement (lot A9) : l'API sportif ne l'envoie jamais.
           note_privee: e.private_coach_note || '',
@@ -514,6 +516,12 @@ function CarteExercice({ exercice, valeur, onPas, onSaisie, onTempo, onVideo, no
           </button>
         ) : null}
       </div>
+
+      {exercice.instruction ? (
+        <div style={{ marginTop: 2, borderLeft: `2px solid ${T.bordeaux}`, padding: '1px 0 1px 7px', fontSize: 12, lineHeight: 1.45, color: T.texte, whiteSpace: 'pre-wrap' }}>
+          <TexteRiche texte={exercice.instruction} couleurLien={T.bordeaux} />
+        </div>
+      ) : null}
 
       {exercice.note ? (
         <button type="button" onClick={() => setNoteOuverte(o => !o)} aria-expanded={noteOuverte} style={{

@@ -31,7 +31,7 @@ import { SortableGroup, SortableItem } from '@/app/components/SortableItem'
 import TimerConfigEditor, { defaultTimerConfig } from '@/app/components/TimerConfigEditor'
 import EditeurSectionTexte from '@/app/components/EditeurSectionTexte'
 import SectionTexteVideo, { FenetreVideo } from '@/app/components/SectionTexteVideo'
-import { sectionDeSeance, lignesDeProtocole } from '@/lib/sectionsTexte'
+import { sectionDeSeance, lignesDeProtocole, basculerGras } from '@/lib/sectionsTexte'
 import { historiqueParExercice, cleExercice } from '@/lib/historiqueExercice'
 import { telechargerSeancePdf } from '@/lib/seancePdf'
 import { codeSeance, codesExercices, normaliserLettre, memeNom, memePhase } from '@/lib/codeSeance'
@@ -235,6 +235,9 @@ function groupExercisesIntoBlocks(rows, musclesMap = {}) {
         muscles: musclesMap[r.name.trim().toLowerCase()] || '',
         focus_muscles: r.focus_muscles || '',
         materiel: r.materiel || '',
+        // Tempo d'exercice : colonne dédiée, sinon (séances d'avant) le premier tempo de série.
+        tempo: r.tempo || (Array.isArray(r.set_details) ? r.set_details.map(d => d?.tempo).find(Boolean) : '') || '',
+        instruction: r.instruction || '',
       })),
       sets,
       restSeconds: parseRestToSeconds(g.rows[0].rest),
@@ -346,6 +349,8 @@ function flattenBlocksToExerciseRows(blocks, activityMode) {
           sets: null,
           rest: null,
           note: block.setNotes?.[`note:${ex.id}`] || null,
+          instruction: ex.instruction?.trim() || null,
+          tempo: null,
           materiel: ex.materiel || null,
           superset_group: supersetToken,
           pace_base: pace.base || null,
@@ -377,7 +382,7 @@ function flattenBlocksToExerciseRows(blocks, activityMode) {
             reps: v?.reps || null,
             kg: nombre('kg', v?.kg),
             sec: nombre('sec', v?.sec),
-            tempo: v?.tempo || null,
+            tempo: ex.tempo || null,
             note: block.setNotes?.[`${s.id}:${ex.id}`] || null,
             ...(unitesParDefaut(unites) ? {} : { unites }),
           }
@@ -388,6 +393,8 @@ function flattenBlocksToExerciseRows(blocks, activityMode) {
           sets: block.sets?.length || 1,
           rest: formatRestLabel(block.restSeconds ?? 60),
           note: notes.length ? notes.join(' / ') : null,
+          instruction: ex.instruction?.trim() || null,
+          tempo: ex.tempo || null,
           materiel: ex.materiel || null,
           superset_group: supersetToken,
           pace_base: null,
@@ -425,7 +432,7 @@ const stable = v => JSON.stringify(v, (k, x) => (x && typeof x === 'object' && !
 const estVide = v => v === undefined || v === null || v === '' || (Array.isArray(v) && v.length === 0)
 
 // Tout ce qui se règle sur un exercice en dehors de son nom et de sa consigne.
-const PRESCRIPTION = ['sets', 'rest', 'set_details', 'materiel', 'focus_muscles', 'pace_base', 'pct_low', 'pct_high', 'cardio_structure', 'timer_config']
+const PRESCRIPTION = ['sets', 'rest', 'set_details', 'tempo', 'instruction', 'materiel', 'focus_muscles', 'pace_base', 'pct_low', 'pct_high', 'cardio_structure', 'timer_config']
 const prescriptionDe = r => stable(Object.fromEntries(PRESCRIPTION.map(k => [k, estVide(r?.[k]) ? null : r[k]])))
 
 // Ce qui a été enregistré, par id d'exercice de l'éditeur : son code (A1…), son nom, sa consigne,
@@ -816,7 +823,7 @@ export default function SessionBlockEditor({ sessionId, backHref, canManageCatal
     async function load() {
       const [{ data: sessionRow }, { data: exerciseRows }, { data: movs }] = await Promise.all([
         supabase.from('program_sessions').select('id, program_id, phase_numero, seance_lettre, seance_numero, title, coach_notes, circuits, session_type, recurring_daily_target, activity_mode, warmup_block, cooldown_block, warmup_content, cooldown_content, timer_config, activation, activation_videos, materiel, hidden_until_run, programs(group_id)').eq('id', sessionId).single(),
-        supabase.from('program_exercises').select('id, order_index, name, sets, rest, note, materiel, superset_group, block_type, pace_base, pct_low, pct_high, set_details, timer_config, focus_muscles, cardio_structure').eq('program_session_id', sessionId).order('order_index'),
+        supabase.from('program_exercises').select('id, order_index, name, sets, rest, note, instruction, tempo, materiel, superset_group, block_type, pace_base, pct_low, pct_high, set_details, timer_config, focus_muscles, cardio_structure').eq('program_session_id', sessionId).order('order_index'),
         // Bibliothèque récupérée en entier (petit volume) plutôt que filtrée par nom — sensible à
         // la casse côté Postgres, raterait silencieusement un nom mal accordé. Même approche que
         // l'ancien éditeur plein écran (page.js:629-638).
@@ -1855,6 +1862,14 @@ export default function SessionBlockEditor({ sessionId, backHref, canManageCatal
   const setCellKey = (setId, exerciseId) => `${setId}:${exerciseId}`
 
   // Reps/kg par (set, exercice) — grille standard uniquement, voir updatePaceValue pour le cardio.
+  // Réglage porté par l'exercice lui-même (tempo, consigne), pas par une série.
+  const updateExerciseField = (exerciseId, field, value) => {
+    setBlocks(blocks.map((b, i) => (i !== activeBlockIndex ? b : {
+      ...b, exercises: (b.exercises || []).map(e => (e.id === exerciseId ? { ...e, [field]: value } : e)),
+    })))
+    setUnsavedChanges(true)
+  }
+
   const updateSetValue = (setId, exerciseId, field, value) => {
     setBlocks(blocks.map((b, i) => {
       if (i !== activeBlockIndex) return b
@@ -2835,6 +2850,40 @@ export default function SessionBlockEditor({ sessionId, backHref, canManageCatal
                   </div>
                 ) : (
                   <>
+                    {/* Réglages d'exercice saisis une fois : tempo et consigne, au-dessus des séries. */}
+                    {activeBlock.exercises.map(ex => (
+                      <div key={ex.id} style={{ border: `1px solid ${c.border}`, borderRadius: 8, padding: '12px 16px', marginBottom: 12 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 8 }}>
+                          <span style={{ fontSize: 14, fontWeight: 700, color: c.text, flex: 1, minWidth: 120 }}>{ex.name}</span>
+                          <span style={{ fontSize: 12, color: c.textMuted }}>Tempo</span>
+                          <input
+                            type="text"
+                            maxLength={4}
+                            placeholder="3010"
+                            aria-label={`Tempo — ${ex.name}`}
+                            value={ex.tempo || ''}
+                            onChange={e => updateExerciseField(ex.id, 'tempo', e.target.value.toUpperCase().replace(/[^0-9X]/g, ''))}
+                            style={{ width: 70, boxSizing: 'border-box', textAlign: 'center', letterSpacing: '2px', border: `1px solid ${c.border}`, borderRadius: 6, padding: '6px 6px', fontSize: 14, outline: 'none', fontFamily: 'inherit' }}
+                          />
+                        </div>
+                        <textarea
+                          value={ex.instruction || ''}
+                          onChange={e => updateExerciseField(ex.id, 'instruction', e.target.value)}
+                          onKeyDown={e => {
+                            if (!((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'b')) return
+                            e.preventDefault()
+                            const ta = e.currentTarget
+                            const r = basculerGras(ta.value, ta.selectionStart, ta.selectionEnd)
+                            updateExerciseField(ex.id, 'instruction', r.valeur)
+                            requestAnimationFrame(() => ta.setSelectionRange(r.debut, r.fin))
+                          }}
+                          placeholder="Consigne de l'exercice (⌘B gras, les liens deviennent cliquables)"
+                          aria-label={`Consigne — ${ex.name}`}
+                          rows={2}
+                          style={{ width: '100%', boxSizing: 'border-box', border: `1px solid ${c.border}`, borderRadius: 6, padding: '8px 10px', fontSize: 13, outline: 'none', resize: 'vertical', fontFamily: 'inherit', color: c.text, background: c.bg }}
+                        />
+                      </div>
+                    ))}
                     {activeBlock.sets.map((s, i) => (
                       <div key={s.id}>
                         <div style={{ border: `1px solid ${c.border}`, borderRadius: 8, padding: '14px 16px' }}>
@@ -2882,18 +2931,6 @@ export default function SessionBlockEditor({ sessionId, backHref, canManageCatal
                                     )}
                                   </div>
                                 )}
-                                <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
-                                  <span style={{ fontSize: 12, color: c.textMuted }}>Tempo</span>
-                                  <input
-                                    type="text"
-                                    inputMode="text"
-                                    maxLength={4}
-                                    placeholder="3010"
-                                    value={value.tempo || ''}
-                                    onChange={e => updateSetValue(s.id, ex.id, 'tempo', e.target.value.toUpperCase().replace(/[^0-9X]/g, ''))}
-                                    style={{ width: 70, boxSizing: 'border-box', textAlign: 'center', letterSpacing: '2px', border: `1px solid ${c.border}`, borderRadius: 6, padding: '6px 6px', fontSize: 14, outline: 'none', fontFamily: 'inherit' }}
-                                  />
-                                </div>
                                 <button
                                   onClick={() => openSetNotesModal(s.id, ex.id)}
                                   style={{
