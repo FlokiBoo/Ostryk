@@ -2216,7 +2216,7 @@ function SessionCard({ session, idx, isOpen, isCompleted, isSkipped = false, onT
             <Fragment key={exo.id}>
             <div style={{ background: 'var(--bg2)', border: '1px solid var(--border)', borderRadius: 'var(--r)', padding: '12px 14px' }}>
               <div onClick={isCollapsed ? () => setExpandedOverride(p => ({ ...p, [exo.id]: true })) : undefined}
-                style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: (exo.note || (!isCollapsed && (exo.sets || exo.reps || exo.kg || getTempoDisplay(exo.set_details)))) ? 8 : 0, cursor: isCollapsed ? 'pointer' : 'default' }}>
+                style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: (exo.note || (!isCollapsed && (exo.sets || exo.reps || exo.kg || exo.tempo))) ? 8 : 0, cursor: isCollapsed ? 'pointer' : 'default' }}>
                 <div style={{
                   minWidth: 24, height: 24, borderRadius: '50%',
                   background: isCollapsed ? '#DCFCE7' : 'var(--green-light)', color: isCollapsed ? '#166534' : 'var(--green)',
