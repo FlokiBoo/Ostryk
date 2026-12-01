@@ -2,14 +2,15 @@
 -- séries vides (set_details[i].values.reps / .kg). ÉCRITURE — lancer d'abord l'aperçu
 -- reps_exercice_apercu_2026-12-01.sql, et faire un export de la base.
 -- Règles (identiques pour reps et kg) :
---   valeur recopiée telle quelle dans chaque série vide : « 8-10 », « AMRAP », « 20-40s », « 10 / Côté »,
---     « 8 / 8 » (par côté) — reps toujours en texte, jamais converties en durée ; kg en nombre si c'est
---     un nombre (« 80 », « 7,5 »), sinon en texte (« PDC ») ;
+--   valeur qui ressemble à une durée (« 30s », « 20-40s », « 10sec », « 15-20" ») → values.hold_s, en texte
+--     sauf nombre pur ; hold_s ajouté aux mesures s'il manque, Reps jamais ajouté pour elle ;
+--   autres valeurs (« 8-10 », « AMRAP », « 10 / Côté », « 8 / 8 » par côté) → values.reps, en texte ;
+--   kg → values.kg, en nombre si c'est un nombre (« 80 », « 7,5 »), sinon en texte (« PDC ») ;
 --   « 10/12/15 », « 60/70/80 » (valeurs différentes) : une par série, seulement si leur nombre = le nombre
 --     de séries ; sinon l'exercice est listé et non touché ;
 --   aucune série : `sets` séries créées, seulement si `sets` est connu (1 à 20) ;
 --   séries déjà remplies, notes, autres mesures : intactes ; aucune série retirée ;
---   metrics : « reps » ajouté en tête, « kg » ajouté à la fin, s'ils manquent (sinon valeur masquée).
+--   metrics : « reps » (ou « hold_s ») ajouté en tête, « kg » à la fin, s'ils manquent (sinon valeur masquée).
 --   Exercices cardio et cas « à lister » : non touchés. Colonnes program_exercises.reps / .kg : inchangées.
 -- Un seul bloc DO = une seule transaction. Copie des exercices modifiés dans
 -- backup_reps_exercice_2026_12_01 (une fois ; RLS, aucun droit API). Contrôle interne série par série :
@@ -31,7 +32,9 @@ begin
     where not (pe.pace_base is not null or pe.pct_low is not null or pe.pct_high is not null or pe.cardio_structure is not null) and (coalesce(trim(pe.reps::text), '') <> '' or coalesce(trim(pe.kg::text), '') <> '')
   ),
   ex as (  -- séries affichées par l'éditeur : `sets`, sans jamais en retirer d'existante
-    select ex0.*, case when ex0.nb_el = 0 then ex0.nb_sets else greatest(ex0.nb_el, coalesce(ex0.nb_sets, 0)) end as n
+    select ex0.*, case when ex0.nb_el = 0 then ex0.nb_sets else greatest(ex0.nb_el, coalesce(ex0.nb_sets, 0)) end as n,
+      -- Durée (« 30s », « 20-40s », « 10sec », « 15-20" ») → hold_s ; tout le reste → reps.
+      case when ex0.reps ~* '[0-9]\s*(s|secs?|secondes?|")\s*$' or ex0.reps ~* 'sec' then 'hold_s' else 'reps' end as cle_reps
     from ex0
   ),
   cas as (
@@ -70,7 +73,7 @@ begin
         when c.reps_mode = 'liste' then 'à lister : reps ' || array_length(c.reps_parts, 1) || ' valeurs pour ' || c.n || ' séries'
         when c.kg_mode = 'liste' then 'à lister : kg ' || array_length(c.kg_parts, 1) || ' valeurs pour ' || c.n || ' séries'
         when not exists (select 1 from generate_series(1, c.n) i
-                         where (c.reps is not null and coalesce(c.set_details -> (i - 1) -> 'values' ->> 'reps', '') = '')
+                         where (c.reps is not null and coalesce(c.set_details -> (i - 1) -> 'values' ->> c.cle_reps, '') = '')
                             or (c.kg is not null and coalesce(c.set_details -> (i - 1) -> 'values' ->> 'kg', '') = '')) then 'rien à faire'
         when c.nb_el = 0 then 'à compléter : séries créées'
         when c.n > c.nb_el then 'à compléter : séries vides remplies et ajoutées jusqu''à sets'
@@ -80,7 +83,7 @@ begin
   )
   select coalesce(jsonb_agg(jsonb_build_object('id', d.id::text, 'sd', coalesce(d.set_details, '[]'::jsonb), 'n', d.n,
            'reps', d.reps, 'kg', d.kg, 'reps_mode', d.reps_mode, 'kg_mode', d.kg_mode,
-           'reps_parts', to_jsonb(d.reps_parts), 'kg_parts', to_jsonb(d.kg_parts), 'metrics', d.metrics)), '[]')
+           'reps_parts', to_jsonb(d.reps_parts), 'kg_parts', to_jsonb(d.kg_parts), 'metrics', d.metrics, 'cle_reps', d.cle_reps)), '[]')
     into photo
   from decision d where d.decision like 'à compléter%';
 
@@ -93,42 +96,42 @@ begin
   update program_exercises pe
   set set_details = a.attendu,
       metrics = case when a.metrics is null or jsonb_typeof(a.metrics) <> 'array' then a.metrics
-                     else (case when a.reps_mode is not null and not (a.metrics ? 'reps') then '["reps"]'::jsonb else '[]'::jsonb end)
+                     else (case when a.reps_mode is not null and not (a.metrics ? a.cle_reps) then jsonb_build_array(a.cle_reps) else '[]'::jsonb end)
                           || a.metrics
                           || (case when a.kg_mode is not null and not (a.metrics ? 'kg') then '["kg"]'::jsonb else '[]'::jsonb end) end
   from (
-    select c.id, c.metrics, c.reps_mode, c.kg_mode, (
+    select c.id, c.metrics, c.reps_mode, c.kg_mode, c.cle_reps, (
       select jsonb_agg(
         case when jsonb_strip_nulls(jsonb_build_object(
-            'reps', case when c.reps_mode is not null and coalesce(coalesce(coalesce(c.sd -> (i - 1), '{}'::jsonb) -> 'values', '{}'::jsonb) ->> 'reps', '') = '' then to_jsonb((case when c.reps_mode = 'repartir' then c.reps_parts ->> (i - 1) else c.reps end)) end,
+            c.cle_reps, case when c.reps_mode is not null and coalesce(coalesce(coalesce(c.sd -> (i - 1), '{}'::jsonb) -> 'values', '{}'::jsonb) ->> c.cle_reps, '') = '' then (case when c.cle_reps = 'hold_s' and (case when c.reps_mode = 'repartir' then c.reps_parts ->> (i - 1) else c.reps end) ~ '^-?[0-9]+([.,][0-9]+)?$' then to_jsonb(replace((case when c.reps_mode = 'repartir' then c.reps_parts ->> (i - 1) else c.reps end), ',', '.')::numeric) else to_jsonb((case when c.reps_mode = 'repartir' then c.reps_parts ->> (i - 1) else c.reps end)) end) end,
             'kg', case when c.kg_mode is not null and coalesce(coalesce(coalesce(c.sd -> (i - 1), '{}'::jsonb) -> 'values', '{}'::jsonb) ->> 'kg', '') = '' then (case when (case when c.kg_mode = 'repartir' then c.kg_parts ->> (i - 1) else c.kg end) ~ '^-?[0-9]+([.,][0-9]+)?$' then to_jsonb(replace((case when c.kg_mode = 'repartir' then c.kg_parts ->> (i - 1) else c.kg end), ',', '.')::numeric) else to_jsonb((case when c.kg_mode = 'repartir' then c.kg_parts ->> (i - 1) else c.kg end)) end) end)) = '{}'::jsonb and c.sd -> (i - 1) is not null then c.sd -> (i - 1)
              else coalesce(c.sd -> (i - 1), '{}'::jsonb) || jsonb_build_object('values', coalesce(coalesce(c.sd -> (i - 1), '{}'::jsonb) -> 'values', '{}'::jsonb) || jsonb_strip_nulls(jsonb_build_object(
-            'reps', case when c.reps_mode is not null and coalesce(coalesce(coalesce(c.sd -> (i - 1), '{}'::jsonb) -> 'values', '{}'::jsonb) ->> 'reps', '') = '' then to_jsonb((case when c.reps_mode = 'repartir' then c.reps_parts ->> (i - 1) else c.reps end)) end,
+            c.cle_reps, case when c.reps_mode is not null and coalesce(coalesce(coalesce(c.sd -> (i - 1), '{}'::jsonb) -> 'values', '{}'::jsonb) ->> c.cle_reps, '') = '' then (case when c.cle_reps = 'hold_s' and (case when c.reps_mode = 'repartir' then c.reps_parts ->> (i - 1) else c.reps end) ~ '^-?[0-9]+([.,][0-9]+)?$' then to_jsonb(replace((case when c.reps_mode = 'repartir' then c.reps_parts ->> (i - 1) else c.reps end), ',', '.')::numeric) else to_jsonb((case when c.reps_mode = 'repartir' then c.reps_parts ->> (i - 1) else c.reps end)) end) end,
             'kg', case when c.kg_mode is not null and coalesce(coalesce(coalesce(c.sd -> (i - 1), '{}'::jsonb) -> 'values', '{}'::jsonb) ->> 'kg', '') = '' then (case when (case when c.kg_mode = 'repartir' then c.kg_parts ->> (i - 1) else c.kg end) ~ '^-?[0-9]+([.,][0-9]+)?$' then to_jsonb(replace((case when c.kg_mode = 'repartir' then c.kg_parts ->> (i - 1) else c.kg end), ',', '.')::numeric) else to_jsonb((case when c.kg_mode = 'repartir' then c.kg_parts ->> (i - 1) else c.kg end)) end) end))) end
         order by i)
       from generate_series(1, c.n) i) as attendu
-    from jsonb_to_recordset(photo) as c(id text, sd jsonb, n int, reps text, kg text, reps_mode text, kg_mode text, reps_parts jsonb, kg_parts jsonb, metrics jsonb)
+    from jsonb_to_recordset(photo) as c(id text, sd jsonb, n int, reps text, kg text, reps_mode text, kg_mode text, reps_parts jsonb, kg_parts jsonb, metrics jsonb, cle_reps text)
   ) a
   where pe.id::text = a.id;
   get diagnostics nb = row_count;
 
   -- Contrôle, série par série, contre la photo d'avant modification.
   select count(*) into ecarts
-  from jsonb_to_recordset(photo) as c(id text, sd jsonb, n int, reps text, kg text, reps_mode text, kg_mode text, reps_parts jsonb, kg_parts jsonb, metrics jsonb)
+  from jsonb_to_recordset(photo) as c(id text, sd jsonb, n int, reps text, kg text, reps_mode text, kg_mode text, reps_parts jsonb, kg_parts jsonb, metrics jsonb, cle_reps text)
   join program_exercises pe on pe.id::text = c.id
   cross join lateral generate_series(1, c.n) i
   cross join lateral (select pe.set_details -> (i - 1) as apres) s
   where jsonb_array_length(pe.set_details) <> c.n
      or s.apres is null
      or (s.apres - 'values') is distinct from (coalesce(c.sd -> (i - 1), '{}'::jsonb) - 'values')
-     or ((s.apres -> 'values') - 'reps' - 'kg') is distinct from (coalesce(coalesce(c.sd -> (i - 1), '{}'::jsonb) -> 'values', '{}'::jsonb) - 'reps' - 'kg')
-     or s.apres -> 'values' -> 'reps' is distinct from
-        case when coalesce(coalesce(coalesce(c.sd -> (i - 1), '{}'::jsonb) -> 'values', '{}'::jsonb) ->> 'reps', '') <> '' then coalesce(coalesce(c.sd -> (i - 1), '{}'::jsonb) -> 'values', '{}'::jsonb) -> 'reps'
-             when c.reps_mode is not null then to_jsonb((case when c.reps_mode = 'repartir' then c.reps_parts ->> (i - 1) else c.reps end)) end
+     or ((s.apres -> 'values') - c.cle_reps - 'kg') is distinct from (coalesce(coalesce(c.sd -> (i - 1), '{}'::jsonb) -> 'values', '{}'::jsonb) - c.cle_reps - 'kg')
+     or s.apres -> 'values' -> c.cle_reps is distinct from
+        case when coalesce(coalesce(coalesce(c.sd -> (i - 1), '{}'::jsonb) -> 'values', '{}'::jsonb) ->> c.cle_reps, '') <> '' then coalesce(coalesce(c.sd -> (i - 1), '{}'::jsonb) -> 'values', '{}'::jsonb) -> c.cle_reps
+             when c.reps_mode is not null then (case when c.cle_reps = 'hold_s' and (case when c.reps_mode = 'repartir' then c.reps_parts ->> (i - 1) else c.reps end) ~ '^-?[0-9]+([.,][0-9]+)?$' then to_jsonb(replace((case when c.reps_mode = 'repartir' then c.reps_parts ->> (i - 1) else c.reps end), ',', '.')::numeric) else to_jsonb((case when c.reps_mode = 'repartir' then c.reps_parts ->> (i - 1) else c.reps end)) end) end
      or s.apres -> 'values' -> 'kg' is distinct from
         case when coalesce(coalesce(coalesce(c.sd -> (i - 1), '{}'::jsonb) -> 'values', '{}'::jsonb) ->> 'kg', '') <> '' then coalesce(coalesce(c.sd -> (i - 1), '{}'::jsonb) -> 'values', '{}'::jsonb) -> 'kg'
              when c.kg_mode is not null then (case when (case when c.kg_mode = 'repartir' then c.kg_parts ->> (i - 1) else c.kg end) ~ '^-?[0-9]+([.,][0-9]+)?$' then to_jsonb(replace((case when c.kg_mode = 'repartir' then c.kg_parts ->> (i - 1) else c.kg end), ',', '.')::numeric) else to_jsonb((case when c.kg_mode = 'repartir' then c.kg_parts ->> (i - 1) else c.kg end)) end) end
-     or (pe.metrics is not null and c.reps_mode is not null and not (pe.metrics ? 'reps'))
+     or (pe.metrics is not null and c.reps_mode is not null and not (pe.metrics ? c.cle_reps))
      or (pe.metrics is not null and c.kg_mode is not null and not (pe.metrics ? 'kg'));
   if ecarts > 0 or nb <> jsonb_array_length(photo) then
     raise exception 'Contrôle échoué : % série(s) en écart, % exercice(s) modifié(s) pour % attendu(s). Rien n''a été modifié.', ecarts, nb, jsonb_array_length(photo);
