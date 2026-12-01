@@ -97,6 +97,19 @@ function premierNombre(v) {
   return m ? parseFloat(m[0]) : null
 }
 
+// Prescription du coach pour le champ du sportif. Nombre pur → pré-rempli. Valeur simple, éventuellement
+// suivie d'une unité (« 30s », « 8-10 », « 20-40s », « 15-20" ») → pré-remplie avec sa borne basse.
+// Tout le reste (« 2 positions x 5s », « PDC », « 10 / Côté ») → champ vide : un nombre extrait de ce texte
+// serait faux. Hors nombre pur, le texte du coach est affiché sous le champ (« Prévu : … »).
+function lirePrescription(v) {
+  if (v === null || v === undefined || v === '') return { nombre: null, texte: null }
+  if (typeof v === 'number') return { nombre: v, texte: null }
+  const t = String(v).trim()
+  if (/^-?\d+([.,]\d+)?$/.test(t)) return { nombre: parseFloat(t.replace(',', '.')), texte: null }
+  const simple = t.match(/^(\d+(?:[.,]\d+)?)(?:\s*-\s*\d+(?:[.,]\d+)?)?\s*(?:s|secs?|secondes?|"|''|kg|reps?|min|m|cal)?$/i)
+  return { nombre: simple ? parseFloat(simple[1].replace(',', '.')) : null, texte: t }
+}
+
 function uniteReps(v) {
   const s = String(v ?? '').toLowerCase()
   if (/\d\s*(s|sec|secondes?|")\b/.test(s) || /\d\s*"$/.test(s)) return 'secondes'
@@ -151,9 +164,10 @@ function construireBlocs(session) {
           const out = {}
           mesures.forEach(c => {
             if (v[c] == null || v[c] === '') return
-            if (c === 'reps') { out.reps = premierNombre(v.reps); out.repsTexte = String(v.reps); return }
-            const n = parseFloat(String(v[c]).replace(',', '.'))
-            if (!Number.isNaN(n)) out[c] = n
+            const { nombre, texte } = lirePrescription(v[c])
+            out[c] = nombre
+            if (texte) out.textes = { ...out.textes, [c]: texte }
+            if (c === 'reps') out.repsTexte = String(v.reps)
           })
           return Object.keys(out).length ? out : null
         })
@@ -407,7 +421,7 @@ function ExplicationTempo({ tempo, onFermer }) {
   )
 }
 
-function Champ({ exercice, champ, valeur, suffixe, onPas, onSaisie }) {
+function Champ({ exercice, champ, valeur, prevu = null, suffixe, onPas, onSaisie }) {
   const vide = valeur === null
   // Texte en cours de frappe ("67," avant la décimale) gardé localement ; la valeur numérique ne
   // remonte qu'une fois lisible, et une frappe vide remonte null (valeur absente).
@@ -417,6 +431,7 @@ function Champ({ exercice, champ, valeur, suffixe, onPas, onSaisie }) {
     color: T.vert, fontSize: 16, padding: 0, cursor: 'pointer', fontFamily: 'inherit',
   }
   return (
+    <>
     <div style={{
       display: 'flex', alignItems: 'center', background: vide ? T.videFond : T.fond,
       border: `1px solid ${vide ? `${T.ocre}55` : 'transparent'}`, borderRadius: 100, padding: 3, marginTop: 6,
@@ -443,6 +458,12 @@ function Champ({ exercice, champ, valeur, suffixe, onPas, onSaisie }) {
       <button type="button" aria-label={`Augmenter ${MESURES[champ]?.nom || 'la valeur'} sur ${exercice.nom}`} onClick={() => { setBrouillon(null); onPas(1) }} style={bouton}>+</button>
       <span style={{ fontSize: 10, color: T.texteSec, padding: '0 7px 0 3px', whiteSpace: 'nowrap' }}>{suffixe}</span>
     </div>
+    {prevu ? (
+      <div style={{ fontSize: 11, lineHeight: 1.3, color: T.texteSec, textAlign: 'center', marginTop: 3, overflowWrap: 'anywhere' }}>
+        Prévu : {prevu}
+      </div>
+    ) : null}
+    </>
   )
 }
 
@@ -450,7 +471,7 @@ function Champ({ exercice, champ, valeur, suffixe, onPas, onSaisie }) {
 // une case par mesure prescrite. Le remplacement (coach) est replié derrière « ⋯ » : c'est ce qui
 // permet à un biset ou un triset de tenir sur l'écran sans défiler. La note du sportif est une par
 // exercice, pas par tour : la même s'affiche à chaque tour.
-function CarteExercice({ exercice, valeur, noteSerie = null, onPas, onSaisie, onTempo, onVideo, notePrivee = null, onNotePrivee = null, maNote = '', onMaNote = null, onHistorique = null, onRemplacer = null }) {
+function CarteExercice({ exercice, valeur, prevus = {}, noteSerie = null, onPas, onSaisie, onTempo, onVideo, notePrivee = null, onNotePrivee = null, maNote = '', onMaNote = null, onHistorique = null, onRemplacer = null }) {
   const [noteOuverte, setNoteOuverte] = useState(false)
   const [saisieNote, setSaisieNote] = useState(false)
   const [optionsOuvertes, setOptionsOuvertes] = useState(false)
@@ -528,7 +549,7 @@ function CarteExercice({ exercice, valeur, noteSerie = null, onPas, onSaisie, on
       <div style={{ display: 'flex', gap: 6 }}>
         {exercice.mesures.map(c => (
           <div key={c} style={{ flex: 1, minWidth: 0 }}>
-            <Champ exercice={exercice} champ={c} valeur={valeur[c] ?? null} suffixe={c === 'reps' ? exercice.unite_reps : MESURES[c].court}
+            <Champ exercice={exercice} champ={c} valeur={valeur[c] ?? null} prevu={prevus[c] || null} suffixe={c === 'reps' ? exercice.unite_reps : MESURES[c].court}
               onPas={d => onPas(c, d)} onSaisie={v => onSaisie(c, v)} />
           </div>
         ))}
@@ -1249,6 +1270,7 @@ function SeanceEcran({ session, athleteId, mouvementsSections = {}, exerciseSets
               exercice={e}
               valeur={t[e.id] || {}}
               noteSerie={e.notesSeries[etat.courant] || null}
+              prevus={prescriptionEffective(e, etat.courant).textes || {}}
               onTempo={setTempo}
               onVideo={e => setVideo({ nom: e.nom, video_url: e.video_url })}
               notePrivee={notesPrivees[e.id]}
