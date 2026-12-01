@@ -227,6 +227,9 @@ function groupExercisesIntoBlocks(rows, musclesMap = {}) {
         tempo: r.tempo || '',
         instruction: r.instruction || '',
         metrics: mesuresDeLigne(r),
+        // Le mode cardio n'édite pas les séries : il les réécrit telles qu'il les a lues (voir
+        // flattenBlocksToExerciseRows), au lieu de les vider à chaque enregistrement.
+        setDetailsLus: r.set_details ?? null,
       })),
       sets,
       restSeconds: parseRestToSeconds(g.rows[0].rest),
@@ -345,7 +348,7 @@ function flattenBlocksToExerciseRows(blocks, activityMode) {
           pace_base: pace.base || null,
           pct_low: pace.pctLow !== '' && pace.pctLow != null ? parseFloat(pace.pctLow) : null,
           pct_high: pace.pctHigh !== '' && pace.pctHigh != null ? parseFloat(pace.pctHigh) : null,
-          set_details: null,
+          set_details: ex.setDetailsLus ?? null,
           timer_config,
           focus_muscles: ex.focus_muscles || null,
           cardio_structure: block.cardioStructures?.[ex.id] || null,
