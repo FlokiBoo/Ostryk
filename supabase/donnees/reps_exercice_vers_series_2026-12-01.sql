@@ -34,7 +34,9 @@ begin
   ex as (  -- séries affichées par l'éditeur : `sets`, sans jamais en retirer d'existante
     select ex0.*, case when ex0.nb_el = 0 then ex0.nb_sets else greatest(ex0.nb_el, coalesce(ex0.nb_sets, 0)) end as n,
       -- Durée (« 30s », « 20-40s », « 10sec », « 15-20" ») → hold_s ; tout le reste → reps.
-      case when ex0.reps ~* '[0-9]\s*(s|secs?|secondes?|")\s*$' or ex0.reps ~* 'sec' then 'hold_s' else 'reps' end as cle_reps
+      -- Exceptions → reps : « 10 Reps 2" » (contient « rep ») et « 6 x 5s » (N répétitions tenues X s).
+      case when ex0.reps ~* 'rep' or ex0.reps ~* '^\s*[0-9]+\s*x\s*[0-9]' then 'reps'
+           when ex0.reps ~* '[0-9]\s*(s|secs?|secondes?|")\s*$' or ex0.reps ~* 'sec' then 'hold_s' else 'reps' end as cle_reps
     from ex0
   ),
   cas as (
