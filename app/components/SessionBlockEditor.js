@@ -19,7 +19,7 @@ import { MUSCLE_GROUPS as REAL_MUSCLE_GROUPS, JOINT_GROUPS } from '@/app/compone
 import { parseMusclesFromText } from '@/app/components/CelebrationModal'
 import { isCardioMovementName, cardioMovementSortKey, PACE_BASES } from '@/lib/raceEstimates'
 import { hasCardioSteps } from '@/lib/cardioSteps'
-import { MESURES, CLES_MESURES, mesuresDeLigne, mesuresParDefaut, valeursSerie } from '@/lib/mesuresSerie'
+import { MESURES, CLES_MESURES, mesuresDeLigne, mesuresParDefaut, nombreOuTexte, valeursSerie } from '@/lib/mesuresSerie'
 import CardioStepEditor from '@/app/components/CardioStepEditor'
 import {
   X, TextB, TextItalic, LinkSimple, ListBullets, TextTSlash,
@@ -355,13 +355,12 @@ function flattenBlocksToExerciseRows(blocks, activityMode) {
         // colonne ne supprime rien (la vue sportif n'affiche que ex.metrics).
         const setDetails = (block.sets || []).map(s => {
           const v = block.setValues?.[`${s.id}:${ex.id}`] || {}
+          // Une valeur illisible (« PDC », « 20-24 », clé inconnue) est réécrite telle quelle :
+          // l'enregistrement ne supprime jamais ce que l'éditeur ne sait pas interpréter.
           const values = {}
-          CLES_MESURES.forEach(cle => {
-            const brut = v[cle]
+          Object.entries(v).forEach(([cle, brut]) => {
             if (brut === '' || brut == null) return
-            if (MESURES[cle].texte) { values[cle] = String(brut).trim(); return }
-            const n = parseFloat(String(brut).replace(',', '.'))
-            if (!Number.isNaN(n)) values[cle] = n
+            values[cle] = MESURES[cle]?.texte ? String(brut).trim() : nombreOuTexte(brut)
           })
           const note = block.setNotes?.[`${s.id}:${ex.id}`] || null
           return { values, ...(note ? { note } : {}) }
