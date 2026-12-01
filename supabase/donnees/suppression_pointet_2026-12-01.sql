@@ -1,36 +1,39 @@
--- Suppression des deux fiches « Nicolas Pointet » / « Pointet nicolas ». ÉCRITURE, IRRÉVERSIBLE.
--- Lancer d'abord suppression_pointet_apercu_2026-12-01.sql, et faire un export de la base.
--- Un seul bloc DO = une seule transaction : si une table BLOQUE la suppression, rien n'est supprimé.
--- Supprime les deux fiches (et tout ce qui leur est rattaché en cascade, cf. l'aperçu) et leurs comptes
--- de connexion (auth.users), sans lesquels un compte orphelin resterait.
+-- Suppression de la fiche ARCHIVÉE « Nicolas Pointet » (9594f839…), doublon de « Pointet nicolas », qui est GARDÉE.
+-- ÉCRITURE, IRRÉVERSIBLE. Lancer d'abord suppression_pointet_apercu_2026-12-01.sql, et faire un export.
+-- Un seul bloc DO = une seule transaction : au moindre blocage, rien n'est supprimé.
+-- exercise_performance_history ne se supprime pas en cascade (elle bloquerait) : ses lignes de CETTE
+-- fiche sont supprimées d'abord. Le reste suit la cascade décrite par l'aperçu. Aucun compte de connexion
+-- (la fiche n'en a pas).
 do $suppression$
 declare
-  ids uuid[];
-  comptes uuid[];
+  cible constant uuid := '9594f839-019b-4e4a-bde2-2570fbf86404';   -- « Nicolas Pointet », archivée
+  gardee constant uuid := '4fdb8ea0-af62-4142-8f76-9b5272725a75';  -- « Pointet nicolas », active
+  nb_hist int;
   nb int;
 begin
-  select array_agg(distinct p.athlete_id) into ids
-  from program_exercises pe
-  join program_sessions ps on ps.id = pe.program_session_id
-  join programs p on p.id = ps.program_id
-  where pe.id in ('c27543b2-e821-49fb-986f-b79e6bad5d75', 'f7865a44-42e0-4fdd-a4aa-68d509376660');
-
-  -- Garde-fou : exactement deux fiches, toutes deux « Pointet ».
-  if coalesce(array_length(ids, 1), 0) <> 2
-     or (select count(*) from athletes where id = any(ids) and name ilike '%pointet%') <> 2 then
-    raise exception 'Garde-fou : % fiche(s) trouvée(s), attendu 2 fiches « Pointet ». Rien n''a été supprimé.', coalesce(array_length(ids, 1), 0);
+  -- Garde-fous : la bonne fiche, archivée, sans compte de connexion.
+  if not exists (select 1 from athletes where id = cible and name = 'Nicolas Pointet' and archived and auth_user_id is null) then
+    raise exception 'Garde-fou : fiche % introuvable, ou plus archivée, ou avec un compte de connexion. Rien n''a été supprimé.', cible;
   end if;
 
-  select array_agg(auth_user_id) filter (where auth_user_id is not null) into comptes from athletes where id = any(ids);
+  -- On garde la fiche la plus complète : refus si l'archivée a plus d'historique que l'active.
+  if (select count(*) from program_completions where athlete_id = cible)
+       > (select count(*) from program_completions where athlete_id = gardee)
+     or (select count(*) from program_exercise_sets where athlete_id = cible)
+       > (select count(*) from program_exercise_sets where athlete_id = gardee) then
+    raise exception 'Garde-fou : la fiche archivée a plus de séances ou de séries réalisées que « Pointet nicolas ». Rien n''a été supprimé : il faut fusionner, pas supprimer.';
+  end if;
 
-  delete from athletes where id = any(ids);
+  delete from exercise_performance_history where athlete_id = cible;
+  get diagnostics nb_hist = row_count;
+  delete from athletes where id = cible;
   get diagnostics nb = row_count;
-  if nb <> 2 then
-    raise exception 'Contrôle : % fiche(s) supprimée(s) au lieu de 2. Rien n''a été supprimé.', nb;
+  if nb <> 1 then
+    raise exception 'Contrôle : % fiche(s) supprimée(s) au lieu de 1. Rien n''a été supprimé.', nb;
   end if;
-  if comptes is not null then
-    delete from auth.users where id = any(comptes);
+  if not exists (select 1 from athletes where id = gardee and not archived) then
+    raise exception 'Contrôle : la fiche active « Pointet nicolas » n''est plus là. Rien n''a été supprimé.';
   end if;
-  raise notice 'Supprimé : % fiches, % compte(s) de connexion.', nb, coalesce(array_length(comptes, 1), 0);
+  raise notice 'Supprimé : fiche « Nicolas Pointet » (archivée) et % ligne(s) d''historique de performance. « Pointet nicolas » gardée.', nb_hist;
 end
 $suppression$;
