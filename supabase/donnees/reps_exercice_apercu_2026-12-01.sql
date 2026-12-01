@@ -38,6 +38,10 @@ select
   (select jsonb_agg(t) from (
      select d.reps, d.n as series, d.par_serie, count(*) as nb
      from decision d where d.decision like 'à compléter%' group by 1, 2, 3 order by count(*) desc limit 30) t) as a_completer_30_formats,
+  -- Formats lus comme « une valeur par série » (10/12/15) : à vérifier, « 8 / 8 » peut vouloir dire « par côté »
+  (select jsonb_agg(t) from (
+     select d.reps, d.n as series, count(*) as nb, min(d.name) as exemple
+     from decision d where d.decision like 'à compléter%' and d.par_serie group by 1, 2 order by count(*) desc) t) as a_completer_reparti_par_serie,
   (select jsonb_agg(t) from (
      select d.decision, a.name as sportif, p.title as programme, ps.title as seance, d.name as exercice, d.reps, d.sets, d.nb_el as series_existantes, d.id
      from decision d
