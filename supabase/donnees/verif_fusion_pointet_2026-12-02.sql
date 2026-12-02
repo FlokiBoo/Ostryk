@@ -13,6 +13,6 @@ select
   (select jsonb_build_object('nom', name, 'archivee', archived) from athletes where id = '9594f839-019b-4e4a-bde2-2570fbf86404') as fiche_archivee,
   (select jsonb_agg(title order by title) from programs where athlete_id = '4fdb8ea0-af62-4142-8f76-9b5272725a75') as programmes_active,
   (select count(*) from program_completions where athlete_id = '4fdb8ea0-af62-4142-8f76-9b5272725a75') as seances_validees_active,
-  (select jsonb_agg(jsonb_build_object('groupe', g.name, 'chef', gm.is_leader))
+  (select jsonb_agg(jsonb_build_object('groupe', to_jsonb(g) ->> 'name', 'chef', to_jsonb(gm) ->> 'is_leader'))
      from group_members gm left join groups g on g.id = gm.group_id
      where gm.athlete_id = '4fdb8ea0-af62-4142-8f76-9b5272725a75') as groupes_active;
