@@ -10,7 +10,7 @@ import LiensInvitation from '@/app/components/coach/LiensInvitation'
 import Seance, { sessionProgressKey } from '@/app/components/athlete/Seance'
 import { sectionDeSeance } from '@/lib/sectionsTexte'
 import { historiqueParExercice } from '@/lib/historiqueExercice'
-import { valeursSerie, valeursFaites } from '@/lib/mesuresSerie'
+import { lirePrescription, valeursSerie, valeursFaites } from '@/lib/mesuresSerie'
 
 // Fiche sportif côté coach. Branche FicheSportifCoach sur les données réelles.
 //
@@ -57,13 +57,23 @@ function blocsDeSeance(session, setsParExercice) {
       // stepper, qui a besoin d'un nombre.
       const nombre = parseInt(e.reps, 10)
       const faites = [...(setsParExercice[e.id] || [])].sort((a, b) => a.set_index - b.set_index)
+      // Prescription par série quand l'exercice en a (set_details) : nombre si lisible, sinon le texte
+      // du coach tel quel (« 20-40s », « PDC », « 10 / Côté ») — jamais un nombre extrait à tort.
+      // Sans séries (anciens exercices) : reps / kg de l'exercice, comme avant.
+      const avecSeries = Array.isArray(e.set_details) && e.set_details.length > 0
+      const prescrit = Array.from({ length: nbSeries }, (_, k) => {
+        if (!avecSeries) return { kg, reps: Number.isNaN(nombre) ? 1 : nombre, sec: null }
+        const v = valeursSerie(e, k)
+        const r = lirePrescription(v.reps), c = lirePrescription(v.kg), d = lirePrescription(v.hold_s)
+        return { kg: c.nombre, kgTexte: c.texte, reps: r.nombre, repsTexte: r.texte, sec: d.nombre, secTexte: d.texte }
+      })
       return {
         id: e.id,
         nom: e.name,
-        unite: kg != null ? 'kg' : null,
+        unite: kg != null || prescrit.some(p => p.kg != null || p.kgTexte) ? 'kg' : null,
         pas: 2.5,
-        prescritTexte: Number.isNaN(nombre) && e.reps ? String(e.reps) : null,
-        prescrit: Array.from({ length: nbSeries }, (_, k) => ({ kg, reps: Number.isNaN(nombre) ? 1 : nombre, sec: valeursSerie(e, k).hold_s ?? null })),
+        prescritTexte: !avecSeries && Number.isNaN(nombre) && e.reps ? String(e.reps) : null,
+        prescrit,
         realise: faites.length
           ? faites.map(s => { const v = valeursFaites(s); return { kg: v.kg != null ? Number(v.kg) : null, reps: parseInt(v.reps, 10) || 0, sec: v.hold_s != null ? Number(v.hold_s) : null } })
           : null,

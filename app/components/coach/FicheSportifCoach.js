@@ -455,7 +455,9 @@ function ApercuSeance({ seance, onLancer, onPersonnaliser, onRevenirVersionProgr
                       {valeurs.map((v, i) => {
                         let couleur = T.texte;
                         let fleche = null;
-                        if (faite && ex.realise && ex.prescrit[i]) {
+                        // Prévu en texte non numérique (« 2 positions x 5s ») : pas de comparaison chiffrée.
+                        const comparable = ex.prescrit[i] && ex.prescrit[i].reps != null && (!avecCharge || ex.prescrit[i].kg != null);
+                        if (faite && ex.realise && comparable) {
                           const r = volume(v, avecCharge);
                           const p = volume(ex.prescrit[i], avecCharge);
                           if (r < p) {
@@ -466,15 +468,17 @@ function ApercuSeance({ seance, onLancer, onPersonnaliser, onRevenirVersionProgr
                             fleche = "↑";
                           }
                         }
-                        const reps = !(faite && ex.realise) && ex.prescritTexte ? ex.prescritTexte : v.reps;
+                        // Prévu écrit en texte par le coach (« 8-10 », « 20-40s », « PDC ») : affiché tel quel.
+                        const reps = v.repsTexte ?? (!(faite && ex.realise) && ex.prescritTexte ? ex.prescritTexte : v.reps);
                         // Maintien chronométré : le temps tenu prime, les reps ne s'affichent que s'il y en a.
-                        const tenu = v.sec != null ? `${fmt(v.sec)} s` : null;
-                        const maintien = tenu ? (reps ? `${reps}×${tenu}` : tenu) : null;
+                        const tenu = v.secTexte ?? (v.sec != null ? `${fmt(v.sec)} s` : null);
+                        const charge = v.kgTexte ?? fmt(v.kg);
+                        const maintien = tenu ? (reps != null && reps !== "" ? `${reps}×${tenu}` : tenu) : null;
                         const texte = maintien
-                          ? (avecCharge ? `${fmt(v.kg)} kg · ${maintien}` : maintien)
+                          ? (avecCharge ? `${charge}${v.kgTexte ? "" : " kg"} · ${maintien}` : maintien)
                           : avecCharge
-                          ? `${fmt(v.kg)}×${reps}`
-                          : `${reps}${ex.uniteReps ? " " + ex.uniteReps : ""}`;
+                          ? `${charge}×${reps ?? "—"}`
+                          : `${reps ?? "—"}${ex.uniteReps ? " " + ex.uniteReps : ""}`;
                         return (
                           <span key={i} style={{ fontSize: 11, color: couleur, minWidth: 54 }}>
                             {texte}

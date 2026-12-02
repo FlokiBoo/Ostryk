@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { MESURES, mesuresDeLigne, valeursSerie, valeurFaite, serieRemplie } from '@/lib/mesuresSerie'
+import { lirePrescription, MESURES, mesuresDeLigne, valeursSerie, valeurFaite, serieRemplie } from '@/lib/mesuresSerie'
 import TexteRiche from '@/app/components/TexteRiche'
 import { cleExercice } from '@/lib/historiqueExercice'
 import Toast from '@/app/components/Toast'
@@ -95,19 +95,6 @@ function premierNombre(v) {
   if (v === null || v === undefined || v === '') return null
   const m = String(v).replace(',', '.').match(/\d+(?:\.\d+)?/)
   return m ? parseFloat(m[0]) : null
-}
-
-// Prescription du coach pour le champ du sportif. Nombre pur → pré-rempli. Valeur simple, éventuellement
-// suivie d'une unité (« 30s », « 8-10 », « 20-40s », « 15-20" ») → pré-remplie avec sa borne basse.
-// Tout le reste (« 2 positions x 5s », « PDC », « 10 / Côté ») → champ vide : un nombre extrait de ce texte
-// serait faux. Hors nombre pur, le texte du coach est affiché sous le champ (« Prévu : … »).
-function lirePrescription(v) {
-  if (v === null || v === undefined || v === '') return { nombre: null, texte: null }
-  if (typeof v === 'number') return { nombre: v, texte: null }
-  const t = String(v).trim()
-  if (/^-?\d+([.,]\d+)?$/.test(t)) return { nombre: parseFloat(t.replace(',', '.')), texte: null }
-  const simple = t.match(/^(\d+(?:[.,]\d+)?)(?:\s*-\s*\d+(?:[.,]\d+)?)?\s*(?:s|secs?|secondes?|"|''|kg|reps?|min|m|cal)?$/i)
-  return { nombre: simple ? parseFloat(simple[1].replace(',', '.')) : null, texte: t }
 }
 
 function uniteReps(v) {
