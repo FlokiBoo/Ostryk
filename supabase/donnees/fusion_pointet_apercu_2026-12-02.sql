@@ -3,6 +3,8 @@
 -- Pour chaque table qui référence athletes(id) : lignes de la fiche archivée à rattacher à la fiche
 -- active, et conflits avec une contrainte d'unicité (index unique contenant la colonne du sportif) :
 -- une ligne de l'archivée qui, rattachée à l'active, doublonnerait une ligne de l'active.
+-- Comparaison comme le fait l'index : deux valeurs vides (null) ne sont PAS en conflit, sauf index
+-- NULLS NOT DISTINCT (corrigé le 2026-12-02 : la 1re version comptait null = null comme un conflit).
 -- La fusion n'est possible que si conflits = 0 partout.
 with ids as (
   select '9594f839-019b-4e4a-bde2-2570fbf86404'::uuid as archivee, '4fdb8ea0-af62-4142-8f76-9b5272725a75'::uuid as active
@@ -15,7 +17,7 @@ fk as (
 ),
 uniques as (  -- index uniques qui contiennent la colonne du sportif, et leurs autres colonnes
   select fk.tbl, fk.col, i.indexrelid::regclass::text as idx,
-    coalesce((select string_agg(format('b.%I is not distinct from a.%I', a2.attname, a2.attname), ' and ')
+    coalesce((select string_agg(case when i.indnullsnotdistinct then format('b.%I is not distinct from a.%I', a2.attname, a2.attname) else format('b.%I = a.%I', a2.attname, a2.attname) end, ' and ')
               from unnest(i.indkey::int2[]) k join pg_attribute a2 on a2.attrelid = fk.relid and a2.attnum = k
               where k <> fk.attnum), 'true') as condition,
     0 = any(i.indkey::int2[]) or i.indexprs is not null as index_expression

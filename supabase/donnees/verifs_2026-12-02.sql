@@ -28,7 +28,8 @@ select
    from cle x
    left join program_sessions s on s.id = x.program_session_id
    left join programs p on p.id = s.program_id
-   where x.cle_index is not null and exists (select 1 from cle y where y.athlete_id <> x.athlete_id and y.cle_index = x.cle_index)) as pointet_lignes_en_conflit,
+   where x.cle_index is not null and not exists (select 1 from jsonb_each(x.cle_index) v where v.value = 'null'::jsonb)
+     and exists (select 1 from cle y where y.athlete_id <> x.athlete_id and y.cle_index = x.cle_index)) as pointet_lignes_en_conflit,
   -- Tables qui référencent program_completions (ce que la suppression d'une completion entraînerait)
   (select jsonb_agg(c.conrelid::regclass::text || ' (' || case c.confdeltype when 'c' then 'cascade' when 'n' then 'mis à null' else 'BLOQUE' end || ')')
      from pg_constraint c where c.contype = 'f' and c.confrelid = 'public.program_completions'::regclass) as dependances_program_completions;

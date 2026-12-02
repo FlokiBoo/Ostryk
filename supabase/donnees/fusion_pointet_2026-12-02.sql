@@ -47,7 +47,7 @@ begin
   -- 2. Conflits d'unicité
   for u in
     select c.conrelid::regclass::text as tbl, att.attname as col, i.indexrelid::regclass::text as idx,
-      coalesce((select string_agg(format('b.%I is not distinct from a.%I', a2.attname, a2.attname), ' and ')
+      coalesce((select string_agg(case when i.indnullsnotdistinct then format('b.%I is not distinct from a.%I', a2.attname, a2.attname) else format('b.%I = a.%I', a2.attname, a2.attname) end, ' and ')
                 from unnest(i.indkey::int2[]) k join pg_attribute a2 on a2.attrelid = c.conrelid and a2.attnum = k
                 where k <> att.attnum), 'true') as condition,
       (select string_agg(format('%I = null', a2.attname), ', ')
