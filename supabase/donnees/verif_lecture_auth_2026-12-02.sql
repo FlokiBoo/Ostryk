@@ -10,6 +10,8 @@ select
   (select coalesce(jsonb_agg(c.relname order by c.relname), '[]') from pg_class c join pg_namespace n on n.oid = c.relnamespace
      where n.nspname = 'auth' and c.relkind in ('r', 'p') and not has_table_privilege(c.oid, 'SELECT')) as tables_auth_non_lisibles,
   (select coalesce(jsonb_agg(c.relname order by c.relname), '[]') from pg_class c join pg_namespace n on n.oid = c.relnamespace
-     where n.nspname = 'auth' and c.relkind = 'S' and not has_sequence_privilege(c.oid, 'SELECT')) as sequences_auth_non_lisibles,
+     -- CASE : has_sequence_privilege lève une erreur sur un objet qui n'est pas une séquence, et le
+     -- filtre relkind = 'S' n'est pas forcément évalué avant lui.
+     where n.nspname = 'auth' and c.relkind = 'S' and case when c.relkind = 'S' then not has_sequence_privilege(c.oid, 'SELECT') else false end) as sequences_auth_non_lisibles,
   (select coalesce(jsonb_agg(c.relname order by c.relname), '[]') from pg_class c join pg_namespace n on n.oid = c.relnamespace
      where n.nspname = 'public' and c.relkind in ('r', 'p') and not has_table_privilege(c.oid, 'SELECT')) as tables_public_non_lisibles;

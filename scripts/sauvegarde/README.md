@@ -16,8 +16,13 @@ chiffrement est hors du Mac et hors du Drive.
 
 ```zsh
 brew install age
-brew upgrade libpq          # pg_dump doit être au moins de la version du serveur (le script le vérifie)
+/opt/homebrew/opt/libpq/bin/pg_dump --version
 ```
+
+`pg_dump` doit être au moins de la version majeure du serveur Supabase (17.6 au 2026-12-02) : la
+commande affiche par exemple `pg_dump (PostgreSQL) 18.6`, ce qui convient (18 ≥ 17). Sinon :
+`brew upgrade libpq`. Le script refait ce contrôle à chaque exécution et s'arrête, avec une
+notification, si pg_dump est plus ancien que le serveur.
 
 ### 2. Vérifier que le schéma auth est lisible
 

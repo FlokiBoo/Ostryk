@@ -41,5 +41,14 @@ select
   (select jsonb_agg(jsonb_build_object('table', tbl, 'index', idx, 'conflits', n)) from conflits where n > 0) as conflits_unicite,
   (select coalesce(sum(n), 0) from conflits) as total_conflits,
   (select jsonb_agg(idx) from conflits where index_expression) as index_a_expression_a_verifier,
+  -- Colonnes « athlete » sans clé étrangère (tables backup_* ignorées) et lignes de l'archivée dedans
+  (select jsonb_agg(jsonb_build_object('colonne', col.table_name || '.' || col.column_name,
+      'lignes_archivee', (xpath('/row/n/text()', query_to_xml(format('select count(*) as n from public.%I where %I = %L', col.table_name, col.column_name, (select archivee from ids)), false, true, '')))[1]::text::int))
+   from information_schema.columns col
+   where col.table_schema = 'public' and col.column_name ilike '%athlete%' and col.data_type = 'uuid'
+     and col.table_name not like 'backup%' and col.table_name <> 'athletes'
+     and not exists (select 1 from pg_constraint c join pg_attribute a on a.attrelid = c.conrelid and a.attnum = c.conkey[1]
+                     where c.contype = 'f' and c.confrelid = 'public.athletes'::regclass
+                       and c.conrelid = format('public.%I', col.table_name)::regclass and a.attname = col.column_name)) as colonnes_athlete_sans_cle,
   (select jsonb_agg(jsonb_build_object('programme', p.title, 'seances', (select count(*) from program_sessions s where s.program_id = p.id)))
      from programs p where p.athlete_id in (select archivee from ids)) as programmes_qui_passeront_chez_l_active;
