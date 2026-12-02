@@ -33,7 +33,7 @@ const PROGRAM_LEVELS = ['Débutant', 'Intermédiaire', 'Avancé']
 
 
 function emptyExo(order) {
-  return { _key: Date.now() + Math.random(), order_index: order, name: '', sets: '', reps: '', kg: '', rest: '', note: '', video_url: '', focus_muscles: '', pace_base: null, pct_low: '', pct_high: '' }
+  return { _key: Date.now() + Math.random(), order_index: order, name: '', sets: '', reps: '', kg: '', rest: '', video_url: '', focus_muscles: '', pace_base: null, pct_low: '', pct_high: '' }
 }
 
 // Séance sélectionnable/dupliquable/déplaçable de la liste du programme (SessionList). Trois contrôles distincts côte à côte (checkbox, dupliquer,
@@ -380,7 +380,7 @@ function ProgramEditorPage({ params }) {
         ...s,
         exercises: [...(s.program_exercises || [])]
           .sort((a, b) => a.order_index - b.order_index)
-          .map(e => ({ ...e, _key: e.id, sets: e.sets ?? '', reps: e.reps ?? '', kg: e.kg ?? '', rest: e.rest ?? '', note: e.note ?? '', materiel: e.materiel ?? '', video_url: (movieMap[e.name?.trim().toLowerCase()] ?? e.video_url) || '', superset_group: e.superset_group || null, pct_low: e.pct_low ?? '', pct_high: e.pct_high ?? '' })),
+          .map(e => ({ ...e, _key: e.id, sets: e.sets ?? '', reps: e.reps ?? '', kg: e.kg ?? '', rest: e.rest ?? '', materiel: e.materiel ?? '', video_url: (movieMap[e.name?.trim().toLowerCase()] ?? e.video_url) || '', superset_group: e.superset_group || null, pct_low: e.pct_low ?? '', pct_high: e.pct_high ?? '' })),
         activation_videos: s.activation_videos || [],
         circuits: s.circuits || [],
       }))
@@ -748,7 +748,7 @@ function ProgramEditorPage({ params }) {
       circuits: newSession.circuits || [],
       exercises: insertedExos.length
         ? [...insertedExos].sort((a, b) => a.order_index - b.order_index).map(e => ({
-          ...e, _key: e.id, sets: e.sets ?? '', reps: e.reps ?? '', kg: e.kg ?? '', rest: e.rest ?? '', note: e.note ?? '',
+          ...e, _key: e.id, sets: e.sets ?? '', reps: e.reps ?? '', kg: e.kg ?? '', rest: e.rest ?? '',
           materiel: e.materiel ?? '', video_url: e.video_url || '', superset_group: e.superset_group || null,
           pct_low: e.pct_low ?? '', pct_high: e.pct_high ?? '',
         }))
