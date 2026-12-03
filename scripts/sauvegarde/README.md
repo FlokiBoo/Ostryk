@@ -1,111 +1,180 @@
 # Sauvegarde nocturne de la base Ostryk
 
-Offre Supabase Free : aucune sauvegarde n'est gardée côté Supabase. Ce dossier en fait une chaque nuit
-sur le Mac, chiffrée, copiée sur Google Drive.
+L'offre Supabase Free ne garde aucune sauvegarde. Ce dossier en fait une chaque nuit sur le Mac,
+chiffrée, et peut la copier sur Google Drive.
 
-- `sauvegarde-ostryk.sh` : export (`pg_dump`, schémas `public` et `auth`), contrôle, chiffrement `age`,
-  copie Drive, rotation (14 jours + premier export de chaque mois), notification macOS en cas d'échec.
-- `fr.ostryk.sauvegarde.plist` : tâche launchd, chaque nuit à 3h15.
+- `sauvegarde-ostryk.sh` : export (`pg_dump`, schémas `public` et `auth`), contrôle de l'export,
+  chiffrement `age`, copie Drive, rotation (14 jours + premier export de chaque mois), notification
+  macOS en cas d'échec, journal `sauvegarde.log`.
+- `fr.ostryk.sauvegarde.plist` : la tâche launchd qui lance le script chaque nuit à 3h15.
 
 Rien de secret dans ce dossier : le mot de passe est dans le trousseau macOS, la clé privée de
 chiffrement est hors du Mac et hors du Drive.
 
-## Installation (une fois)
+## Installation pas à pas (une seule fois, environ 15 minutes)
 
-### 1. Outils
+Toutes les commandes se tapent dans l'app **Terminal**. Copier-coller une commande à la fois, puis
+Entrée. Une ligne qui commence par `#` est une explication : ne pas la coller.
+
+### Étape 0 — Se placer dans le projet
+
+```zsh
+cd ~/Projets/Ostryk
+```
+
+### Étape 1 — Installer l'outil de chiffrement et vérifier pg_dump
 
 ```zsh
 brew install age
+age --version
 /opt/homebrew/opt/libpq/bin/pg_dump --version
 ```
 
-`pg_dump` doit être au moins de la version majeure du serveur Supabase (17.6 au 2026-12-02) : la
-commande affiche par exemple `pg_dump (PostgreSQL) 18.6`, ce qui convient (18 ≥ 17). Sinon :
-`brew upgrade libpq`. Le script refait ce contrôle à chaque exécution et s'arrête, avec une
-notification, si pg_dump est plus ancien que le serveur.
+`pg_dump` doit afficher une version au moins égale à celle du serveur Supabase (17.6 au 2026-12-02) :
+`pg_dump (PostgreSQL) 18.6` convient (18 ≥ 17). Sinon : `brew upgrade libpq`. Le script refait ce
+contrôle à chaque nuit et s'arrête, avec une notification, si pg_dump est trop ancien.
 
-### 2. Vérifier que le schéma auth est lisible
-
-Lancer `supabase/donnees/verif_lecture_auth_2026-12-02.sql` dans l'éditeur SQL Supabase (lecture seule).
-Attendu : `acces_schema_auth` = true et les trois listes `…_non_lisibles` vides. Noter
-`version_majeure_serveur` (sert au test de restauration).
-
-### 3. Clé de chiffrement
+### Étape 2 — Créer la clé de chiffrement
 
 ```zsh
 age-keygen -o ~/Desktop/cle-ostryk-sauvegarde.txt
 ```
 
-La commande affiche la **clé publique** (`age1…`) : elle va dans la configuration (étape 5).
-Le fichier contient la **clé privée** : la ranger HORS du Mac et HORS de Google Drive (gestionnaire de
-mots de passe et/ou clé USB), puis supprimer le fichier du bureau. Sans elle, aucune sauvegarde ne
-peut être relue ; avec elle seule, quelqu'un qui accède au Drive ne lit rien.
+Le Terminal affiche une ligne `Public key: age1…` : c'est la **clé publique**. La copier
+(sélectionner `age1…` jusqu'à la fin de la ligne, ⌘C) et la garder sous la main pour l'étape 4.
+Elle ne permet que de chiffrer : elle peut rester sur le Mac.
 
-### 4. Mot de passe de la base dans le trousseau
+Le fichier `cle-ostryk-sauvegarde.txt` créé sur le Bureau contient la **clé privée**
+(`AGE-SECRET-KEY-1…`). Sans elle, aucune sauvegarde ne peut être relue ; avec elle, n'importe qui
+peut les lire. La ranger à DEUX endroits, ni sur le Mac ni sur Google Drive :
+
+1. **Gestionnaire de mots de passe** (app Mots de passe d'Apple, 1Password…) : créer une entrée
+   « Clé sauvegarde Ostryk » et coller le contenu du fichier dans ses notes. Pour l'afficher :
+   ```zsh
+   cat ~/Desktop/cle-ostryk-sauvegarde.txt
+   ```
+2. **Clé USB** rangée à part : brancher la clé, puis (remplacer `NOM_DE_LA_CLE` par son nom, visible
+   dans le Finder) :
+   ```zsh
+   cp ~/Desktop/cle-ostryk-sauvegarde.txt "/Volumes/NOM_DE_LA_CLE/"
+   ```
+
+Garder le fichier sur le Bureau jusqu'à l'étape 6 (test de relecture), puis le supprimer.
+
+### Étape 3 — Mettre le mot de passe de la base dans le trousseau
+
+Le mot de passe se trouve dans Supabase : *Project Settings → Database → Database password* (s'il est
+perdu : « Reset database password » ; l'app n'en dépend pas).
 
 ```zsh
 security add-generic-password -a ostryk -s ostryk-supabase-db -T /usr/bin/security -U -w
 ```
 
-La commande demande le mot de passe (rien ne s'affiche, rien n'est écrit dans un fichier ni dans
-l'historique du terminal).
+Le Terminal demande le mot de passe deux fois (`password data for new item`) : le coller, Entrée,
+le recoller, Entrée. Rien ne s'affiche quand on tape, c'est normal. Vérifier (sans l'afficher) :
 
-### 5. Configuration
+```zsh
+security find-generic-password -a ostryk -s ostryk-supabase-db >/dev/null && echo "mot de passe enregistré"
+```
+
+### Étape 4 — Écrire la configuration
 
 ```zsh
 mkdir -p ~/.config/ostryk-sauvegarde
 cat > ~/.config/ostryk-sauvegarde/config <<'CONF'
-# URI « Session pooler » du bouton Connect de Supabase, SANS la partie :[YOUR-PASSWORD]
-DB_URI="postgresql://postgres.XXXX@aws-0-XXXX.pooler.supabase.com:5432/postgres"
-AGE_DESTINATAIRE="age1..."
+DB_URI="COLLER_ICI_L_URI"
+AGE_DESTINATAIRE="COLLER_ICI_LA_CLE_PUBLIQUE"
 DOSSIER_LOCAL="$HOME/Ostryk-exports/auto"
-# Dossier synchronisé par Google Drive pour ordinateur ; laisser vide pour ne pas copier
 DOSSIER_DRIVE=""
 CONF
 chmod 600 ~/.config/ostryk-sauvegarde/config
+nano ~/.config/ostryk-sauvegarde/config
 ```
 
-Google Drive pour ordinateur doit être installé pour la copie automatique : son dossier est du type
-`~/Library/CloudStorage/GoogleDrive-<compte>/Mon Drive/Ostryk-sauvegardes`.
+L'éditeur `nano` s'ouvre dans le Terminal (se déplacer avec les flèches) :
 
-### 6. Premier lancement à la main
+- remplacer `COLLER_ICI_L_URI` par l'URI de Supabase : bouton **Connect** en haut du tableau de bord,
+  onglet **Session pooler**, copier l'URI et **retirer la partie `:[YOUR-PASSWORD]`**. Résultat du
+  type `postgresql://postgres.xxxx@aws-0-xxxx.pooler.supabase.com:5432/postgres` ;
+- remplacer `COLLER_ICI_LA_CLE_PUBLIQUE` par la clé `age1…` de l'étape 2 ;
+- laisser `DOSSIER_DRIVE=""` tant que Google Drive pour ordinateur n'est pas installé (voir plus bas).
+
+Enregistrer : **Ctrl+O**, puis Entrée ; quitter : **Ctrl+X**.
+
+### Étape 5 — Premier lancement à la main
 
 ```zsh
 bash scripts/sauvegarde/sauvegarde-ostryk.sh && tail -1 ~/Ostryk-exports/auto/sauvegarde.log
 ```
 
-Attendu : une ligne `OK : ostryk_AAAA-MM-JJ_HHMM.dump.age (… tables, serveur N, pg_dump N)`.
-macOS peut demander une autorisation (trousseau, dossier Google Drive) : accepter.
+Attendu : `OK : ostryk_AAAA-MM-JJ_HHMM.dump.age (… tables, serveur 17, pg_dump 18)`.
+Si macOS demande l'accès au trousseau pour `security` : cliquer **Toujours autoriser**.
+En cas d'échec, une notification s'affiche et la cause est dans :
 
-### 7. Activer la tâche de nuit
+```zsh
+tail -5 ~/Ostryk-exports/auto/sauvegarde.log
+```
+
+### Étape 6 — Vérifier que la sauvegarde se relit avec la clé privée
+
+Avec la clé USB branchée (même `NOM_DE_LA_CLE` qu'à l'étape 2) :
+
+```zsh
+F=$(ls -t ~/Ostryk-exports/auto/ostryk_*.dump.age | head -1)
+age -d -i "/Volumes/NOM_DE_LA_CLE/cle-ostryk-sauvegarde.txt" "$F" | /opt/homebrew/opt/libpq/bin/pg_restore --list | grep -c "TABLE DATA"
+```
+
+Un nombre de tables (plusieurs dizaines) doit s'afficher. Si c'est le cas, la clé de la USB et celle
+du gestionnaire de mots de passe sont bonnes : supprimer le fichier du Bureau et vider la corbeille.
+
+```zsh
+rm ~/Desktop/cle-ostryk-sauvegarde.txt
+```
+
+### Étape 7 — Activer la sauvegarde de chaque nuit
 
 ```zsh
 sed "s#CHEMIN_DU_DEPOT#$PWD#" scripts/sauvegarde/fr.ostryk.sauvegarde.plist > ~/Library/LaunchAgents/fr.ostryk.sauvegarde.plist
-launchctl load ~/Library/LaunchAgents/fr.ostryk.sauvegarde.plist
-launchctl start fr.ostryk.sauvegarde      # lance tout de suite, pour vérifier
-tail -2 ~/Ostryk-exports/auto/sauvegarde.log
+launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/fr.ostryk.sauvegarde.plist
+launchctl kickstart -k gui/$(id -u)/fr.ostryk.sauvegarde
+sleep 60; tail -2 ~/Ostryk-exports/auto/sauvegarde.log
 ```
 
-(À lancer depuis la racine du dépôt.) Désactiver : `launchctl unload ~/Library/LaunchAgents/fr.ostryk.sauvegarde.plist`.
+La dernière commande attend une minute puis montre le journal : une nouvelle ligne `OK : …` prouve
+que la tâche launchd fonctionne. Le lendemain matin, vérifier qu'une ligne de 3h15 est apparue.
 
-Limites : le Mac doit être allumé (s'il dort à 3h15, la tâche part au réveil ; s'il est éteint, la nuit
-est sautée). Le journal `sauvegarde.log` garde toutes les exécutions.
+Désactiver la tâche : `launchctl bootout gui/$(id -u)/fr.ostryk.sauvegarde`.
+
+Limites : le Mac doit être allumé. S'il dort à 3h15, la sauvegarde part au réveil ; s'il est éteint,
+la nuit est sautée.
+
+### Plus tard — Copie sur Google Drive
+
+Installer **Google Drive pour ordinateur**, créer un dossier `Ostryk-sauvegardes` dans « Mon Drive »,
+puis renseigner son chemin dans la configuration (`nano ~/.config/ostryk-sauvegarde/config`) :
+
+```
+DOSSIER_DRIVE="$HOME/Library/CloudStorage/GoogleDrive-VOTRE_COMPTE/Mon Drive/Ostryk-sauvegardes"
+```
+
+(le chemin exact apparaît avec `ls ~/Library/CloudStorage/`). Seuls les fichiers chiffrés `.age`
+y sont copiés.
 
 ## Test de restauration (une fois, puis de temps en temps)
 
 Sur une base locale jetable, jamais sur Supabase.
 
 ```zsh
-# 1. Serveur Postgres local de la même version majeure que Supabase (version_majeure_serveur, étape 2)
-brew install postgresql@17            # adapter le numéro
+# 1. Serveur Postgres local de la même version majeure que Supabase (17)
+brew install postgresql@17
 PGB=/opt/homebrew/opt/postgresql@17/bin
 $PGB/initdb -D /tmp/ostryk-restau -U postgres
 $PGB/pg_ctl -D /tmp/ostryk-restau -o "-p 54400" -l /tmp/ostryk-restau.log start
 $PGB/createdb -p 54400 -U postgres ostryk_test
 $PGB/psql -p 54400 -U postgres ostryk_test -c "create role anon; create role authenticated; create role service_role;"
 
-# 2. Déchiffrer avec la clé privée (depuis la clé USB / le gestionnaire de mots de passe)
-age -d -i /chemin/vers/cle-ostryk-sauvegarde.txt -o /tmp/ostryk-test.dump ~/Ostryk-exports/auto/ostryk_AAAA-MM-JJ_HHMM.dump.age
+# 2. Déchiffrer avec la clé privée (clé USB)
+age -d -i "/Volumes/NOM_DE_LA_CLE/cle-ostryk-sauvegarde.txt" -o /tmp/ostryk-test.dump "$(ls -t ~/Ostryk-exports/auto/ostryk_*.dump.age | head -1)"
 
 # 3. Restaurer
 /opt/homebrew/opt/libpq/bin/pg_restore -p 54400 -U postgres -d ostryk_test --no-owner --no-privileges /tmp/ostryk-test.dump 2> /tmp/ostryk-restau-erreurs.txt
