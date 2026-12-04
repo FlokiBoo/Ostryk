@@ -90,3 +90,8 @@ Le conteneur d'une session web est cloné à neuf : `node_modules` est absent et
 
 - UI copy, code comments, and commit messages are in French. Match this when writing comments or commits in this repo.
 - Comments are added sparingly and only to explain non-obvious *why* (a past bug, a race condition, a subtle ordering requirement) — see the drag-and-drop and middleware cookie-handling code for the house style.
+
+## Handoff
+
+- Début de session : lis HANDOFF.md avant toute action.
+- Fin de session ou sur demande « handoff » : mets à jour HANDOFF.md selon le format ci-dessous. Remplace le contenu périmé, ne l'empile pas.
