@@ -71,8 +71,9 @@ Espace coach privé (phase 1) : un coach invité a ses clients et son espace, in
   ;     Dumped from database version: 17.6
   ```
   et `pg_restore -f /dev/null …` → `relecture complète des données OK`.
-- **Push** — fait par Maxime jusqu'à `8032371` (à 15:46, `git status -sb` → `## master...origin/master`). Depuis : 3 commits de doc locaux (HANDOFF, commandes, CLAUDE.md) + celui-ci, non poussés.
-- **Interface en ligne (fiche sportif NaN, page Coachs)** — NON VÉRIFIÉ : le message de Maxime contenait encore les crochets du modèle, résultat inconnu.
+- **Push des 22 commits** — FAIT par Maxime : `master 32a5623..8032371` (sortie rapportée par Maxime). Confirmé de mon côté à 15:46 : `git status -sb` → `## master...origin/master`. Depuis : commits de doc locaux (HANDOFF, commandes, CLAUDE.md, ce handoff), non poussés.
+- **Colonnes utilisées par le code poussé** — FAIT par Maxime : `verif_colonnes_avant_push_2026-12-04.sql` → `4 / 4 / 1 / 8`, conforme (sortie rapportée par Maxime).
+- **Interface en ligne (fiche sportif NaN, page Coachs)** — NON VÉRIFIÉ : vérification pas encore faite (confirmé par Maxime), prévue en début de prochaine session.
 - **Scripts de test** : dans le scratchpad de la session (`/private/tmp/claude-501/s/541610235158/scratchpad/pgtest/`), non commités — peuvent avoir disparu (SUPPOSÉ).
 
 ## 3. Fichiers concernés
@@ -80,7 +81,7 @@ Espace coach privé (phase 1) : un coach invité a ses clients et son espace, in
 - `supabase/migrations/20261204090000_espace_coach_prive.sql` — migration (bloc DO unique) : RLS sans passe-droit admin.
 - `supabase/migrations/20261204090000_espace_coach_prive_retour.sql` — retour arrière, testé, non exécuté.
 - `supabase/donnees/verif_espace_coach_2026-12-04.sql` — vérification en lecture après migration.
-- `supabase/donnees/verif_colonnes_avant_push_2026-12-04.sql` — vérification en lecture des colonnes utilisées par le code (résultat attendu 4/4/1/8 — non renvoyé par Maxime).
+- `supabase/donnees/verif_colonnes_avant_push_2026-12-04.sql` — vérification en lecture des colonnes utilisées par le code (résultat 4/4/1/8, conforme).
 - `supabase/migrations/README.md` — tableau d'état des migrations.
 - `lib/perimetreCoach.js` — coach de l'appelant (coach lui-même ou coach du sportif connecté).
 - `lib/athleteAcces.js` — contrôle d'accès des routes `/api/athlete-view/[token]/*`.
@@ -155,8 +156,8 @@ Espace coach privé (phase 1) : un coach invité a ses clients et son espace, in
 
 ## 8. Prochaine étape
 
-1. **Obtenir de Maxime le résultat de sa vérif en ligne** : fiche sportif (« NaN » encore visible ou non) et page Coachs (OK ou message d'erreur).
-2. Lui faire lancer `supabase/donnees/verif_colonnes_avant_push_2026-12-04.sql` (attendu 4 / 4 / 1 / 8).
+1. **Début de prochaine session : vérif en ligne** (Maxime) — fiche sportif d'un client avec des séries en texte (« PDC », « 20-40s ») : plus de « NaN » ? ; page Coachs (`/admin/coachs`) : liste, nombre de clients, pas d'erreur.
+2. ~~Requête `verif_colonnes_avant_push_2026-12-04.sql`~~ — FAIT (4/4/1/8). ~~Push des 22 commits~~ — FAIT (`32a5623..8032371`).
 3. Test faux coach invité — **seulement sur son « go »** ; plan déjà présenté (création `createUser` sans email, `is_test`, suppression dans `finally`, contrôle à 0) ; partie session admin = accord séparé.
 4. **2026-12-08** : `supabase/donnees/suppression_copies_2026-12-08.sql` (irréversible ; export vérifié avant ; ne touche que les 6 copies des 01–02/12).
 5. **À partir du ~2026-12-11** : migration de suppression de `program_exercises.note` si aucune erreur depuis le push de `eef3f8d`.
@@ -170,8 +171,7 @@ Espace coach privé (phase 1) : un coach invité a ses clients et son espace, in
 ## 9. Inconnues
 
 - Interface espace coach (page Coachs, menu, tableau de bord d'un coach invité) jamais vue en vrai.
-- Résultat de la vérif en ligne de Maxime (fiche sportif, page Coachs).
-- Résultat de `verif_colonnes_avant_push_2026-12-04.sql` (non renvoyé).
+- Rendu en ligne de la fiche sportif (« NaN ») et de la page Coachs : pas encore regardé.
 - Le bouton Désactiver (ban Supabase Auth) n'a pas été testé.
 - Routes `/api/notify/*` bornées : non testées en conditions réelles (volontairement, risque d'email réel).
 - Sync iCloud de `~/Documents` : NON VÉRIFIÉ (iCloud Drive existe sur le Mac ; statut de Documents inconnu).
