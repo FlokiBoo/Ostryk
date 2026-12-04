@@ -94,5 +94,5 @@ Le conteneur d'une session web est cloné à neuf : `node_modules` est absent et
 ## Handoff
 
 - Début de session : lis HANDOFF.md avant toute action.
-- Fin de session ou sur demande « handoff » : mets à jour HANDOFF.md selon le format ci-dessous. Remplace le contenu périmé, ne l'empile pas.
+- Fin de session ou sur demande « handoff » : mets à jour HANDOFF.md selon le format de `.claude/commands/handoff.md`. Remplace le contenu périmé, ne l'empile pas.
 - Si Maxime écrit seulement « reprise » ou « handoff », exécute la commande correspondante (`.claude/commands/reprise.md`, `.claude/commands/handoff.md`).
