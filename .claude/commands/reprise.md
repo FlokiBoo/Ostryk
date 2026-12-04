@@ -1,0 +1,1 @@
+Lis HANDOFF.md et CLAUDE.md. Lance git status --short et git log --oneline -5. Résume-moi en 5 lignes max : où on en est, ce qui a changé depuis le dernier handoff (si le SHA diffère), la prochaine étape. Signale toute incohérence entre HANDOFF.md et l'état réel du dépôt. Puis attends mon go, ne modifie rien.
