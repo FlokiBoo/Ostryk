@@ -1,8 +1,8 @@
 # HANDOFF
 
-- Date : 2026-12-04 15:46 (CET)
-- Branche : `master` — à jour avec `origin/master` (`git status -sb` → `## master...origin/master`)
-- Dernier commit avant ce handoff : `8032371` (le commit du handoff lui-même vient après)
+- Date : 2026-12-04 15:53 (CET)
+- Branche : `master` — `git status -sb` → `## master...origin/master [ahead 3]` (commits de doc non poussés : b6fea54, 7b12f97, 8b5c824)
+- Dernier commit avant ce handoff : `8b5c824` (le commit du handoff lui-même vient après)
 - Working tree (`git status --short`, hors HANDOFF.md / CLAUDE.md) — fichiers antérieurs à la session, jamais touchés :
   ```
    M supabase/donnees/bibliotheque/feuille_verifiee_le.txt
@@ -71,7 +71,7 @@ Espace coach privé (phase 1) : un coach invité a ses clients et son espace, in
   ;     Dumped from database version: 17.6
   ```
   et `pg_restore -f /dev/null …` → `relecture complète des données OK`.
-- **Push** — fait par Maxime (`8032371`) ; `git status -sb` → `## master...origin/master`.
+- **Push** — fait par Maxime jusqu'à `8032371` (à 15:46, `git status -sb` → `## master...origin/master`). Depuis : 3 commits de doc locaux (HANDOFF, commandes, CLAUDE.md) + celui-ci, non poussés.
 - **Interface en ligne (fiche sportif NaN, page Coachs)** — NON VÉRIFIÉ : le message de Maxime contenait encore les crochets du modèle, résultat inconnu.
 - **Scripts de test** : dans le scratchpad de la session (`/private/tmp/claude-501/s/541610235158/scratchpad/pgtest/`), non commités — peuvent avoir disparu (SUPPOSÉ).
 
@@ -95,7 +95,9 @@ Espace coach privé (phase 1) : un coach invité a ses clients et son espace, in
 - `app/api/finances/route.js`, `app/api/finances/athletes/[athleteId]/route.js` — limités aux clients de l'admin.
 - `app/api/mouvements-a-filmer/route.js` — admin seulement, bibliothèque commune + ses programmes.
 - `app/components/MicrocyclesBlock.js` — écrit `coach_id` à la création d'un programme.
-- `CLAUDE.md` — section Handoff ajoutée.
+- `CLAUDE.md` — section Handoff : lire HANDOFF.md en début de session, format dans `.claude/commands/handoff.md`, « reprise » / « handoff » déclenchent les commandes.
+- `.claude/commands/reprise.md` — commande de reprise de session (lecture seule, attend le go).
+- `.claude/commands/handoff.md` — procédure de mise à jour de ce fichier.
 
 ## 4. Changements faits (pourquoi)
 
@@ -110,6 +112,8 @@ Espace coach privé (phase 1) : un coach invité a ses clients et son espace, in
 - **Paywall** : les clients d'un coach invité ne paient pas sur le Stripe de l'admin (en attendant Stripe Connect). Aujourd'hui sans effet visible : `SUBSCRIPTIONS_ENABLED = false` (`lib/subscriptionTiers.js:19`).
 - **Bibliothèque côté sportif** : la route renvoyait les mouvements privés de tous les coachs.
 - **MicrocyclesBlock** : créait des programmes sans `coach_id` (source des 18).
+
+- **Commandes reprise / handoff** : passer d'une session à l'autre sans perdre l'état ; le format vit dans la commande, CLAUDE.md y renvoie.
 
 ## 5. Pistes écartées
 
@@ -160,7 +164,8 @@ Espace coach privé (phase 1) : un coach invité a ses clients et son espace, in
    - « Switch to athlete » pour les coachs invités (aucun code ne crée la ligne `is_coach` ; le bouton n'apparaît pas pour eux).
    - Rattachement de l'inscription libre (`app/api/signup/route.js` rattache au coach admin) quand il y aura plusieurs coachs.
 7. Vérifier si `~/Documents` est synchronisé avec iCloud (risque pour `.git` / `node_modules`).
-8. Phase 2 : Stripe Connect.
+8. Pousser (Maxime) les commits de doc locaux quand il le souhaite — aucun effet sur le site.
+9. Phase 2 : Stripe Connect.
 
 ## 9. Inconnues
 
@@ -170,5 +175,5 @@ Espace coach privé (phase 1) : un coach invité a ses clients et son espace, in
 - Le bouton Désactiver (ban Supabase Auth) n'a pas été testé.
 - Routes `/api/notify/*` bornées : non testées en conditions réelles (volontairement, risque d'email réel).
 - Sync iCloud de `~/Documents` : NON VÉRIFIÉ (iCloud Drive existe sur le Mac ; statut de Documents inconnu).
-- `CLAUDE.md` dit « selon le format ci-dessous », mais le format n'est décrit qu'ici, dans la structure de ce fichier.
+- Commandes `/reprise` et `/handoff` : jamais lancées depuis une session ouverte dans le dossier du projet — présence dans le menu NON VÉRIFIÉE.
 - Compatibilité de l'ancien code en ligne avec la base migrée : vérifiée sur copie locale et par lecture du code, pas observée sur le site entre migration et push.
