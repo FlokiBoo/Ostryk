@@ -31,6 +31,7 @@ export async function GET() {
 
   const { data: athletes } = await supabaseAdmin.from('athletes')
     .select('id, name, subscription_status, subscription_tier, stripe_customer_id, stripe_subscription_id, subscription_current_period_end')
+    .eq('coach_id', user.id)
     .neq('archived', true)
     .order('name')
 

@@ -30,7 +30,7 @@ export async function GET(request, { params }) {
 
   const isOwner = athlete.auth_user_id === user.id
   const { data: coach } = await supabaseAdmin.from('coaches').select('id, is_admin').eq('id', user.id).single()
-  const isCoach = !!coach && (coach.is_admin || athlete.coach_id === user.id)
+  const isCoach = !!coach && athlete.coach_id === user.id
   if (!isOwner && !isCoach) return NextResponse.json({ error: 'forbidden' }, { status: 403 })
 
   // Limite 2 appareils/compte sportif : le sportif lui-même (pas le coach en aperçu) doit avoir
@@ -82,7 +82,13 @@ export async function GET(request, { params }) {
   // Filtré ici, avant tout le reste : le quota gratuit ne compte que les séances visibles, et une
   // séance masquée n'atteint jamais le navigateur du client. Le coach garde tout pour la lancer.
   const progsVisibles = isCoach ? (progs || []) : programmesPourClient(progs)
-  const shouldGateFreeTier = SUBSCRIPTIONS_ENABLED && !isCoach && athlete.subscription_status !== 'active'
+  // Client d'un coach invité : son coach le facture hors de l'app (pas encore de Stripe par coach),
+  // donc ni quota gratuit ni écran d'offres — l'abonnement Stripe de la plateforme ne le concerne pas.
+  const { data: coachDuSportif } = athlete.coach_id
+    ? await supabaseAdmin.from('coaches').select('is_admin').eq('id', athlete.coach_id).maybeSingle()
+    : { data: null }
+  const abonnementHorsApp = !!athlete.coach_id && !coachDuSportif?.is_admin
+  const shouldGateFreeTier = SUBSCRIPTIONS_ENABLED && !isCoach && !abonnementHorsApp && athlete.subscription_status !== 'active'
   const gatedProgs = shouldGateFreeTier
     ? progsVisibles.map(p => {
         if (!p.is_self_service) return p
@@ -130,7 +136,11 @@ export async function GET(request, { params }) {
   if (hasExercises || hasSections) {
     // Bibliothèque récupérée en entier (petit volume) plutôt que filtrée par .in('name', …), qui
     // est sensible à la casse côté Postgres et raterait silencieusement un nom mal accordé.
-    ;({ data: movs } = await supabaseAdmin.from('movements').select('id, name, youtube_url, video_url, muscles, focus_groups'))
+    // Bibliothèque commune + mouvements privés de son propre coach, pas ceux des autres coachs.
+    const bibliotheque = supabaseAdmin.from('movements').select('id, name, youtube_url, video_url, muscles, focus_groups')
+    ;({ data: movs } = await (athlete.coach_id
+      ? bibliotheque.or(`coach_id.is.null,coach_id.eq.${athlete.coach_id}`)
+      : bibliotheque.is('coach_id', null)))
     ;(movs || []).forEach(m => {
       movieMap[m.name.trim().toLowerCase()] = m.youtube_url
       if (m.muscles) musclesMap[m.name.trim().toLowerCase()] = m.muscles
@@ -141,7 +151,9 @@ export async function GET(request, { params }) {
   // Profil perso du coach (bouton "Switch to athlete") : simule l'abonnement le plus cher pour que
   // le coach voie exactement l'expérience d'un client payant, sans passer par un vrai abonnement
   // Stripe. Purement côté réponse — la ligne `athletes` en base n'est pas modifiée.
-  const athleteAffiche = athlete.is_coach ? { ...athlete, subscription_status: 'active', subscription_tier: 'B' } : athlete
+  const athleteAffiche = athlete.is_coach
+    ? { ...athlete, subscription_status: 'active', subscription_tier: 'B' }
+    : { ...athlete, abonnement_hors_app: abonnementHorsApp }
   // Séance en cours devenue masquée : l'accueil ne doit pas rester ancré sur un id introuvable.
   const ancreVisible = isCoach || !athlete.current_session_id
     || progsVisibles.some(p => (p.program_sessions || []).some(s => s.id === athlete.current_session_id))

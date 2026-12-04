@@ -23,7 +23,7 @@ export async function POST(request, { params }) {
   let isCoach = false
   if (!isOwner) {
     const { data: coach } = await supabaseAdmin.from('coaches').select('id, is_admin').eq('id', user.id).single()
-    isCoach = !!coach && (coach.is_admin || athlete.coach_id === user.id)
+    isCoach = !!coach && athlete.coach_id === user.id
   }
   if (!isOwner && !isCoach) return NextResponse.json({ error: 'forbidden' }, { status: 403 })
 
@@ -56,7 +56,8 @@ export async function POST(request, { params }) {
   // Nom absent de la bibliothèque : propose au coach de l'ajouter (dashboard), sans bloquer la
   // création de l'exercice si cette étape échoue (best-effort).
   if (athlete.coach_id) {
-    const { data: known } = await supabaseAdmin.from('movements').select('id').ilike('name', exo.name).limit(1)
+    const { data: known } = await supabaseAdmin.from('movements').select('id').ilike('name', exo.name)
+      .or(`coach_id.is.null,coach_id.eq.${athlete.coach_id}`).limit(1)
     if (!known?.length) {
       const { data: pending } = await supabaseAdmin.from('movement_suggestions')
         .select('id').eq('coach_id', athlete.coach_id).ilike('name', exo.name).limit(1)

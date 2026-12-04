@@ -57,14 +57,16 @@ export async function GET() {
   )
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ error: 'unauthorized' }, { status: 401 })
-  const { data: coach } = await supabaseAdmin.from('coaches').select('id').eq('id', user.id).maybeSingle()
-  if (!coach) return NextResponse.json({ error: 'forbidden' }, { status: 403 })
+  // Outil du propriétaire de la bibliothèque partagée (sa chaîne YouTube) : bibliothèque commune
+  // et ses propres programmes seulement — jamais ceux des coachs invités, qui lui restent privés.
+  const { data: coach } = await supabaseAdmin.from('coaches').select('id, is_admin').eq('id', user.id).maybeSingle()
+  if (!coach?.is_admin) return NextResponse.json({ error: 'forbidden' }, { status: 403 })
 
   const [{ data: mouvements }, { data: programmes }] = await Promise.all([
-    supabaseAdmin.from('movements').select('id, name, youtube_url, video_url').order('name'),
+    supabaseAdmin.from('movements').select('id, name, youtube_url, video_url').is('coach_id', null).order('name'),
     supabaseAdmin.from('programs')
       .select('id, title, athlete_id, is_workout, athletes(name), program_sessions(warmup_content, cooldown_content, program_exercises(name))')
-      .is('source_program_id', null).neq('archived', true),
+      .eq('coach_id', coach.id).is('source_program_id', null).neq('archived', true),
   ])
 
   // mouvement (clé de nom ou id) → programmes qui l'utilisent

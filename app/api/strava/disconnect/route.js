@@ -20,7 +20,7 @@ export async function POST(request) {
   if (!user) return NextResponse.json({ error: 'unauthorized' }, { status: 401 })
 
   const { data: coach } = await supabaseAdmin.from('coaches').select('id, is_admin').eq('id', user.id).single()
-  const isCoach = !!coach && (coach.is_admin || athlete.coach_id === user.id)
+  const isCoach = !!coach && athlete.coach_id === user.id
   if (athlete.auth_user_id !== user.id && !isCoach) return NextResponse.json({ error: 'forbidden' }, { status: 403 })
 
   await supabaseAdmin.from('athletes').update({

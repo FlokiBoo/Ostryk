@@ -29,7 +29,7 @@ export async function GET(request, { params }) {
   if (!user) return NextResponse.json({ error: 'unauthorized' }, { status: 401 })
   const isOwner = athlete.auth_user_id === user.id
   const { data: coach } = await supabaseAdmin.from('coaches').select('id, is_admin').eq('id', user.id).single()
-  const isCoach = !!coach && (coach.is_admin || athlete.coach_id === user.id)
+  const isCoach = !!coach && athlete.coach_id === user.id
   if (!isOwner && !isCoach) return NextResponse.json({ error: 'forbidden' }, { status: 403 })
 
   const { data: leaderRows } = await supabaseAdmin.from('group_members').select('group_id').eq('athlete_id', athlete.id).eq('is_leader', true)

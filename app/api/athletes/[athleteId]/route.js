@@ -21,7 +21,7 @@ export async function DELETE(request, { params }) {
 
   const { data: athlete } = await supabaseAdmin.from('athletes').select('id, coach_id').eq('id', athleteId).single()
   if (!athlete) return NextResponse.json({ error: 'introuvable' }, { status: 404 })
-  if (!coach.is_admin && athlete.coach_id !== user.id) return NextResponse.json({ error: 'forbidden' }, { status: 403 })
+  if (athlete.coach_id !== user.id) return NextResponse.json({ error: 'forbidden' }, { status: 403 })
 
   // Programmes (nouveau système) : exercise_performance_history -> program_exercise_logs -> program_exercises -> program_completions -> program_sessions -> programs
   const { data: programs } = await supabaseAdmin.from('programs').select('id').eq('athlete_id', athleteId)

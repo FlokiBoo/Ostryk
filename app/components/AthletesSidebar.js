@@ -15,7 +15,7 @@ import { clearLastPath } from '@/lib/lastPath'
 import {
   House, User, UsersThree, Robot, Timer as TimerIcon, Ruler, CalendarBlank, CookingPot, Carrot,
   ForkKnife, ClipboardText, ChartLineUp, Lightbulb, BookOpen, Lightning, Money, EnvelopeSimple,
-  MagnifyingGlass, GearSix, SignOut, Barbell,
+  MagnifyingGlass, GearSix, SignOut, Barbell, IdentificationBadge,
 } from '@phosphor-icons/react'
 
 async function logout() {
@@ -56,6 +56,7 @@ function formatDateShort(d) {
 
 export default function AthletesSidebar({ athleteId, date = today() }) {
   const [athletes, setAthletes] = useState([])
+  const [isAdmin, setIsAdmin] = useState(false)
   const [wellness, setWellness] = useState({})
   const [done, setDone] = useState(new Set())
   const [open, setOpen] = useState(false)
@@ -96,6 +97,16 @@ export default function AthletesSidebar({ athleteId, date = today() }) {
       return next
     })
   }
+
+  // Finances et demandes d'offres sont branchées sur le Stripe et les offres de l'admin : un coach
+  // invité ne les voit pas (pas d'encaissement dans l'app pour ses clients pour l'instant).
+  useEffect(() => {
+    supabase.auth.getUser().then(async ({ data: { user } }) => {
+      if (!user) return
+      const { data: me } = await supabase.from('coaches').select('is_admin').eq('id', user.id).maybeSingle()
+      setIsAdmin(!!me?.is_admin)
+    })
+  }, [])
 
   useEffect(() => {
     async function load() {
@@ -427,6 +438,7 @@ export default function AthletesSidebar({ athleteId, date = today() }) {
           </>
         )}
 
+        {isAdmin && (
         <button onClick={() => toggleSection('business')} style={{
           display: 'flex', alignItems: 'center', gap: 4, width: '100%', background: 'none', border: 'none', cursor: 'pointer',
           fontSize: 10, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.5px', padding: '10px 10px 2px', fontFamily: 'inherit',
@@ -434,7 +446,8 @@ export default function AthletesSidebar({ athleteId, date = today() }) {
           <span style={{ transform: sectionsCollapsed.business ? 'rotate(-90deg)' : 'none', transition: 'transform .15s', display: 'inline-block', fontSize: 9 }}>▾</span>
           Business
         </button>
-        {!sectionsCollapsed.business && (
+        )}
+        {isAdmin && !sectionsCollapsed.business && (
           <>
             <Link href="/finances" onClick={e => { if (guardNavigation(e)) setOpen(false) }} style={{
               display: 'flex', alignItems: 'center', gap: 8, padding: '8px 10px',
@@ -446,6 +459,11 @@ export default function AthletesSidebar({ athleteId, date = today() }) {
               borderRadius: 'var(--r)', textDecoration: 'none', fontSize: 13, fontWeight: 600,
               color: 'var(--text2)', background: 'transparent',
             }}><EnvelopeSimple size={16} /> Demandes</Link>
+            <Link href="/admin/coachs" onClick={e => { if (guardNavigation(e)) setOpen(false) }} style={{
+              display: 'flex', alignItems: 'center', gap: 8, padding: '8px 10px',
+              borderRadius: 'var(--r)', textDecoration: 'none', fontSize: 13, fontWeight: 600,
+              color: 'var(--text2)', background: 'transparent',
+            }}><IdentificationBadge size={16} /> Coachs</Link>
           </>
         )}
       </div>

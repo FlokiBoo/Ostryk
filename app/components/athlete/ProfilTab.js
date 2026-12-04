@@ -119,7 +119,7 @@ export default function ProfilTab({ athlete, token, setActiveTab, onWeightUpdate
         </div>
       </div>
 
-      {SUBSCRIPTIONS_ENABLED && !isSubscribed && (
+      {SUBSCRIPTIONS_ENABLED && !isSubscribed && !athlete.abonnement_hors_app && (
         <button onClick={() => setShowSubscription(true)} style={{
           background: 'var(--bordeaux)', color: '#fff', border: 'none', borderRadius: 'var(--ostryk-card-radius)',
           padding: '16px', cursor: 'pointer', textAlign: 'left', display: 'flex', alignItems: 'center', gap: 12,

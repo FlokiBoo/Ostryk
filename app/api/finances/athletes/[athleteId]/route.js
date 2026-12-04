@@ -27,7 +27,7 @@ export async function POST(request, { params }) {
   const { athleteId } = await params
   const { action, promotionCodeId } = await request.json()
 
-  const { data: athlete } = await supabaseAdmin.from('athletes').select('stripe_subscription_id').eq('id', athleteId).single()
+  const { data: athlete } = await supabaseAdmin.from('athletes').select('stripe_subscription_id').eq('id', athleteId).eq('coach_id', user.id).single()
   if (!athlete?.stripe_subscription_id) return NextResponse.json({ error: 'Aucun abonnement actif pour ce sportif' }, { status: 400 })
 
   try {

@@ -25,7 +25,7 @@ export async function POST(request) {
   // Sauvegarder l'email sur l'athlete
   const { data: athleteRow } = await supabaseAdmin.from('athletes').select('auth_user_id, coach_id').eq('id', athleteId).single()
   if (!athleteRow) return NextResponse.json({ error: 'introuvable' }, { status: 404 })
-  if (!me.is_admin && athleteRow.coach_id !== user.id) return NextResponse.json({ error: 'forbidden' }, { status: 403 })
+  if (athleteRow.coach_id !== user.id) return NextResponse.json({ error: 'forbidden' }, { status: 403 })
   await supabaseAdmin.from('athletes').update({ email }).eq('id', athleteId)
 
   // Envoyer l'invitation Supabase

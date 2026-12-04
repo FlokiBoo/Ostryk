@@ -277,7 +277,7 @@ export default function WodTab({
   // Un compte gratuit n'entendait parler d'abonnement qu'au moment précis où il butait sur la
   // limite de séances d'un programme libre-service — autant dire presque jamais. Bandeau permanent
   // mais volontairement fin (une ligne), placé sous la semaine : la séance du jour reste en tête.
-  const showUpsellBanner = SUBSCRIPTIONS_ENABLED && !isCoachView && !athlete?.is_coach && athlete?.subscription_status !== 'active' && !!onOpenSubscription
+  const showUpsellBanner = SUBSCRIPTIONS_ENABLED && !isCoachView && !athlete?.is_coach && !athlete?.abonnement_hors_app && athlete?.subscription_status !== 'active' && !!onOpenSubscription
 
   // Semaine de l'accueil (lundi → dimanche). On y range
   //  - les séances validées cette semaine, au jour de leur validation (completed_at) ;

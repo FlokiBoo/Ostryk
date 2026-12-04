@@ -24,6 +24,12 @@ export async function POST(request, { params }) {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user || athlete.auth_user_id !== user.id) return NextResponse.json({ error: 'unauthorized' }, { status: 401 })
 
+  // Les clients d'un coach invité ne s'abonnent pas sur le Stripe de la plateforme.
+  const { data: coachDuSportif } = athlete.coach_id
+    ? await supabaseAdmin.from('coaches').select('is_admin').eq('id', athlete.coach_id).maybeSingle()
+    : { data: null }
+  if (!coachDuSportif?.is_admin) return NextResponse.json({ error: 'Abonnement géré directement par ton coach.' }, { status: 403 })
+
   const priceId = process.env[SUBSCRIPTION_TIERS[tier].priceEnv]
   if (!priceId) return NextResponse.json({ error: `Prix Stripe non configuré pour la formule ${tier}` }, { status: 500 })
 

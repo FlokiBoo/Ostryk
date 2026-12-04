@@ -89,8 +89,9 @@ export default function MicrocyclesBlock({ athleteId, athleteToken }) {
   async function createProgram() {
     if (!newName.trim()) return
     setSaving(true)
+    const coachId = await getCoachId()
     const { data } = await supabase.from('programs')
-      .insert({ title: newName.trim(), athlete_id: athleteId, activity_type: newActivityType })
+      .insert({ title: newName.trim(), athlete_id: athleteId, activity_type: newActivityType, coach_id: coachId })
       .select().single()
     if (data) {
       const prog = { ...data, sessions: [] }

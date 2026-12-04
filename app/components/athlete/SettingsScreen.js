@@ -111,7 +111,7 @@ export default function SettingsScreen({ athlete, token, onClose, onSexUpdate, o
 
         <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px', marginTop: 8 }}>Compte</div>
 
-        {(SUBSCRIPTIONS_ENABLED || athlete.subscription_status === 'active') && (
+        {!athlete.abonnement_hors_app && (SUBSCRIPTIONS_ENABLED || athlete.subscription_status === 'active') && (
         <button onClick={() => setShowSubscription(true)} style={rowStyle}>
           <span style={{ display: 'flex' }}><CreditCard size={20} /></span>
           <span style={{ flex: 1, fontWeight: 700, fontSize: 14 }}>

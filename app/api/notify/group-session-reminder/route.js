@@ -1,5 +1,6 @@
 import { supabaseAdmin } from '@/lib/supabase-admin'
 import { NextResponse } from 'next/server'
+import { perimetreCoach } from '@/lib/perimetreCoach'
 import { sendEmail } from '@/lib/email'
 
 export async function POST(request) {
@@ -9,7 +10,10 @@ export async function POST(request) {
     return NextResponse.json({ error: 'Paramètres invalides.' }, { status: 400 })
   }
 
-  const { data: athletes } = await supabaseAdmin.from('athletes').select('email, name').in('id', athleteIds)
+  const perimetre = await perimetreCoach()
+  if (!perimetre) return NextResponse.json({ error: 'unauthorized' }, { status: 401 })
+
+  const { data: athletes } = await supabaseAdmin.from('athletes').select('email, name').in('id', athleteIds).eq('coach_id', perimetre.coachId)
 
   await Promise.all((athletes || []).filter(a => a.email).map(a => sendEmail({
     to: a.email,

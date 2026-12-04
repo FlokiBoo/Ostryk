@@ -28,11 +28,10 @@ export default function AdminCoachsPage() {
 
       if (me?.is_admin) {
         setIsAdmin(true)
-        const { data: list } = await supabase
-          .from('coaches')
-          .select('id, email, name, is_admin, created_at')
-          .order('created_at')
-        setCoaches(list || [])
+        const res = await fetch('/api/admin/coachs', { cache: 'no-store' })
+        const json = await res.json().catch(() => ({}))
+        if (res.ok) setCoaches(json.coaches || [])
+        else setError(json.error || 'Impossible de charger les coachs.')
       }
       setChecking(false)
     }
@@ -59,10 +58,26 @@ export default function AdminCoachsPage() {
     }
 
     setSuccess(`Invitation envoyée à ${email}.`)
-    setCoaches(prev => [...prev, { id: json.coachId, email, name, is_admin: false, created_at: new Date().toISOString() }])
+    setCoaches(prev => [...prev, { id: json.coachId, email, name, is_admin: false, created_at: new Date().toISOString(), nb_clients: 0, actif: true, invitation_acceptee: false }])
     setEmail('')
     setName('')
     setSaving(false)
+  }
+
+  const basculerActif = async (c) => {
+    const action = c.actif ? 'désactiver' : 'réactiver'
+    if (!window.confirm(c.actif
+      ? `Désactiver ${c.name || c.email} ? Il ne pourra plus se connecter. Ses clients et programmes sont conservés.`
+      : `Réactiver ${c.name || c.email} ?`)) return
+    setError('')
+    const res = await fetch('/api/admin/coachs', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ coachId: c.id, actif: !c.actif }),
+    })
+    const json = await res.json().catch(() => ({}))
+    if (!res.ok) { setError(json.error || `Impossible de ${action} ce coach.`); return }
+    setCoaches(prev => prev.map(x => x.id === c.id ? { ...x, actif: !c.actif } : x))
   }
 
   if (checking) return (
@@ -135,14 +150,25 @@ export default function AdminCoachsPage() {
               background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 'var(--rl)',
               padding: '12px 14px', display: 'flex', alignItems: 'center', gap: 10
             }}>
-              <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ flex: 1, minWidth: 0, opacity: c.actif === false ? 0.5 : 1 }}>
                 <div style={{ fontWeight: 700, fontSize: 14 }}>{c.name || c.email}</div>
                 <div style={{ fontSize: 12, color: 'var(--text3)' }}>{c.email}</div>
+                <div style={{ fontSize: 12, color: 'var(--text3)', marginTop: 2 }}>
+                  {c.nb_clients ?? 0} client{(c.nb_clients ?? 0) > 1 ? 's' : ''}
+                  {!c.is_admin && !c.invitation_acceptee && ' · invitation en attente'}
+                  {c.actif === false && ' · désactivé'}
+                </div>
               </div>
-              {c.is_admin && (
+              {c.is_admin ? (
                 <div style={{ fontSize: 11, fontWeight: 700, background: '#DCFCE7', color: '#166534', borderRadius: 20, padding: '3px 10px', flexShrink: 0 }}>
                   Admin
                 </div>
+              ) : (
+                <button onClick={() => basculerActif(c)} style={{
+                  fontSize: 12, fontWeight: 600, flexShrink: 0, cursor: 'pointer',
+                  background: 'var(--bg2)', border: '1px solid var(--border2)', borderRadius: 'var(--r)', padding: '6px 10px',
+                  color: c.actif === false ? 'var(--green)' : '#DC2626',
+                }}>{c.actif === false ? 'Réactiver' : 'Désactiver'}</button>
               )}
             </div>
           ))}

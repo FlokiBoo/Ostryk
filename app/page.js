@@ -90,6 +90,7 @@ export default function Home() {
     return () => { cancelled = true; listeners.forEach(l => l.remove()) }
   }, [coachToken])
   const [coachId, setCoachId] = useState(null)
+  const [isAdmin, setIsAdmin] = useState(false)
   const [generatingToken, setGeneratingToken] = useState(false)
   const [selected, setSelected] = useState(null)
   const [browserSession, setBrowserSession] = useState(null)
@@ -110,13 +111,14 @@ export default function Home() {
       // (ex. lien d'invitation) est renvoyé vers son propre espace, pas vers le dashboard coach.
       const { data: { user } } = await supabase.auth.getUser()
       if (!user) { router.push('/login'); return }
-      const { data: me } = await supabase.from('coaches').select('id').eq('id', user.id).single()
+      const { data: me } = await supabase.from('coaches').select('id, is_admin').eq('id', user.id).single()
       if (!me) {
         const { data: athlete } = await supabase.from('athletes').select('token').eq('auth_user_id', user.id).single()
         router.push(athlete?.token ? `/s/${athlete.token}` : '/login')
         return
       }
       setCoachId(me.id)
+      setIsAdmin(!!me.is_admin)
 
       const [{ data: aths }, { data: sessions }, { data: progComps }, { data: actValidated }, { data: coachingPlan }, { data: myGroups }] = await Promise.all([
         supabase.from('athletes').select('*').neq('archived', true).order('created_at'),
@@ -167,11 +169,10 @@ export default function Home() {
       const progLogsMap = {}
       ;(progLogs || []).forEach(l => { progLogsMap[l.program_exercise_id] = l })
 
-      const { data: missingMuscles } = await supabase
-        .from('movements')
-        .select('id, name')
-        .or('muscles.is.null,muscles.eq.')
-        .order('name')
+      // L'admin complète la bibliothèque partagée ; un coach invité ne peut corriger que ses propres
+      // mouvements, la liste ne doit donc pas lui montrer ceux de la bibliothèque commune.
+      const missingQuery = supabase.from('movements').select('id, name').or('muscles.is.null,muscles.eq.')
+      const { data: missingMuscles } = await (me.is_admin ? missingQuery.is('coach_id', null) : missingQuery.eq('coach_id', me.id)).order('name')
       setMovementsMissingMuscles(missingMuscles || [])
 
       // La ligne athletes marquée is_coach = le profil perso de ce coach (RLS la scope déjà à lui).
@@ -448,7 +449,7 @@ export default function Home() {
           )}
 
           {/* Mouvements sans vidéo, ou avec la vidéo d'une autre chaîne que celle du coach */}
-          <MouvementsAFilmer />
+          {isAdmin && <MouvementsAFilmer />}
 
           {showMissingMusclesModal && (
             <div onClick={() => setShowMissingMusclesModal(false)} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', zIndex: 500, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
