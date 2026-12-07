@@ -221,7 +221,7 @@ export default function PreviewSessionPage() {
   // l'insérer réellement dans le bloc — nombre de séries puis temps de récup (voir captures).
   const [configStep, setConfigStep] = useState(null) // null | 'sets' | 'rest'
   const [pendingExercise, setPendingExercise] = useState(null)
-  const [pendingSets, setPendingSets] = useState(3)
+  const [pendingSets, setPendingSets] = useState(1)
   const [pendingRest, setPendingRest] = useState(60)
   // "Follow with another exercise" ajoute directement au superset existant (les séries/récup sont
   // déjà réglées) — sans repasser par les modales Number of sets / Rest time.
@@ -394,7 +394,7 @@ export default function PreviewSessionPage() {
         ...(b.exercises || []),
         ...pendingCircuitExercises.map(ex => ({ id: nextBlockId(), name: ex.name, equipment: ex.equipment, category: ex.category })),
       ]
-      const sets = b.sets?.length > 0 ? b.sets : Array.from({ length: 3 }, () => ({ id: nextBlockId() }))
+      const sets = b.sets?.length > 0 ? b.sets : [{ id: nextBlockId() }]
       const restSeconds = b.restSeconds ?? 60
       return { ...b, exercises: newExercises, sets, restSeconds }
     }))
@@ -407,7 +407,7 @@ export default function PreviewSessionPage() {
   // dans le bloc actif, une fois les deux étapes validées.
   const startExerciseConfig = (ex) => {
     setPendingExercise(ex)
-    setPendingSets(3)
+    setPendingSets(1)
     setPendingRest(60)
     setConfigStep('sets')
     setExercisesModalOpen(false)

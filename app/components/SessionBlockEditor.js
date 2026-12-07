@@ -722,7 +722,7 @@ export default function SessionBlockEditor({ sessionId, backHref, canManageCatal
   // direct avec 1 série de base.
   const [configStep, setConfigStep] = useState(null) // null | 'sets' | 'rest'
   const [pendingExercise, setPendingExercise] = useState(null)
-  const [pendingSets, setPendingSets] = useState(3)
+  const [pendingSets, setPendingSets] = useState(1)
   const [pendingRest, setPendingRest] = useState(60)
   const [addingSecondaryExercise, setAddingSecondaryExercise] = useState(false)
   const [replacingExerciseId, setReplacingExerciseId] = useState(null)
@@ -1673,11 +1673,11 @@ export default function SessionBlockEditor({ sessionId, backHref, canManageCatal
     setAddingSecondaryExercise(false)
   }
 
-  // Détour coach : nombre de séries puis temps de récup, avant que l'exercice n'atterrisse dans le
+  // Détour coach (1 série proposée par défaut) : nombre de séries puis temps de récup, avant que l'exercice n'atterrisse dans le
   // bloc (contrairement à addExerciseToActiveBlock qui l'ajoute tout de suite avec 1 série).
   const startExerciseConfig = (ex) => {
     setPendingExercise(ex)
-    setPendingSets(3)
+    setPendingSets(1)
     setPendingRest(60)
     setConfigStep('sets')
     setExercisesModalOpen(false)
@@ -1775,7 +1775,7 @@ export default function SessionBlockEditor({ sessionId, backHref, canManageCatal
         ...(b.exercises || []),
         ...pendingCircuitExercises.map(ex => ({ id: nextBlockId(), name: ex.name, muscles: ex.muscles, metrics: mesuresParDefaut(ex.name) })),
       ]
-      const sets = b.sets?.length > 0 ? b.sets : Array.from({ length: 3 }, () => ({ id: nextBlockId() }))
+      const sets = b.sets?.length > 0 ? b.sets : [{ id: nextBlockId() }]
       const restSeconds = b.restSeconds ?? 60
       return { ...b, exercises: newExercises, sets, restSeconds }
     }))
