@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import TexteGras from '@/app/components/TexteGras'
 
 /*
@@ -192,7 +192,20 @@ export default function SectionTexteVideo({ section, mouvements = {}, fait = fal
 
 // Fenêtre de lecture d'une vidéo (vignette de section ou exercice) : YouTube intégré, format
 // vertical pour un Short ; lien externe pour toute autre URL. video : { nom, video_url }.
-export function FenetreVideo({ video, onFermer }) {
+// Bouton retour (Android, ou retour du navigateur) : la fenêtre ajoute une entrée d'historique à
+// l'ouverture, le retour la consomme et ferme la vidéo au lieu de quitter l'app / la page. Toutes
+// les fermetures (✕, clic sur le fond) passent par history.back() pour ne pas laisser d'entrée
+// orpheline. On garde l'état interne de Next (...history.state) sinon le routeur recharge la page.
+export function FenetreVideo({ video, onFermer: fermerParent }) {
+  useEffect(() => {
+    if (!window.history.state?.fenetreVideo) window.history.pushState({ ...window.history.state, fenetreVideo: true }, '')
+    window.addEventListener('popstate', fermerParent)
+    return () => window.removeEventListener('popstate', fermerParent)
+  }, [fermerParent])
+  const onFermer = () => {
+    if (window.history.state?.fenetreVideo) window.history.back()
+    else fermerParent()
+  }
   const id = extractYouTubeId(video.video_url)
   const vertical = video.video_url.includes('/shorts/')
   return (
