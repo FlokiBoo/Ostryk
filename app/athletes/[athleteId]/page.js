@@ -11,6 +11,7 @@ import Seance, { sessionProgressKey } from '@/app/components/athlete/Seance'
 import { sectionDeSeance } from '@/lib/sectionsTexte'
 import { historiqueParExercice } from '@/lib/historiqueExercice'
 import { lirePrescription, valeursSerie, valeursFaites } from '@/lib/mesuresSerie'
+import { reporterSurSeanceSuivante, seanceSuivanteDe } from '@/lib/seanceSuivante'
 
 // Fiche sportif côté coach. Branche FicheSportifCoach sur les données réelles.
 //
@@ -553,10 +554,25 @@ function CoachingSeance({ athleteId, athleteNom, brute, setsInitiaux, historique
     } catch (err) { alert(err.message); throw err }
   }
 
-  const terminer = async ({ plaisir, difficulte, duree_min }) => {
-    // Laisse finir un envoi en cours (10 s max) avant de vérifier ce qui reste.
+  // Laisse finir un envoi en cours (10 s max) puis renvoie ce qui reste ; renvoie le nombre de
+  // séries toujours en attente.
+  const viderFile = async () => {
     for (let i = 0; envoiRef.current.enCours && i < 50; i++) await new Promise(r => setTimeout(r, 200))
     await envoyerFile()
+    return fileRef.current.size
+  }
+
+  // Séance suivante (Upper Sem 2 → Sem 3) prescrite avec les perfs saisies : lues en base, donc
+  // seulement une fois toutes les séries envoyées.
+  const suivante = useMemo(() => seanceSuivanteDe(brute), [brute])
+  const creerSuivante = async () => {
+    const reste = await viderFile()
+    if (reste) throw new Error(`${reste} série(s) pas encore envoyée(s) (connexion) : réessaie dans un instant.`)
+    return reporterSurSeanceSuivante({ sessionId: brute.id, athleteId })
+  }
+
+  const terminer = async ({ plaisir, difficulte, duree_min }) => {
+    await viderFile()
     if (fileRef.current.size && !confirm(`${fileRef.current.size} série(s) pas encore envoyée(s) (connexion). Elles seront renvoyées à la prochaine ouverture du coaching de ce sportif. Terminer quand même ?`)) return
     try {
       await enregistrerSeance({ pleasure: plaisir, difficulty: difficulte, duration_minutes: duree_min })
@@ -592,6 +608,8 @@ function CoachingSeance({ athleteId, athleteNom, brute, setsInitiaux, historique
       bibliotheque={mouvements || []}
       onPartagerRecap={partagerRecap}
       onTerminer={terminer}
+      libelleSuivante={suivante?.libelle || null}
+      onCreerSuivante={creerSuivante}
       onQuitter={onFermer}
     />
     </>

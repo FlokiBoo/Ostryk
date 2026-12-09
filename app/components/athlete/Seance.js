@@ -692,9 +692,37 @@ function Echelle({ titre, valeur, couleur, libelles, onChoisir }) {
   )
 }
 
+// « Préparer Upper Sem 3 avec ces perfs » : la séance suivante reprend en prescription les perfs
+// saisies ici (lib/seanceSuivante.js). Créée si elle n'existe pas, mise à jour sinon.
+function BoutonSeanceSuivante({ libelle, onCreer }) {
+  const [etat, setEtat] = useState(null)
+  const lancer = async () => {
+    setEtat({ envoi: true })
+    try {
+      const r = await onCreer()
+      const exos = `${r.nbReportes} exercice${r.nbReportes > 1 ? 's' : ''} avec les perfs du jour`
+      setEtat({ ok: `${r.libelle} ${r.action === 'creee' ? 'créée' : 'mise à jour'} · ${exos}` })
+    } catch (err) {
+      setEtat({ erreur: err.message })
+    }
+  }
+  if (etat?.ok) return <p style={{ fontSize: 13, color: T.vert, textAlign: 'center', margin: '10px 0 0' }}>✓ {etat.ok}</p>
+  return (
+    <>
+      <button type="button" disabled={etat?.envoi} onClick={lancer} style={{
+        width: '100%', marginTop: 8, background: T.blanc, border: `1px solid ${T.bordure}`, borderRadius: 12, height: 46, fontSize: 14,
+        color: T.texte, cursor: 'pointer', fontFamily: 'inherit',
+      }}>
+        {etat?.envoi ? 'Préparation…' : `Préparer ${libelle} avec ces perfs`}
+      </button>
+      {etat?.erreur ? <p style={{ fontSize: 12, color: T.bordeaux, textAlign: 'center', margin: '6px 0 0' }}>{etat.erreur}</p> : null}
+    </>
+  )
+}
+
 // Fin de séance en mode coach : notation plaisir / difficulté sur 10 (même échelle que les stats du
 // sportif, program_completions.pleasure / difficulty), puis récapitulatif partageable.
-function FinCoach({ session, athleteNom, nbExercices, volume, muscles, onTerminer, onPartager }) {
+function FinCoach({ session, athleteNom, nbExercices, volume, muscles, onTerminer, onPartager, libelleSuivante = null, onCreerSuivante = null }) {
   const [plaisir, setPlaisir] = useState(0)
   const [difficulte, setDifficulte] = useState(0)
   const [recap, setRecap] = useState(false)
@@ -723,6 +751,7 @@ function FinCoach({ session, athleteNom, nbExercices, volume, muscles, onTermine
       }}>
         Valider la séance
       </button>
+      {libelleSuivante && onCreerSuivante ? <BoutonSeanceSuivante libelle={libelleSuivante} onCreer={onCreerSuivante} /> : null}
 
       {recap ? (
         <FeuilleModale onFermer={() => setRecap(false)}>
@@ -923,7 +952,7 @@ function fusionnerBloc(bloc, depuisBase, memo) {
   récapitulatif partageable (onPartagerRecap). Les séries, elles, passent par les mêmes
   onEnsureExerciseSets / onSaveExerciseSet : c'est l'appelant qui les marque entered_by_role = 'coach'.
 */
-function SeanceEcran({ session, athleteId, mouvementsSections = {}, exerciseSets, onEnsureExerciseSets, onSaveExerciseSet, onTerminer, onEnregistrer = null, onQuitter, mode = 'client', athleteNom = '', onEnregistrerNotePrivee = null, onPartagerRecap = null, notesExercices = {}, onEnregistrerNote = null, historique = {}, onRemplacerExercice = null, bibliotheque = [] }) {
+function SeanceEcran({ session, athleteId, mouvementsSections = {}, exerciseSets, onEnsureExerciseSets, onSaveExerciseSet, onTerminer, libelleSuivante = null, onCreerSuivante = null, onEnregistrer = null, onQuitter, mode = 'client', athleteNom = '', onEnregistrerNotePrivee = null, onPartagerRecap = null, notesExercices = {}, onEnregistrerNote = null, historique = {}, onRemplacerExercice = null, bibliotheque = [] }) {
   const coach = mode === 'coach'
   useKeepAwake()
   const [memo] = useState(() => lireEtat(athleteId, session.id))
@@ -1068,7 +1097,7 @@ function SeanceEcran({ session, athleteId, mouvementsSections = {}, exerciseSets
       return (
         <Page bandeauCoach={athleteNom} titre={session.title || 'Séance'} etapes={etapes} index={-1} faits={faits} fin onNaviguer={i => { setFin(null); setIndex(i) }} onFermer={() => setFin(null)}>
           <FinCoach session={session} athleteNom={athleteNom} nbExercices={exercicesValides} volume={series} muscles={muscles}
-            onTerminer={onTerminer} onPartager={onPartagerRecap} />
+            onTerminer={onTerminer} onPartager={onPartagerRecap} libelleSuivante={libelleSuivante} onCreerSuivante={onCreerSuivante} />
         </Page>
       )
     }
