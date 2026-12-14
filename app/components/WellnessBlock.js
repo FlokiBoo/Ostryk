@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react'
 import { supabase } from '@/lib/supabase'
 import Toast from '@/app/components/Toast'
+import { notifier } from '@/lib/retours'
 
 // Exporté pour que l'appelant puisse dire ce qu'il manque encore (voir AddActivityWizard, qui
 // bloque son "Suivant" tant que les quatre ne sont pas renseignés).
@@ -64,7 +65,7 @@ export default function WellnessBlock({ athleteId, date, mode, athleteName, hide
 
   const set = async (key, val) => {
     if (typeof navigator !== 'undefined' && !navigator.onLine) {
-      alert('Tu es hors ligne. Cette action nécessite une connexion internet — réessaie une fois reconnecté.')
+      notifier('Tu es hors ligne. Cette action nécessite une connexion internet — réessaie une fois reconnecté.')
       return
     }
     const field = key + suffix
@@ -81,7 +82,7 @@ export default function WellnessBlock({ athleteId, date, mode, athleteName, hide
 
   const toggleValidated = async () => {
     if (typeof navigator !== 'undefined' && !navigator.onLine) {
-      alert('Tu es hors ligne. Cette action nécessite une connexion internet — réessaie une fois reconnecté.')
+      notifier('Tu es hors ligne. Cette action nécessite une connexion internet — réessaie une fois reconnecté.')
       return
     }
     const newVal = !row?.validated

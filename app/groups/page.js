@@ -7,6 +7,7 @@ import { supabase } from '@/lib/supabase'
 import AthletesSidebar from '@/app/components/AthletesSidebar'
 import { getCoachId } from '@/lib/coach'
 import { cloneTemplateToAthlete } from '@/lib/programTemplates'
+import { notifier, confirmer } from '@/lib/retours'
 
 function today() {
   const n = new Date()
@@ -51,7 +52,7 @@ export default function GroupsPage() {
     const { data: group, error } = await supabase.from('groups')
       .insert({ name: newName.trim(), coach_id: coachId })
       .select().single()
-    if (error || !group) { alert('Erreur : ' + (error?.message || '')); setCreating(false); return }
+    if (error || !group) { notifier('Erreur : ' + (error?.message || '')); setCreating(false); return }
     if (newMemberIds.length) {
       await supabase.from('group_members').insert(newMemberIds.map(athlete_id => ({ group_id: group.id, athlete_id })))
     }
@@ -61,7 +62,7 @@ export default function GroupsPage() {
   }
 
   const deleteGroup = async (g) => {
-    if (!confirm(`Supprimer le groupe "${g.name}" ? Les clients ne sont pas affectés.`)) return
+    if (!(await confirmer(`Supprimer le groupe "${g.name}" ? Les clients ne sont pas affectés.`))) return
     await supabase.from('groups').delete().eq('id', g.id)
     setGroups(prev => prev.filter(x => x.id !== g.id))
   }

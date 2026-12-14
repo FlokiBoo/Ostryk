@@ -6,6 +6,7 @@ import { supabase } from '@/lib/supabase'
 import AthletesSidebar from '@/app/components/AthletesSidebar'
 import MuscleAnatomyDiagram from '@/app/components/MuscleAnatomyDiagram'
 import { SortableGroup, SortableItem, DragHandle } from '@/app/components/SortableItem'
+import { notifier, confirmer } from '@/lib/retours'
 
 function emptyForm() {
   return { title: '', content: '', diagram: false }
@@ -65,7 +66,7 @@ export default function TipsPage() {
       diagram: newForm.diagram ? 'muscle_anatomy' : null,
       coach_id: isAdmin ? null : userId,
     }).select().single()
-    if (error) { alert('Erreur : ' + error.message); setSaving(false); return }
+    if (error) { notifier('Erreur : ' + error.message); setSaving(false); return }
     setTips(prev => [...prev, data])
     setNewForm(emptyForm())
     setShowCreate(false)
@@ -86,14 +87,14 @@ export default function TipsPage() {
       content: editForm.content.trim() || null,
       diagram,
     }).eq('id', editingId)
-    if (error) { alert('Erreur : ' + error.message); setSaving(false); return }
+    if (error) { notifier('Erreur : ' + error.message); setSaving(false); return }
     setTips(prev => prev.map(t => t.id === editingId ? { ...t, title: editForm.title.trim(), content: editForm.content.trim() || null, diagram } : t))
     setEditingId(null)
     setSaving(false)
   }
 
   async function remove(id) {
-    if (!confirm('Supprimer ce tip ?')) return
+    if (!(await confirmer('Supprimer ce tip ?'))) return
     await supabase.from('tips').delete().eq('id', id)
     setTips(prev => prev.filter(t => t.id !== id))
   }

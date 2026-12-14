@@ -62,7 +62,11 @@ export default function ChatWidget() {
   // athlète — voir ChatHeaderButton.js), plus de bulle flottante. Ce composant ne garde que la
   // logique d'identité/messages et le panneau lui-même, ouvert via un événement custom global.
   useEffect(() => {
-    const handler = () => setOpen(true)
+    // detail.athleteId (facultatif) : ouvre directement la conversation de ce client.
+    const handler = (e) => {
+      if (e.detail?.athleteId) setSelectedAthleteId(e.detail.athleteId)
+      setOpen(true)
+    }
     window.addEventListener('open-chat-widget', handler)
     return () => window.removeEventListener('open-chat-widget', handler)
   }, [])

@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { PushPin, X } from '@phosphor-icons/react'
 import { supabase } from '@/lib/supabase'
+import { notifier } from '@/lib/retours'
 
 // Tableau de bord coach : les clients suivis, c'est-à-dire les clients en suivi 1:1
 // (athletes.is_1to1_client — même case que « Marquer en suivi 1:1 » de la page Sportifs : pour le
@@ -86,7 +87,7 @@ export default function ClientsSuivis({ athletes, onSuiviChange }) {
     const valeur = !a.is_1to1_client
     onSuiviChange(a.id, valeur)
     const { error } = await supabase.from('athletes').update({ is_1to1_client: valeur }).eq('id', a.id)
-    if (error) { onSuiviChange(a.id, !valeur); alert('Erreur : ' + error.message) }
+    if (error) { onSuiviChange(a.id, !valeur); notifier('Erreur : ' + error.message) }
   }
 
   const q = recherche.trim().toLowerCase()

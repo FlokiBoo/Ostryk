@@ -6,6 +6,7 @@ import { VideoCamera, BookOpen, MagnifyingGlass, PencilSimple, Trash, Eye, EyeSl
 import { supabase } from '@/lib/supabase'
 import AthletesSidebar from '@/app/components/AthletesSidebar'
 import EquipmentPicker from '@/app/components/EquipmentPicker'
+import { notifier, confirmer } from '@/lib/retours'
 
 function today() {
   const n = new Date()
@@ -138,8 +139,8 @@ export default function MovementsPage() {
       youtube_url: newForm.youtube_url.trim() || null,
       coach_id: isAdmin ? null : userId,
     }).select().single()
-    if (error) { alert('Erreur : ' + error.message); setSaving(false); return }
-    if (!data) { alert('Mouvement non créé — exécute "ALTER TABLE movements DISABLE ROW LEVEL SECURITY;" dans Supabase'); setSaving(false); return }
+    if (error) { notifier('Erreur : ' + error.message); setSaving(false); return }
+    if (!data) { notifier('Mouvement non créé — exécute "ALTER TABLE movements DISABLE ROW LEVEL SECURITY;" dans Supabase'); setSaving(false); return }
     setMovements(prev => [...prev, data].sort((a, b) => a.name.localeCompare(b.name, 'fr')))
     setNewForm(emptyForm())
     setShowCreate(false)
@@ -166,7 +167,7 @@ export default function MovementsPage() {
   }
 
   async function remove(id) {
-    if (!window.confirm('Supprimer ce mouvement ?')) return
+    if (!(await confirmer('Supprimer ce mouvement ?'))) return
     await supabase.from('movements').delete().eq('id', id)
     setMovements(prev => prev.filter(m => m.id !== id))
   }

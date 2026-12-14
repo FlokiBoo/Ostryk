@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, useCallback } from 'react'
 import { Paperclip } from '@phosphor-icons/react'
 import { supabase } from '@/lib/supabase'
+import { notifier } from '@/lib/retours'
 
 const BUCKET = 'chat-attachments'
 const MAX_FILE_MB = 50
@@ -78,11 +79,11 @@ export default function ChatThread({ athleteId, myRole, onRead }) {
     const isImage = file.type.startsWith('image/')
     const isVideo = file.type.startsWith('video/')
     if (!isImage && !isVideo) {
-      alert('Seules les photos et vidéos sont acceptées.')
+      notifier('Seules les photos et vidéos sont acceptées.')
       return
     }
     if (file.size > MAX_FILE_MB * 1024 * 1024) {
-      alert(`Fichier trop volumineux (max ${MAX_FILE_MB} Mo).`)
+      notifier(`Fichier trop volumineux (max ${MAX_FILE_MB} Mo).`)
       return
     }
 
@@ -91,7 +92,7 @@ export default function ChatThread({ athleteId, myRole, onRead }) {
     const path = `${athleteId}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`
     const { error: uploadErr } = await supabase.storage.from(BUCKET).upload(path, file, { contentType: file.type })
     if (uploadErr) {
-      alert("Échec de l'envoi du fichier : " + uploadErr.message)
+      notifier("Échec de l'envoi du fichier : " + uploadErr.message)
       setUploading(false)
       return
     }

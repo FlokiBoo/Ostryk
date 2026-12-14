@@ -8,6 +8,7 @@ import AthletesSidebar from '@/app/components/AthletesSidebar'
 import ActivityTypeSelect from '@/app/components/ActivityTypeSelect'
 import { getCoachId } from '@/lib/coach'
 import { cloneTemplateToAthlete } from '@/lib/programTemplates'
+import { notifier } from '@/lib/retours'
 
 const LEVELS = ['Débutant', 'Intermédiaire', 'Avancé']
 
@@ -68,7 +69,7 @@ export default function NewProgramPage() {
       })
       .select().single()
     if (!data) {
-      alert('Erreur : ' + (error?.message || ''))
+      notifier('Erreur : ' + (error?.message || ''))
       setBusyId(null)
       return
     }
@@ -88,7 +89,7 @@ export default function NewProgramPage() {
       athleteId: null, coachId,
     })
     if (!copy) {
-      alert('Erreur lors de la duplication.')
+      notifier('Erreur lors de la duplication.')
       setBusyId(null)
       return
     }

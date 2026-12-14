@@ -13,6 +13,7 @@ import { getCoachId } from '@/lib/coach'
 import { notifyAssigned } from '@/lib/notify'
 import ActivityTypeSelect from '@/app/components/ActivityTypeSelect'
 import { copieExercice } from '@/lib/copieExercice'
+import { notifier, confirmer } from '@/lib/retours'
 
 function today() {
   const n = new Date()
@@ -115,7 +116,7 @@ function ProgramsPageInner({ params }) {
     const { data: prog, error } = await supabase.from('programs')
       .insert({ athlete_id: athleteId, title: `Séance libre — ${dateLabel}`, coach_id: coachId, objective_id: objectiveId || null })
       .select().single()
-    if (!prog) { alert('Erreur : ' + (error?.message || 'impossible de créer la séance')); setCreating(false); return }
+    if (!prog) { notifier('Erreur : ' + (error?.message || 'impossible de créer la séance')); setCreating(false); return }
     const { data: sess } = await supabase.from('program_sessions')
       .insert({ program_id: prog.id, order_index: 0, title: 'Séance libre' })
       .select().single()
@@ -136,7 +137,7 @@ function ProgramsPageInner({ params }) {
           .insert({ program_id: data.id, order_index: 0, title: 'Séance 1' })
         if (!firstId) { firstId = aid; firstProgId = data.id }
       } else {
-        alert('Erreur : ' + (error?.message || 'impossible de créer le programme'))
+        notifier('Erreur : ' + (error?.message || 'impossible de créer le programme'))
       }
     }
     if (firstId) router.push(`/programs/${firstId}/${firstProgId}`)
@@ -144,7 +145,7 @@ function ProgramsPageInner({ params }) {
   }
 
   const deleteProgram = async (id) => {
-    if (!confirm('Supprimer ce programme et toutes ses séances ?')) return
+    if (!(await confirmer('Supprimer ce programme et toutes ses séances ?'))) return
 
     const { data: sessions } = await supabase.from('program_sessions').select('id').eq('program_id', id)
     const sessionIds = (sessions || []).map(s => s.id)
@@ -161,7 +162,7 @@ function ProgramsPageInner({ params }) {
     }
 
     const { error } = await supabase.from('programs').delete().eq('id', id)
-    if (error) { alert('Erreur : ' + error.message); return }
+    if (error) { notifier('Erreur : ' + error.message); return }
     setPrograms(prev => prev.filter(p => p.id !== id))
   }
 

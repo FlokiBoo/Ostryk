@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
 import AthletesSidebar from '@/app/components/AthletesSidebar'
 import { getCoachId } from '@/lib/coach'
+import { notifier, confirmer } from '@/lib/retours'
 
 function today() {
   const n = new Date()
@@ -129,16 +130,16 @@ export default function AthletesPage() {
     })
     const json = await res.json()
     setBusyId(null)
-    alert(json.error ? 'Erreur : ' + json.error : `✓ Invitation envoyée à ${a.email}`)
+    notifier(json.error ? 'Erreur : ' + json.error : `✓ Invitation envoyée à ${a.email}`)
   }
 
   const archiveAthlete = async (a) => {
-    if (!confirm(`Archiver ${a.name} ?`)) return
+    if (!(await confirmer(`Archiver ${a.name} ?`))) return
     setMenu(null)
     setBusyId(a.id)
     const { error } = await supabase.from('athletes').update({ archived: true }).eq('id', a.id)
     setBusyId(null)
-    if (error) { alert('Erreur : ' + error.message); return }
+    if (error) { notifier('Erreur : ' + error.message); return }
     setAthletes(prev => prev.filter(x => x.id !== a.id))
     setArchivedAthletes(prev => [...prev, { ...a, archived: true }].sort((x, y) => x.name.localeCompare(y.name)))
   }
@@ -147,20 +148,20 @@ export default function AthletesPage() {
     setBusyId(a.id)
     const { error } = await supabase.from('athletes').update({ archived: false }).eq('id', a.id)
     setBusyId(null)
-    if (error) { alert('Erreur : ' + error.message); return }
+    if (error) { notifier('Erreur : ' + error.message); return }
     setArchivedAthletes(prev => prev.filter(x => x.id !== a.id))
     setAthletes(prev => [...prev, { ...a, archived: false }])
   }
 
   const deleteAthlete = async (a) => {
-    if (!confirm(`Supprimer définitivement ${a.name} ? Cette action est irréversible.`)) return
+    if (!(await confirmer(`Supprimer définitivement ${a.name} ? Cette action est irréversible.`))) return
     setMenu(null)
     setBusyId(a.id)
     const res = await fetch(`/api/athletes/${a.id}`, { method: 'DELETE' })
     setBusyId(null)
     if (!res.ok) {
       const { error } = await res.json().catch(() => ({}))
-      alert('Erreur : ' + (error || 'suppression impossible'))
+      notifier('Erreur : ' + (error || 'suppression impossible'))
       return
     }
     setAthletes(prev => prev.filter(x => x.id !== a.id))
@@ -174,7 +175,7 @@ export default function AthletesPage() {
     setBusyId(a.id)
     const { error } = await supabase.from('athletes').update({ is_test: false }).eq('id', a.id)
     setBusyId(null)
-    if (error) { alert('Erreur : ' + error.message); return }
+    if (error) { notifier('Erreur : ' + error.message); return }
     setAthletes(prev => prev.map(x => x.id === a.id ? { ...x, is_test: false } : x))
   }
 
@@ -184,7 +185,7 @@ export default function AthletesPage() {
     setBusyId(a.id)
     const { error } = await supabase.from('athletes').update({ is_1to1_client: next }).eq('id', a.id)
     setBusyId(null)
-    if (error) { alert('Erreur : ' + error.message); return }
+    if (error) { notifier('Erreur : ' + error.message); return }
     setAthletes(prev => prev.map(x => x.id === a.id ? { ...x, is_1to1_client: next } : x))
   }
 
@@ -221,7 +222,7 @@ export default function AthletesPage() {
     const coachId = await getCoachId()
     const { data, error } = await supabase.from('athletes').insert({ name: newName.trim(), email: newEmail.trim() || null, coach_id: coachId }).select().single()
     setCreating(false)
-    if (error) { alert('Erreur : ' + error.message); return }
+    if (error) { notifier('Erreur : ' + error.message); return }
     setAthletes(prev => [...prev, data].sort((a, b) => a.name.localeCompare(b.name)))
     setCreatedAthlete(data)
   }

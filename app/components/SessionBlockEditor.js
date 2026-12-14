@@ -35,6 +35,7 @@ import { sectionDeSeance, lignesDeProtocole, basculerGras } from '@/lib/sections
 import { historiqueParExercice, cleExercice } from '@/lib/historiqueExercice'
 import { telechargerSeancePdf } from '@/lib/seancePdf'
 import { codeSeance, codesExercices, normaliserLettre, memeNom, memePhase } from '@/lib/codeSeance'
+import { notifier, confirmer } from '@/lib/retours'
 
 // Dupliqué depuis l'ancien app/components/athlete/SessionPlayer.js, aujourd'hui dans Seance.js (même convention que ce fichier :
 // petit helper autonome plutôt qu'un import cross-fichier).
@@ -955,8 +956,8 @@ export default function SessionBlockEditor({ sessionId, backHref, canManageCatal
 
   useEffect(() => () => setUnsavedChanges(false), [])
 
-  const goBack = () => {
-    if (hasUnsavedChanges() && !window.confirm('Tu as des modifications non sauvegardées sur cette page. Les quitter sans enregistrer ?')) return
+  const goBack = async () => {
+    if (hasUnsavedChanges() && !(await confirmer('Tu as des modifications non sauvegardées sur cette page. Les quitter sans enregistrer ?'))) return
     if (onClose) { onClose(); return }
     // On revient à la page précédente réelle (dashboard, liste de séances...) plutôt que de forcer
     // systématiquement la liste du programme — backHref ne sert que de filet si cette page a
@@ -1153,7 +1154,7 @@ export default function SessionBlockEditor({ sessionId, backHref, canManageCatal
       }
     }
     setPropagationEnCours(false)
-    if (erreurs.length) alert('Erreur lors de la modification des séances suivantes : ' + erreurs[0])
+    if (erreurs.length) notifier('Erreur lors de la modification des séances suivantes : ' + erreurs[0])
     setPropagation(null)
     if (touchees.size) onExercicesPropages?.([...touchees])
   }
@@ -1462,9 +1463,9 @@ export default function SessionBlockEditor({ sessionId, backHref, canManageCatal
 
   // Purge les données rattachées à l'exercice supprimé (sets/notes/valeurs/pace) pour ne pas les
   // ressusciter si un futur exercice réutilise le même id.
-  const removeExerciseFromActiveBlock = (exerciseId) => {
+  const removeExerciseFromActiveBlock = async (exerciseId) => {
     if (!activeBlock) return
-    if (!window.confirm('Supprimer cet exercice ?')) return
+    if (!(await confirmer('Supprimer cet exercice ?'))) return
     setBlocks(blocks.map((b, i) => {
       if (i !== activeBlockIndex) return b
       const exercises = (b.exercises || []).filter(e => e.id !== exerciseId)
@@ -1564,7 +1565,7 @@ export default function SessionBlockEditor({ sessionId, backHref, canManageCatal
   // reçoit, pas un brouillon en cours d'édition.
   const telechargerPdf = async () => {
     if (pdfEnCours) return
-    if (hasUnsavedChanges() && !window.confirm('Modifications non enregistrées : le PDF reprendra la dernière version sauvegardée. Continuer ?')) return
+    if (hasUnsavedChanges() && !(await confirmer('Modifications non enregistrées : le PDF reprendra la dernière version sauvegardée. Continuer ?'))) return
     setPdfEnCours(true)
     try {
       const [{ data: seance }, { data: exercises }, { data: movs }, { data: athlete }] = await Promise.all([
@@ -1573,7 +1574,7 @@ export default function SessionBlockEditor({ sessionId, backHref, canManageCatal
         supabase.from('movements').select('id, name, video_url, youtube_url'),
         athleteId ? supabase.from('athletes').select('name').eq('id', athleteId).maybeSingle() : Promise.resolve({ data: null }),
       ])
-      if (!seance) { alert('Séance introuvable.'); return }
+      if (!seance) { notifier('Séance introuvable.'); return }
       const avecExos = { ...seance, exercises: exercises || [] }
       const videoDe = m => m.video_url || m.youtube_url || null
       const mouvements = Object.fromEntries((movs || []).map(m => [m.id, { nom: m.name, video_url: videoDe(m) }]))
@@ -1590,7 +1591,7 @@ export default function SessionBlockEditor({ sessionId, backHref, canManageCatal
         sousTitre: [athlete?.name, seance.programs?.title].filter(Boolean).join(' · '),
       })
     } catch (e) {
-      alert('Erreur pendant la création du PDF : ' + (e?.message || e))
+      notifier('Erreur pendant la création du PDF : ' + (e?.message || e))
     } finally {
       setPdfEnCours(false)
     }
@@ -1647,7 +1648,7 @@ export default function SessionBlockEditor({ sessionId, backHref, canManageCatal
     const { error } = await supabase.from('movements')
       .upsert({ name, muscles: musclesLabel || null, youtube_url: videoUrl || null }, { onConflict: 'name' })
     setSavingAdvancedSettings(false)
-    if (error) { alert('Erreur : ' + error.message); return }
+    if (error) { notifier('Erreur : ' + error.message); return }
     setMovementMusclesMap(prev => ({ ...prev, [name.toLowerCase()]: musclesLabel }))
     setBlocks(prev => prev.map(b => ({
       ...b,
@@ -1757,7 +1758,7 @@ export default function SessionBlockEditor({ sessionId, backHref, canManageCatal
       coach_id: coachRow?.is_admin ? null : (user?.id || null),
     }).select('id, name, muscles, joints, video_url, youtube_url').single()
     setCreatingMovement(false)
-    if (error || !data) { alert('Erreur : ' + (error?.message || 'création impossible')); return }
+    if (error || !data) { notifier('Erreur : ' + (error?.message || 'création impossible')); return }
     const ex = { id: data.id, name: data.name, muscles: data.muscles || '', joints: data.joints || '', videoUrl: data.video_url || data.youtube_url || '' }
     setMovementsList(prev => [ex, ...prev])
     setCreateMovementOpen(false)
@@ -1915,7 +1916,7 @@ export default function SessionBlockEditor({ sessionId, backHref, canManageCatal
     if (ex.videoUrl) { setVideoModalExercise(ex); return }
     const { data } = await supabase.from('movements').select('video_url, youtube_url').eq('name', ex.name).limit(1).maybeSingle()
     const videoUrl = data?.video_url || data?.youtube_url || ''
-    if (!videoUrl) { alert('Aucune vidéo liée à ce mouvement.'); return }
+    if (!videoUrl) { notifier('Aucune vidéo liée à ce mouvement.'); return }
     setVideoModalExercise({ ...ex, videoUrl })
   }
 

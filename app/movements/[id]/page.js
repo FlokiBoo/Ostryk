@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
 import AthletesSidebar from '@/app/components/AthletesSidebar'
 import EquipmentPicker from '@/app/components/EquipmentPicker'
+import { confirmer } from '@/lib/retours'
 
 function today() {
   const n = new Date()
@@ -229,7 +230,7 @@ export default function MovementDetailPage({ params }) {
   }
 
   async function remove() {
-    if (!window.confirm('Supprimer ce mouvement définitivement ?')) return
+    if (!(await confirmer('Supprimer ce mouvement définitivement ?'))) return
     setDeleting(true)
     await supabase.from('movements').delete().eq('id', id)
     router.push('/movements')

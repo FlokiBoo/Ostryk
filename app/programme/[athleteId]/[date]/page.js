@@ -8,6 +8,7 @@ import WellnessBlock from '@/app/components/WellnessBlock'
 import ActivityBlock from '@/app/components/ActivityBlock'
 import AthletesSidebar from '@/app/components/AthletesSidebar'
 import { SortableGroup, SortableItem, DragHandle } from '@/app/components/SortableItem'
+import { confirmer } from '@/lib/retours'
 
 function formatDate(d) {
   return new Date(d + 'T00:00:00').toLocaleDateString('fr-FR', {
@@ -148,7 +149,7 @@ export default function ProgrammePage({ params }) {
 
   const deleteSession = async () => {
     if (!session?.id) return
-    if (!confirm('Supprimer cette séance ?')) return
+    if (!(await confirmer('Supprimer cette séance ?'))) return
     await supabase.from('sessions').delete().eq('id', session.id)
     const newSessions = sessions.filter(s => s.id !== session.id)
     setSessions(newSessions)

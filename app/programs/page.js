@@ -11,6 +11,7 @@ import AthletesSidebar from '@/app/components/AthletesSidebar'
 import { notifyAssigned, notifyProgramAvailable } from '@/lib/notify'
 import { cloneTemplateToAthlete } from '@/lib/programTemplates'
 import { getCoachId } from '@/lib/coach'
+import { notifier, confirmer } from '@/lib/retours'
 
 function today() {
   const n = new Date()
@@ -81,7 +82,7 @@ export default function ProgramsPage() {
     const { error } = await supabase.from('programs').update({ available_to_clients: next }).eq('id', p.id)
     if (error) {
       setPrograms(prev => prev.map(x => x.id === p.id ? { ...x, available_to_clients: !next } : x))
-      alert('Erreur : ' + error.message)
+      notifier('Erreur : ' + error.message)
       return
     }
     if (next) notifyProgramAvailable(p.id)
@@ -103,7 +104,7 @@ export default function ProgramsPage() {
     setDuplicatingId(null)
     setOpenActionsId(null)
     if (!copy) {
-      alert('Erreur lors de la duplication.')
+      notifier('Erreur lors de la duplication.')
       return
     }
     const { data: full } = await supabase.from('programs')
@@ -112,7 +113,7 @@ export default function ProgramsPage() {
   }
 
   const deleteProgram = async (p) => {
-    if (!confirm(`Supprimer "${p.title}" ?`)) return
+    if (!(await confirmer(`Supprimer "${p.title}" ?`))) return
     await supabase.from('programs').delete().eq('id', p.id)
     setPrograms(prev => prev.filter(x => x.id !== p.id))
     setOpenActionsId(null)

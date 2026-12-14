@@ -6,6 +6,7 @@ import { supabase } from '@/lib/supabase'
 import { getCoachId } from '@/lib/coach'
 import AthletesSidebar from '@/app/components/AthletesSidebar'
 import AlimentsAVerifier from '@/app/components/coach/AlimentsAVerifier'
+import { notifier, confirmer } from '@/lib/retours'
 
 function today() {
   const n = new Date()
@@ -52,14 +53,14 @@ export default function AlimentsPage() {
       coach_id: coachId,
     }).select().single()
     setSaving(false)
-    if (error) { alert('Erreur : ' + error.message); return }
+    if (error) { notifier('Erreur : ' + error.message); return }
     setAliments(prev => [...prev, data].sort((a, b) => a.name.localeCompare(b.name, 'fr')))
     setNewForm(emptyForm())
     setShowCreate(false)
   }
 
   async function remove(id) {
-    if (!window.confirm('Supprimer cet aliment ?')) return
+    if (!(await confirmer('Supprimer cet aliment ?'))) return
     await supabase.from('aliments').delete().eq('id', id)
     setAliments(prev => prev.filter(a => a.id !== id))
   }

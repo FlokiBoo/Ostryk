@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react'
 import { CheckCircle } from '@phosphor-icons/react'
 import { supabase } from '@/lib/supabase'
 import { QUALITY_LEVELS, qualityLevel, HAND_POSITION_OPTIONS, handPositionLabel } from '@/lib/jointTests'
+import { notifier } from '@/lib/retours'
 
 // Saisie autonome du Jefferson Curl (flexion vertébrale segment par segment) côté sportif — pas de
 // goniomètre ici (test qualitatif), donc un flux dédié plutôt que de réutiliser GoniometerView qui
@@ -37,7 +38,7 @@ export default function JeffersonCurlModal({ athleteId, onClose }) {
       ;({ error } = await supabase.from('joint_test_entries').insert({ ...payload, hand_position: undefined }))
     }
     setSaving(false)
-    if (error) { alert('Erreur : ' + error.message); return }
+    if (error) { notifier('Erreur : ' + error.message); return }
     setDone(true)
   }
 

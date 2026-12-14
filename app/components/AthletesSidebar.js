@@ -18,6 +18,7 @@ import {
   ForkKnife, ClipboardText, ChartLineUp, Lightbulb, BookOpen, Lightning, Money, EnvelopeSimple,
   MagnifyingGlass, GearSix, SignOut, Barbell, IdentificationBadge,
 } from '@phosphor-icons/react'
+import { notifier, confirmer, demander } from '@/lib/retours'
 
 async function logout() {
   clearLastPath()
@@ -179,7 +180,7 @@ export default function AthletesSidebar({ athleteId, date = today() }) {
   const startNamedGonioTest = async () => {
     unlockAudio()
     unlockSpeech()
-    const name = window.prompt('Nom de ce test (ex: "Cliente Insta — épaule D") ?')
+    const name = await demander('Nom de ce test (ex: "Cliente Insta — épaule D") ?')
     if (!name || !name.trim()) return
     setCreatingTest(true)
     const coachId = await getCoachId()
@@ -188,7 +189,7 @@ export default function AthletesSidebar({ athleteId, date = today() }) {
       .select().single()
     setCreatingTest(false)
     setGonioChoice(false)
-    if (error) { alert('Erreur : ' + error.message); return }
+    if (error) { notifier('Erreur : ' + error.message); return }
     setGonioAthleteId(data.id)
   }
 
@@ -432,7 +433,7 @@ export default function AthletesSidebar({ athleteId, date = today() }) {
           <GearSix size={14} /> Paramètres
         </button>
         <button
-          onClick={() => { if (hasUnsavedChanges() && !window.confirm('Tu as des modifications non sauvegardées sur cette page. Te déconnecter sans enregistrer ?')) return; logout() }}
+          onClick={async () => { if (hasUnsavedChanges() && !(await confirmer('Tu as des modifications non sauvegardées sur cette page. Te déconnecter sans enregistrer ?'))) return; logout() }}
           style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 6, background: 'var(--bg2)', border: '1px solid var(--border2)', borderRadius: 'var(--r)', padding: '8px 12px', fontSize: 12, fontWeight: 600, color: 'var(--text3)', cursor: 'pointer', textAlign: 'left' }}
         >
           <SignOut size={14} /> Déconnexion

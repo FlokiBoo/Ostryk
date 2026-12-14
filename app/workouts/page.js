@@ -8,6 +8,7 @@ import AthletesSidebar from '@/app/components/AthletesSidebar'
 import ActivityTypeSelect from '@/app/components/ActivityTypeSelect'
 import { getCoachId } from '@/lib/coach'
 import { cloneTemplateToAthlete } from '@/lib/programTemplates'
+import { notifier, confirmer } from '@/lib/retours'
 
 function today() {
   const n = new Date()
@@ -56,7 +57,7 @@ export default function WorkoutsPage() {
       router.push(`/workouts/${prog.id}`)
       return
     }
-    if (error) { console.error(error); alert(`Erreur lors de la création : ${error.message}`) }
+    if (error) { console.error(error); notifier(`Erreur lors de la création : ${error.message}`) }
     setCreating(false)
   }
 
@@ -69,13 +70,13 @@ export default function WorkoutsPage() {
     })
     setDuplicatingId(null)
     setOpenActionsId(null)
-    if (!copy) { alert('Erreur lors de la duplication.'); return }
+    if (!copy) { notifier('Erreur lors de la duplication.'); return }
     await supabase.from('programs').update({ is_workout: true }).eq('id', copy.id)
     load()
   }
 
   const deleteWorkout = async (w) => {
-    if (!confirm(`Supprimer la séance type "${w.title}" ?`)) return
+    if (!(await confirmer(`Supprimer la séance type "${w.title}" ?`))) return
     const sessionIds = (w.program_sessions || []).map(s => s.id)
     if (sessionIds.length) {
       const { data: exos } = await supabase.from('program_exercises').select('id').in('program_session_id', sessionIds)

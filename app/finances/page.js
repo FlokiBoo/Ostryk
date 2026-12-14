@@ -6,6 +6,7 @@ import { supabase } from '@/lib/supabase'
 import Link from 'next/link'
 import AthletesSidebar from '@/app/components/AthletesSidebar'
 import { SUBSCRIPTION_TIERS } from '@/lib/subscriptionTiers'
+import { notifier, confirmer } from '@/lib/retours'
 
 function today() {
   const n = new Date()
@@ -120,7 +121,7 @@ function Row({ a, promoCodes, onAction }) {
               ▶ Reprendre la facturation
             </button>
           ) : (
-            <button onClick={() => { if (confirm(`Suspendre la facturation de ${a.name} ? Il gardera son accès, mais ne sera plus prélevé jusqu'à la reprise.`)) run('pause') }}
+            <button onClick={async () => { if (await confirmer(`Suspendre la facturation de ${a.name} ? Il gardera son accès, mais ne sera plus prélevé jusqu'à la reprise.`)) run('pause') }}
               disabled={busy} style={{ background: 'none', border: 'none', color: '#92400E', fontSize: 12, fontWeight: 700, cursor: 'pointer', padding: 0 }}>
               ⏸ Suspendre
             </button>
@@ -139,11 +140,11 @@ function Row({ a, promoCodes, onAction }) {
 
       {isActive && showEndPicker && !a.cancelAtPeriodEnd && (
         <div style={{ display: 'flex', gap: 6, paddingLeft: 42, flexWrap: 'wrap' }}>
-          <button onClick={() => { if (confirm(`Mettre fin à l'abonnement de ${a.name} ${endDateLabel ? `le ${endDateLabel}` : 'à la fin de sa période en cours'} ? Il garde son accès jusque-là et ne sera plus prélevé ensuite.`)) run('cancel_at_period_end') }}
+          <button onClick={async () => { if (await confirmer(`Mettre fin à l'abonnement de ${a.name} ${endDateLabel ? `le ${endDateLabel}` : 'à la fin de sa période en cours'} ? Il garde son accès jusque-là et ne sera plus prélevé ensuite.`)) run('cancel_at_period_end') }}
             disabled={busy} style={{ background: 'var(--bg2)', color: 'var(--text)', border: '1px solid var(--border2)', borderRadius: 'var(--r)', padding: '6px 12px', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>
             {endDateLabel ? `À la fin de la période (${endDateLabel})` : 'À la fin de la période'}
           </button>
-          <button onClick={() => { if (confirm(`Arrêter immédiatement l'abonnement de ${a.name} ? Son accès est coupé tout de suite, sans remboursement de la période déjà payée.`)) run('cancel_now') }}
+          <button onClick={async () => { if (await confirmer(`Arrêter immédiatement l'abonnement de ${a.name} ? Son accès est coupé tout de suite, sans remboursement de la période déjà payée.`)) run('cancel_now') }}
             disabled={busy} style={{ background: '#DC2626', color: '#fff', border: 'none', borderRadius: 'var(--r)', padding: '6px 12px', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>
             Immédiatement
           </button>
@@ -227,11 +228,11 @@ function PromoCodesSection({ codes, onReload }) {
   }
 
   const remove = async (pc) => {
-    if (!confirm(`Supprimer le code "${pc.code}" ? Les clients qui l'ont déjà appliqué gardent leur réduction — seules les futures utilisations seront bloquées.`)) return
+    if (!(await confirmer(`Supprimer le code "${pc.code}" ? Les clients qui l'ont déjà appliqué gardent leur réduction — seules les futures utilisations seront bloquées.`))) return
     setDeletingId(pc.id)
     const res = await fetch(`/api/finances/promo-codes/${pc.id}`, { method: 'DELETE' })
     setDeletingId(null)
-    if (!res.ok) { const json = await res.json().catch(() => ({})); alert('Erreur : ' + (json.error || '')); return }
+    if (!res.ok) { const json = await res.json().catch(() => ({})); notifier('Erreur : ' + (json.error || '')); return }
     onReload()
   }
 
@@ -402,7 +403,7 @@ export default function FinancesPage() {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ action, ...extra }),
     })
-    if (!res.ok) { const json = await res.json().catch(() => ({})); alert('Erreur : ' + (json.error || '')); return }
+    if (!res.ok) { const json = await res.json().catch(() => ({})); notifier('Erreur : ' + (json.error || '')); return }
     loadFinances()
   }
 

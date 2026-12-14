@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react'
 import { PersonSimpleRun, PencilSimple, Trash } from '@phosphor-icons/react'
 import { supabase } from '@/lib/supabase'
+import { notifier, confirmer } from '@/lib/retours'
 
 const VISIBLE_COUNT = 3
 
@@ -54,7 +55,7 @@ export function ActivityLogForm({ def, log, date, athleteId, onSaved }) {
     const { data, error } = await supabase.from('activity_logs')
       .upsert(payload, { onConflict: 'athlete_id,date,type,label' })
       .select().single()
-    if (error) { alert("Erreur d'enregistrement de l'activité : " + error.message); return }
+    if (error) { notifier("Erreur d'enregistrement de l'activité : " + error.message); return }
     if (data) onSaved?.(data)
   }
 
@@ -157,7 +158,7 @@ export default function ActivityBlock({ athleteId, date = null, isCoach = false,
       label: newForm.label.trim(), show_km: newForm.show_km, show_duration: newForm.show_duration,
     }).select().single()
     if (error) {
-      alert('Erreur : ' + error.message)
+      notifier('Erreur : ' + error.message)
       setSaving(false)
       return
     }
@@ -179,7 +180,7 @@ export default function ActivityBlock({ athleteId, date = null, isCoach = false,
   }
 
   const deleteDef = async (id) => {
-    if (!confirm('Supprimer cette activité ?')) return
+    if (!(await confirmer('Supprimer cette activité ?'))) return
     await supabase.from('activity_definitions').delete().eq('id', id)
     setDefs(prev => prev.filter(d => d.id !== id))
   }

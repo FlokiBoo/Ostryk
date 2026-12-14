@@ -5,6 +5,7 @@ import { CalendarBlank, Trash } from '@phosphor-icons/react'
 import { supabase } from '@/lib/supabase'
 import { getCoachId } from '@/lib/coach'
 import AthletesSidebar from '@/app/components/AthletesSidebar'
+import { notifier, confirmer } from '@/lib/retours'
 
 function today() {
   const n = new Date()
@@ -53,14 +54,14 @@ export default function PlansPage() {
       coach_id: coachId,
     }).select('*, athletes(name)').single()
     setSaving(false)
-    if (error) { alert('Erreur : ' + error.message); return }
+    if (error) { notifier('Erreur : ' + error.message); return }
     setPlans(prev => [data, ...prev])
     setNewForm(emptyForm())
     setShowCreate(false)
   }
 
   async function remove(id) {
-    if (!window.confirm('Supprimer ce plan ?')) return
+    if (!(await confirmer('Supprimer ce plan ?'))) return
     await supabase.from('nutrition_plans').delete().eq('id', id)
     setPlans(prev => prev.filter(p => p.id !== id))
   }

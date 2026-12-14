@@ -23,6 +23,7 @@ import {
   CopySimple, ArrowsOutCardinal, Barbell, Heartbeat, Columns, X, CheckCircle,
   Eye, EyeSlash,
 } from '@phosphor-icons/react'
+import { notifier, confirmer } from '@/lib/retours'
 
 function today() {
   const n = new Date()
@@ -282,7 +283,7 @@ function ProgramEditorPage({ params }) {
     })
     if (!copy) {
       setDuplicatingAsProgram(false)
-      alert('Erreur lors de la duplication.')
+      notifier('Erreur lors de la duplication.')
       return
     }
     await supabase.from('programs').update({ is_template: true }).eq('id', copy.id)
@@ -476,7 +477,7 @@ function ProgramEditorPage({ params }) {
       .update({ week_number: c.week_number, day_of_week: c.day_of_week, order_index: c.order_index, ...(needsSync && c.moved ? { needs_sync: true } : {}) })
       .eq('id', c.id)))
     const failed = results.find(r => r.error)
-    if (failed) alert('Erreur lors de l\'enregistrement du déplacement : ' + failed.error.message)
+    if (failed) notifier('Erreur lors de l\'enregistrement du déplacement : ' + failed.error.message)
   }
 
   const toggleSessionSelected = (id) => {
@@ -506,7 +507,7 @@ function ProgramEditorPage({ params }) {
       setSelectedSessionIds(new Set())
       setDuplicatingSelected(false)
     }
-    if (echecs.length) alert(`${echecs.length} séance${echecs.length > 1 ? 's' : ''} n'${echecs.length > 1 ? 'ont' : 'a'} pas pu être dupliquée${echecs.length > 1 ? 's' : ''} : ${echecs.join(', ')}`)
+    if (echecs.length) notifier(`${echecs.length} séance${echecs.length > 1 ? 's' : ''} n'${echecs.length > 1 ? 'ont' : 'a'} pas pu être dupliquée${echecs.length > 1 ? 's' : ''} : ${echecs.join(', ')}`)
   }
 
   // Icône « dupliquer » d'une puce : si la séance fait partie d'une sélection multiple, c'est toute
@@ -557,7 +558,7 @@ function ProgramEditorPage({ params }) {
     const { error } = await supabase.from('programs').update({ visible_client: next }).eq('id', programId)
     if (error) {
       setProgram(p => ({ ...p, visible_client: !next }))
-      alert('Erreur : ' + error.message)
+      notifier('Erreur : ' + error.message)
     }
   }
 
@@ -569,7 +570,7 @@ function ProgramEditorPage({ params }) {
     const { error } = await supabase.from('program_sessions').update({ visible_client: next }).eq('id', id)
     if (error) {
       setSessions(prev => prev.map(s => s.id === id ? { ...s, visible_client: !next } : s))
-      alert('Erreur : ' + error.message)
+      notifier('Erreur : ' + error.message)
     }
   }
 
@@ -582,7 +583,7 @@ function ProgramEditorPage({ params }) {
     setTogglingAvailable(false)
     if (error) {
       setProgram(p => ({ ...p, available_to_clients: !next }))
-      alert('Erreur : ' + error.message)
+      notifier('Erreur : ' + error.message)
       return
     }
     if (next) notifyProgramAvailable(programId)
@@ -591,7 +592,7 @@ function ProgramEditorPage({ params }) {
   // Retire la copie d'un sportif suiveur de ce template (même nettoyage en cascade que
   // removeParticipant/deleteWholeProgram, appliqué ici à une copie liée par source_program_id).
   const removeFollower = async (follower) => {
-    if (!confirm(`Retirer ce programme de "${follower.athletes?.name || 'ce client'}" ? Sa copie et ses résultats seront supprimés.`)) return
+    if (!(await confirmer(`Retirer ce programme de "${follower.athletes?.name || 'ce client'}" ? Sa copie et ses résultats seront supprimés.`))) return
     setRemovingFollowerId(follower.id)
     const { data: sess } = await supabase.from('program_sessions').select('id').eq('program_id', follower.id)
     const sessionIds = (sess || []).map(s => s.id)
@@ -697,7 +698,7 @@ function ProgramEditorPage({ params }) {
   // perdre à la copie block_type, set_details & co, et un exercice sans nom faisait planter la
   // boucle de duplication multiple dès la première séance. Renvoie true si la copie a réussi.
   const duplicateSession = async (id, forcedIdx = null, opts = {}) => {
-    const fail = (msg) => { if (!opts.silent) alert(msg); return false }
+    const fail = (msg) => { if (!opts.silent) notifier(msg); return false }
     const { data: src, error: readErr } = await supabase.from('program_sessions')
       .select('*, program_exercises(*)').eq('id', id).single()
     if (readErr || !src) return fail('Erreur duplication : ' + (readErr?.message || 'séance introuvable'))
@@ -769,7 +770,7 @@ function ProgramEditorPage({ params }) {
   const saveActivityType = async (value) => {
     setProgram(p => ({ ...p, activity_type: value }))
     const { error } = await supabase.from('programs').update({ activity_type: value }).eq('id', programId)
-    if (error) alert('Erreur lors de l\'enregistrement de l\'activité : ' + error.message)
+    if (error) notifier('Erreur lors de l\'enregistrement de l\'activité : ' + error.message)
   }
 
   // Alternative aux jours fixés séance par séance : le coach conseille juste un rythme
@@ -788,7 +789,7 @@ function ProgramEditorPage({ params }) {
     const { error } = await supabase.from('programs').update({ is_template: value }).eq('id', programId)
     if (error) {
       setProgram(p => ({ ...p, is_template: !value }))
-      alert('Erreur : ' + error.message)
+      notifier('Erreur : ' + error.message)
     }
   }
 
@@ -805,21 +806,21 @@ function ProgramEditorPage({ params }) {
   }
 
   const deleteSession = async (id) => {
-    if (!confirm('Supprimer cette séance ? Elle sera aussi supprimée chez les clients à qui ce programme est lié (sauf s\'ils l\'ont déjà validée).')) return
+    if (!(await confirmer('Supprimer cette séance ? Elle sera aussi supprimée chez les clients à qui ce programme est lié (sauf s\'ils l\'ont déjà validée).'))) return
     await deleteSessionCascade(id)
     setSessions(prev => prev.filter(s => s.id !== id))
   }
 
   const deleteSelectedSessions = async () => {
     const n = selectedSessionIds.size
-    if (!confirm(`Supprimer ${n} séance${n > 1 ? 's' : ''} ? Elles seront aussi supprimées chez les clients à qui ce programme est lié (sauf s'ils les ont déjà validées).`)) return
+    if (!(await confirmer(`Supprimer ${n} séance${n > 1 ? 's' : ''} ? Elles seront aussi supprimées chez les clients à qui ce programme est lié (sauf s'ils les ont déjà validées).`))) return
     for (const id of selectedSessionIds) await deleteSessionCascade(id)
     setSessions(prev => prev.filter(s => !selectedSessionIds.has(s.id)))
     setSelectedSessionIds(new Set())
   }
 
   const deleteWholeProgram = async () => {
-    if (!confirm(isGroupCycle ? 'Supprimer ce cycle d\'entraînement et toutes ses séances ? Cette action est définitive.' : 'Supprimer ce programme et toutes ses séances ? Cette action est définitive.')) return
+    if (!(await confirmer(isGroupCycle ? 'Supprimer ce cycle d\'entraînement et toutes ses séances ? Cette action est définitive.' : 'Supprimer ce programme et toutes ses séances ? Cette action est définitive.'))) return
 
     const sessionIds = sessions.map(s => s.id)
     if (sessionIds.length) {
@@ -835,7 +836,7 @@ function ProgramEditorPage({ params }) {
     }
 
     const { error } = await supabase.from('programs').delete().eq('id', programId)
-    if (error) { alert('Erreur : ' + error.message); return }
+    if (error) { notifier('Erreur : ' + error.message); return }
     router.push(isGroupCycle ? `/groups/${program.group_id}` : isTemplate ? '/programs' : `/programs/${athleteId}`)
   }
 
@@ -895,7 +896,7 @@ function ProgramEditorPage({ params }) {
   }
 
   const removeParticipant = async (participant) => {
-    if (!confirm(`Retirer ${participant.athletes?.name || 'ce client'} de cette séance ? Sa copie et ses résultats seront supprimés.`)) return
+    if (!(await confirmer(`Retirer ${participant.athletes?.name || 'ce client'} de cette séance ? Sa copie et ses résultats seront supprimés.`))) return
     setRemovingParticipantId(participant.id)
 
     const { data: sess } = await supabase.from('program_sessions').select('id').eq('program_id', participant.id)

@@ -13,6 +13,7 @@ import { sectionDeSeance } from '@/lib/sectionsTexte'
 import { historiqueParExercice } from '@/lib/historiqueExercice'
 import { lirePrescription, valeursSerie, valeursFaites } from '@/lib/mesuresSerie'
 import { reporterSurSeanceSuivante, seanceSuivanteDe } from '@/lib/seanceSuivante'
+import { notifier, confirmer } from '@/lib/retours'
 
 // Fiche sportif côté coach. Branche FicheSportifCoach sur les données réelles.
 //
@@ -564,7 +565,7 @@ function CoachingSeance({ athleteId, athleteNom, brute, setsInitiaux, historique
         athlete_id: athleteId, type: 'session_validated_by_coach',
         title: 'Ton coach a validé une séance pour toi', body: brute.title || null,
       })
-    } catch (err) { alert(err.message); throw err }
+    } catch (err) { notifier(err.message); throw err }
   }
 
   // Laisse finir un envoi en cours (10 s max) puis renvoie ce qui reste ; renvoie le nombre de
@@ -586,10 +587,10 @@ function CoachingSeance({ athleteId, athleteNom, brute, setsInitiaux, historique
 
   const terminer = async ({ plaisir, difficulte, duree_min }) => {
     await viderFile()
-    if (fileRef.current.size && !confirm(`${fileRef.current.size} série(s) pas encore envoyée(s) (connexion). Elles seront renvoyées à la prochaine ouverture du coaching de ce client. Terminer quand même ?`)) return
+    if (fileRef.current.size && !(await confirmer(`${fileRef.current.size} série(s) pas encore envoyée(s) (connexion). Elles seront renvoyées à la prochaine ouverture du coaching de ce client. Terminer quand même ?`))) return
     try {
       await enregistrerSeance({ pleasure: plaisir, difficulty: difficulte, duration_minutes: duree_min })
-    } catch (err) { alert(err.message); return }
+    } catch (err) { notifier(err.message); return }
     try { localStorage.removeItem(sessionProgressKey(athleteId, brute.id)) } catch { /* pas bloquant */ }
     await onTerminee()
   }

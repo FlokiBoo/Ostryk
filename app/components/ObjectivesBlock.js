@@ -7,6 +7,7 @@ import { supabase } from '@/lib/supabase'
 import SwipeCarousel from './athlete/SwipeCarousel'
 import Toast from './Toast'
 import { UNITS, formatPerformance } from './TrackedMovementsBlock'
+import { notifier } from '@/lib/retours'
 
 function formatDateFr(date) {
   return new Date(date + 'T00:00:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
@@ -183,7 +184,7 @@ export default function ObjectivesBlock({ athleteId, objectives, setObjectives, 
     const { data, error } = await supabase.from('athlete_objectives')
       .insert({ athlete_id: athleteId, text, target_date: newDate || null, priority: newPriority, emoji: newEmoji })
       .select().single()
-    if (error) { alert('Erreur : ' + error.message); setSaving(false); return }
+    if (error) { notifier('Erreur : ' + error.message); setSaving(false); return }
     if (data) setObjectives(prev => [...prev, data])
     setNewText(''); setNewDate(''); setNewPriority(2); setNewEmoji('🎯')
     setSaving(false)
@@ -201,7 +202,7 @@ export default function ObjectivesBlock({ athleteId, objectives, setObjectives, 
     const { data, error } = await supabase.from('athlete_objectives')
       .update({ text: editForm.text.trim(), target_date: editForm.target_date || null, priority: editForm.priority, emoji: editForm.emoji })
       .eq('id', editingId).select().single()
-    if (error) { alert('Erreur : ' + error.message); setSaving(false); return }
+    if (error) { notifier('Erreur : ' + error.message); setSaving(false); return }
     if (data) setObjectives(prev => prev.map(o => o.id === editingId ? data : o))
     setEditingId(null)
     setSaving(false)
@@ -214,7 +215,7 @@ export default function ObjectivesBlock({ athleteId, objectives, setObjectives, 
     setSaving(true)
     const { error } = await supabase.from('athlete_objectives').delete().eq('id', id)
     setSaving(false)
-    if (error) { alert('Erreur : ' + error.message); setDeletingObj(null); return }
+    if (error) { notifier('Erreur : ' + error.message); setDeletingObj(null); return }
     setObjectives(prev => prev.filter(o => o.id !== id))
     setDeletingObj(null)
   }
@@ -257,7 +258,7 @@ export default function ObjectivesBlock({ athleteId, objectives, setObjectives, 
       .insert({ name: label, unit: newMetricUnit, category: 'Autre', movement_id: libId || null })
       .select().single()
     setCompleting(false)
-    if (error) { alert('Erreur : ' + error.message); return }
+    if (error) { notifier('Erreur : ' + error.message); return }
     setSelectedMetric(data)
     setMetricSuggestions([])
   }
@@ -267,7 +268,7 @@ export default function ObjectivesBlock({ athleteId, objectives, setObjectives, 
     const { error } = await supabase.from('athlete_objectives')
       .update({ completed_at: new Date().toISOString() })
       .eq('id', completingObj.id)
-    if (error) { alert('Erreur : ' + error.message); return }
+    if (error) { notifier('Erreur : ' + error.message); return }
     setObjectives(prev => prev.filter(o => o.id !== completingObj.id))
     setCompletingObj(null)
     setToast(toastMessage || '✓ Objectif marqué comme terminé')
@@ -317,7 +318,7 @@ export default function ObjectivesBlock({ athleteId, objectives, setObjectives, 
       : await supabase.from('tracked_movement_entries').insert(payload)
     setCompleting(false)
     setPendingResult(null)
-    if (error) { alert('Erreur : ' + error.message); return }
+    if (error) { notifier('Erreur : ' + error.message); return }
     finishObjective(
       showTrophy
         ? `🏆 Nouveau record : ${formatPerformance(selectedMetric, value)} !`
