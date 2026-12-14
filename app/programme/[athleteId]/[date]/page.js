@@ -343,7 +343,7 @@ export default function ProgrammePage({ params }) {
         marginBottom: nextLinked ? 2 : 0,
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 8 }}>
-          <div style={{ minWidth: 26, height: 26, borderRadius: '50%', background: 'var(--green-light)', color: 'var(--green)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, fontWeight: 800, flexShrink: 0, padding: '0 4px' }}>{label}</div>
+          <div style={{ minWidth: 26, height: 26, borderRadius: '50%', background: 'var(--green-light)', color: 'var(--green)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, fontWeight: 800, flexShrink: 0, padding: '0 4px' }}>{label}</div>
           <div style={{ position: 'relative', flex: 1 }}>
             <input placeholder="Nom de l'exercice" value={exo.name}
               onChange={e => { updateExo(exo._key, 'name', e.target.value); searchMovements(exo._key, e.target.value) }}
@@ -378,7 +378,7 @@ export default function ProgrammePage({ params }) {
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 6, marginBottom: 6 }}>
           {[{ field: 'sets', label: 'Séries', type: 'number' }, { field: 'reps', label: 'Reps', type: 'text' }, { field: 'kg', label: 'Kg', type: 'number' }].map(({ field, label, type }) => (
             <div key={field}>
-              <div style={{ fontSize: 10, fontWeight: 600, color: 'var(--text3)', marginBottom: 3, textAlign: 'center' }}>{label.toUpperCase()}</div>
+              <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--text3)', marginBottom: 3, textAlign: 'center' }}>{label.toUpperCase()}</div>
               <input type={type} placeholder="—" value={exo[field]}
                 onChange={e => updateExo(exo._key, field, e.target.value)}
                 style={{ ...inp, textAlign: 'center', padding: '8px 6px' }}
@@ -404,11 +404,11 @@ export default function ProgrammePage({ params }) {
 
         {histOpen && (
           <div style={{ marginTop: 10, borderTop: '1px solid var(--border)', paddingTop: 10 }}>
-            <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--text3)', marginBottom: 8, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+            <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text3)', marginBottom: 8, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
               Historique — {exo.name}
             </div>
             {hist.length === 0 ? (
-              <div style={{ fontSize: 13, color: 'var(--text3)', fontStyle: 'italic' }}>Aucun historique pour ce sportif.</div>
+              <div style={{ fontSize: 13, color: 'var(--text3)', fontStyle: 'italic' }}>Aucun historique pour ce client.</div>
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                 {hist.map((h, i) => <HistoryRow key={i} entry={h} athleteName={athlete.name} />)}
@@ -419,7 +419,7 @@ export default function ProgrammePage({ params }) {
 
         {logs[exo.id] && (
           <div style={{ marginTop: 10, padding: '10px 12px', background: '#F0FDF4', border: '1px solid #BBF7D0', borderRadius: 'var(--r)' }}>
-            <div style={{ fontSize: 11, fontWeight: 700, color: '#166534', marginBottom: 6, textTransform: 'uppercase', letterSpacing: '0.5px' }}>✓ Réalisé par {athlete.name}</div>
+            <div style={{ fontSize: 12, fontWeight: 700, color: '#166534', marginBottom: 6, textTransform: 'uppercase', letterSpacing: '0.5px' }}>✓ Réalisé par {athlete.name}</div>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: logs[exo.id].note ? 6 : 0 }}>
               {logs[exo.id].sets_done && <LogPill label="tours" value={logs[exo.id].sets_done} />}
               {logs[exo.id].reps_done && <LogPill label="reps" value={logs[exo.id].reps_done} />}
@@ -438,7 +438,7 @@ export default function ProgrammePage({ params }) {
           <button onClick={() => addToSuperset(exo.superset_group, idx)} style={{
             background: 'var(--green-light)', border: '1px dashed #B8EAD8',
             borderRadius: 20, padding: '3px 12px',
-            fontSize: 11, fontWeight: 700, color: 'var(--green)', cursor: 'pointer',
+            fontSize: 12, fontWeight: 700, color: 'var(--green)', cursor: 'pointer',
           }}>+ {label[0]}{groupSize + 1}</button>
         </div>
       )
@@ -451,7 +451,7 @@ export default function ProgrammePage({ params }) {
             background: nextLinked ? 'var(--green-light)' : 'transparent',
             border: `1px solid ${nextLinked ? '#B8EAD8' : 'var(--border2)'}`,
             borderRadius: 20, padding: '1px 12px',
-            fontSize: 10, fontWeight: 700,
+            fontSize: 12, fontWeight: 700,
             color: nextLinked ? 'var(--green)' : 'var(--text3)',
             cursor: 'pointer', letterSpacing: '0.3px',
           }}>{nextLinked ? '⊕ supersérie' : '+ supersérie'}</button>
@@ -468,7 +468,7 @@ export default function ProgrammePage({ params }) {
     </div>
   )
   if (!athlete) return (
-    <div style={{ padding: 20, textAlign: 'center', color: 'var(--text3)' }}>Sportif introuvable.</div>
+    <div style={{ padding: 20, textAlign: 'center', color: 'var(--text3)' }}>Client introuvable.</div>
   )
 
   return (
@@ -538,7 +538,7 @@ export default function ProgrammePage({ params }) {
           <div style={{ background: 'var(--green-light)', border: '1px solid #B8EAD8', borderRadius: 'var(--r)', padding: '10px 12px', display: 'flex', alignItems: 'center', gap: 8 }}>
             <span style={{ fontSize: 12, color: '#0D6B4F', flex: 1, display: 'inline-flex', alignItems: 'center', gap: 4 }}><LinkSimple size={12} /> <strong>/s/{athlete.token}</strong></span>
             <button onClick={() => navigator.clipboard.writeText(`${window.location.origin}/s/${athlete.token}`)}
-              style={{ background: 'var(--green)', color: '#fff', border: 'none', borderRadius: 6, padding: '4px 10px', fontSize: 11, cursor: 'pointer' }}>Copier</button>
+              style={{ background: 'var(--green)', color: '#fff', border: 'none', borderRadius: 6, padding: '4px 10px', fontSize: 12, cursor: 'pointer' }}>Copier</button>
           </div>
         ) : (
           <div style={{ background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 'var(--r)', padding: '10px 12px', display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -547,7 +547,7 @@ export default function ProgrammePage({ params }) {
               const token = crypto.randomUUID()
               const { data } = await supabase.from('athletes').update({ token }).eq('id', athleteId).select().single()
               if (data) setAthlete(data)
-            }} style={{ background: 'var(--green)', color: '#fff', border: 'none', borderRadius: 6, padding: '4px 10px', fontSize: 11, cursor: 'pointer' }}>
+            }} style={{ background: 'var(--green)', color: '#fff', border: 'none', borderRadius: 6, padding: '4px 10px', fontSize: 12, cursor: 'pointer' }}>
               Générer le lien
             </button>
           </div>
@@ -632,10 +632,10 @@ export default function ProgrammePage({ params }) {
         {/* Note */}
         <div style={{ background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 'var(--rl)', overflow: 'hidden' }}>
           <div style={{ padding: '8px 12px', borderBottom: '1px solid var(--border)' }}>
-            <span style={{ fontSize: 11, fontWeight: 800, color: 'var(--text2)', textTransform: 'uppercase', letterSpacing: '0.5px', display: 'inline-flex', alignItems: 'center', gap: 4 }}><ClipboardText size={11} /> Note</span>
+            <span style={{ fontSize: 12, fontWeight: 800, color: 'var(--text2)', textTransform: 'uppercase', letterSpacing: '0.5px', display: 'inline-flex', alignItems: 'center', gap: 4 }}><ClipboardText size={11} /> Note</span>
           </div>
           <textarea
-            placeholder="Message pour le sportif…"
+            placeholder="Message pour le client…"
             value={coachNotes}
             onChange={e => setCoachNotes(e.target.value)}
             rows={2}
@@ -643,7 +643,7 @@ export default function ProgrammePage({ params }) {
           />
           {athleteNote && (
             <div style={{ padding: '8px 12px', fontSize: 12, color: 'var(--text2)', whiteSpace: 'pre-wrap', lineHeight: 1.6, background: 'var(--bg2)', borderLeft: '3px solid var(--border2)' }}>
-              <span style={{ fontSize: 10, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px', display: 'block', marginBottom: 4 }}>Note du sportif</span>
+              <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px', display: 'block', marginBottom: 4 }}>Note du client</span>
               {athleteNote}
             </div>
           )}
@@ -718,13 +718,13 @@ function WellnessHistoryPanel({ athleteName, history, onClose }) {
             <div style={{ fontSize: 13, color: 'var(--text3)', marginBottom: 12 }}>Chargement…</div>
           ) : (
             <div style={{ background: 'var(--bg2)', borderRadius: 'var(--r)', padding: '10px 12px', marginBottom: 12 }}>
-              <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 8 }}>Moyenne depuis le début</div>
+              <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 8 }}>Moyenne depuis le début</div>
               <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
                 {METRICS.map(m => {
                   const a = avg(m.key)
                   return (
                     <div key={m.key} style={{ textAlign: 'center' }}>
-                      <div style={{ fontSize: 11, color: 'var(--text3)', marginBottom: 2 }}>{m.emoji} {m.label}</div>
+                      <div style={{ fontSize: 12, color: 'var(--text3)', marginBottom: 2 }}>{m.emoji} {m.label}</div>
                       <div style={{ fontSize: 20, fontWeight: 800, color: a ? scoreColor(parseFloat(a), m.inverse) : 'var(--text3)' }}>{a ?? '—'}</div>
                     </div>
                   )
@@ -753,7 +753,7 @@ function WellnessHistoryPanel({ athleteName, history, onClose }) {
                       <div key={m.key} style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
                         <span style={{ fontSize: 13 }}>{m.emoji}</span>
                         <span style={{ fontSize: 16, fontWeight: 800, color: scoreColor(v, m.inverse) }}>{v}</span>
-                        <span style={{ fontSize: 11, color: 'var(--text3)' }}>{m.label}</span>
+                        <span style={{ fontSize: 12, color: 'var(--text3)' }}>{m.label}</span>
                       </div>
                     )
                   })}
@@ -792,7 +792,7 @@ function HistoryRow({ entry, athleteName }) {
       )}
       {actual.length > 0 && (
         <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap', marginBottom: entry.log?.note ? 4 : 0 }}>
-          <span style={{ fontSize: 11, color: 'var(--text3)', alignSelf: 'center' }}>Réalisé :</span>
+          <span style={{ fontSize: 12, color: 'var(--text3)', alignSelf: 'center' }}>Réalisé :</span>
           {actual.map((a, i) => (
             <span key={i} style={{ background: '#DCFCE7', color: '#166534', borderRadius: 20, padding: '2px 8px', fontSize: 12, fontWeight: 700 }}>{a}</span>
           ))}

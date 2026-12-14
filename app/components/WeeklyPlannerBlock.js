@@ -96,7 +96,7 @@ export default function WeeklyPlannerBlock({ athleteId }) {
   return (
     <div style={{ background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 'var(--rl)', overflow: 'hidden' }}>
       <div style={{ padding: '10px 14px', borderBottom: '1px solid var(--border)' }}>
-        <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px', display: 'flex', alignItems: 'center', gap: 5 }}>
+        <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px', display: 'flex', alignItems: 'center', gap: 5 }}>
           <CalendarBlank size={13} /> Semaine-type
         </div>
       </div>
@@ -105,11 +105,11 @@ export default function WeeklyPlannerBlock({ athleteId }) {
         {/* En-tête : coin vide + jours */}
         <div />
         {DAYS.map(label => (
-          <div key={label} style={{ fontSize: 10, fontWeight: 800, color: 'var(--text2)', textAlign: 'center' }}>{label}</div>
+          <div key={label} style={{ fontSize: 12, fontWeight: 800, color: 'var(--text2)', textAlign: 'center' }}>{label}</div>
         ))}
 
         {/* Ligne Matin */}
-        <div style={{ fontSize: 9, fontWeight: 700, color: 'var(--text3)', writingMode: 'vertical-rl', transform: 'rotate(180deg)', textAlign: 'center', alignSelf: 'stretch', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text3)', writingMode: 'vertical-rl', transform: 'rotate(180deg)', textAlign: 'center', alignSelf: 'stretch', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           Matin
         </div>
         {DAYS.map((_, dayIdx) => {
@@ -130,7 +130,7 @@ export default function WeeklyPlannerBlock({ athleteId }) {
               })}
               <button onClick={() => openCreate(dayIdx, 'matin')} style={{
                 width: '100%', boxSizing: 'border-box', border: '1px dashed var(--border2)', borderRadius: 6,
-                background: 'none', color: 'var(--text3)', fontSize: 11, fontWeight: 700, cursor: 'pointer', padding: '2px 0', lineHeight: 1.3,
+                background: 'none', color: 'var(--text3)', fontSize: 12, fontWeight: 700, cursor: 'pointer', padding: '2px 0', lineHeight: 1.3,
               }}>+</button>
             </div>
           )
@@ -140,7 +140,7 @@ export default function WeeklyPlannerBlock({ athleteId }) {
         <div style={{ gridColumn: '1 / -1', borderTop: '1px solid var(--border)', margin: '4px 0' }} />
 
         {/* Ligne Après-midi */}
-        <div style={{ fontSize: 9, fontWeight: 700, color: 'var(--text3)', writingMode: 'vertical-rl', transform: 'rotate(180deg)', textAlign: 'center', alignSelf: 'stretch', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text3)', writingMode: 'vertical-rl', transform: 'rotate(180deg)', textAlign: 'center', alignSelf: 'stretch', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           Après-midi
         </div>
         {DAYS.map((_, dayIdx) => {
@@ -161,7 +161,7 @@ export default function WeeklyPlannerBlock({ athleteId }) {
               })}
               <button onClick={() => openCreate(dayIdx, 'apres_midi')} style={{
                 width: '100%', boxSizing: 'border-box', border: '1px dashed var(--border2)', borderRadius: 6,
-                background: 'none', color: 'var(--text3)', fontSize: 11, fontWeight: 700, cursor: 'pointer', padding: '2px 0', lineHeight: 1.3,
+                background: 'none', color: 'var(--text3)', fontSize: 12, fontWeight: 700, cursor: 'pointer', padding: '2px 0', lineHeight: 1.3,
               }}>+</button>
             </div>
           )

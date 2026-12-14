@@ -238,7 +238,7 @@ export default function AthletePage({ params }) {
           {/* ── PROFIL ── */}
           <div style={{ background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 'var(--rl)', overflow: 'hidden' }}>
             <div style={{ padding: '12px 14px', borderBottom: '1px solid var(--border)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-              <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px', display: 'flex', alignItems: 'center', gap: 5 }}><User size={13} /> Profil</div>
+              <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px', display: 'flex', alignItems: 'center', gap: 5 }}><User size={13} /> Profil</div>
               <button onClick={() => { setEditingProfile(v => !v); setInviteMsg('') }} style={{ background: 'none', border: 'none', color: 'var(--green)', fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>
                 {editingProfile ? 'Annuler' : 'Modifier'}
               </button>
@@ -377,12 +377,12 @@ export default function AthletePage({ params }) {
           {/* ── AUJOURD'HUI ── */}
           <div style={{ background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 'var(--rl)', overflow: 'hidden' }}>
             <div style={{ padding: '12px 14px', borderBottom: '1px solid var(--border)' }}>
-              <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px', display: 'inline-flex', alignItems: 'center', gap: 5 }}><CalendarBlank size={13} /> Aujourd&apos;hui</span>
+              <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px', display: 'inline-flex', alignItems: 'center', gap: 5 }}><CalendarBlank size={13} /> Aujourd&apos;hui</span>
             </div>
 
             {/* Bien-être */}
             <div style={{ padding: '12px 14px', borderBottom: '1px solid var(--border)' }}>
-              <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--text2)', marginBottom: 6 }}>Bien-être</div>
+              <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text2)', marginBottom: 6 }}>Bien-être</div>
               {wellness ? (
                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                   {METRICS.map(m => {
@@ -392,7 +392,7 @@ export default function AthletePage({ params }) {
                       <div key={m.key} style={{ display: 'flex', alignItems: 'center', gap: 4, background: 'var(--bg2)', borderRadius: 20, padding: '4px 10px' }}>
                         <span style={{ fontSize: 13 }}>{m.emoji}</span>
                         <span style={{ fontSize: 12, fontWeight: 800, color: scoreColor(v, m.inverse) }}>{v}</span>
-                        <span style={{ fontSize: 11, color: 'var(--text3)' }}>{m.label}</span>
+                        <span style={{ fontSize: 12, color: 'var(--text3)' }}>{m.label}</span>
                       </div>
                     )
                   })}
@@ -409,7 +409,7 @@ export default function AthletePage({ params }) {
 
             {/* Séance */}
             <div style={{ padding: '12px 14px' }}>
-              <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--text2)', marginBottom: 6 }}>Dernières séances</div>
+              <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text2)', marginBottom: 6 }}>Dernières séances</div>
               {recentSessions.length > 0 ? (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                   {recentSessions.map((c, i) => (
@@ -422,13 +422,13 @@ export default function AthletePage({ params }) {
                       <div style={{ flex: 1 }}>
                         <div style={{ fontSize: 13, fontWeight: 700 }}>
                           {c.program_sessions?.title || 'Séance'}
-                          {c.program_sessions?.programs?.title && <span style={{ fontSize: 11, fontWeight: 400, color: 'var(--text3)', marginLeft: 6 }}>{c.program_sessions.programs.title}</span>}
+                          {c.program_sessions?.programs?.title && <span style={{ fontSize: 12, fontWeight: 400, color: 'var(--text3)', marginLeft: 6 }}>{c.program_sessions.programs.title}</span>}
                         </div>
-                        <div style={{ fontSize: 11, color: 'var(--text3)', marginTop: 1 }}>{new Date(c.completed_at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}</div>
+                        <div style={{ fontSize: 12, color: 'var(--text3)', marginTop: 1 }}>{new Date(c.completed_at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}</div>
                         <div style={{ display: 'flex', gap: 8, marginTop: 2, flexWrap: 'wrap' }}>
-                          {c.pleasure != null && <span style={{ fontSize: 11, color: 'var(--text3)' }}>Plaisir <b style={{ color: scoreColor(c.pleasure, false) }}>{c.pleasure}/10</b></span>}
-                          {c.difficulty != null && <span style={{ fontSize: 11, color: 'var(--text3)' }}>Difficulté <b style={{ color: scoreColor(c.difficulty, true) }}>{c.difficulty}/10</b></span>}
-                          {c.duration_minutes && <span style={{ fontSize: 11, color: 'var(--text3)' }}>{formatDuration(c.duration_minutes)}</span>}
+                          {c.pleasure != null && <span style={{ fontSize: 12, color: 'var(--text3)' }}>Plaisir <b style={{ color: scoreColor(c.pleasure, false) }}>{c.pleasure}/10</b></span>}
+                          {c.difficulty != null && <span style={{ fontSize: 12, color: 'var(--text3)' }}>Difficulté <b style={{ color: scoreColor(c.difficulty, true) }}>{c.difficulty}/10</b></span>}
+                          {c.duration_minutes && <span style={{ fontSize: 12, color: 'var(--text3)' }}>{formatDuration(c.duration_minutes)}</span>}
                         </div>
                       </div>
                       <span style={{ color: 'var(--text3)', fontSize: 12, marginTop: 2 }}>›</span>
@@ -477,7 +477,7 @@ function SessionDetailModal({ session, onClose }) {
           </div>
         )}
         <div style={{ background: 'var(--bg2)', border: '1px solid var(--border)', borderRadius: 'var(--r)', padding: '8px 10px' }}>
-          <div style={{ fontSize: 9, color: 'var(--text3)', fontWeight: 700, textTransform: 'uppercase' }}>Note du sportif</div>
+          <div style={{ fontSize: 12, color: 'var(--text3)', fontWeight: 700, textTransform: 'uppercase' }}>Note du client</div>
           <div style={{ fontSize: 13, color: session.comment ? 'var(--text)' : 'var(--text3)', fontStyle: session.comment ? 'normal' : 'italic', marginTop: 2 }}>
             {session.comment || 'Vide'}
           </div>
@@ -517,7 +517,7 @@ const inputStyle = {
 function Field({ label, children, style }) {
   return (
     <div style={style}>
-      <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 5 }}>{label}</div>
+      <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 5 }}>{label}</div>
       {children}
     </div>
   )
@@ -526,7 +526,7 @@ function Field({ label, children, style }) {
 function Stat({ label, value }) {
   return (
     <div style={{ background: 'var(--bg2)', border: '1px solid var(--border)', borderRadius: 'var(--r)', padding: '6px 12px', display: 'flex', flexDirection: 'column', gap: 1 }}>
-      <div style={{ fontSize: 10, color: 'var(--text3)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.3px' }}>{label}</div>
+      <div style={{ fontSize: 12, color: 'var(--text3)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.3px' }}>{label}</div>
       <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--text)' }}>{value}</div>
     </div>
   )

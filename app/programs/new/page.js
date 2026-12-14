@@ -12,9 +12,9 @@ import { cloneTemplateToAthlete } from '@/lib/programTemplates'
 const LEVELS = ['Débutant', 'Intermédiaire', 'Avancé']
 
 const fieldStyle = { width: '100%', boxSizing: 'border-box', padding: '10px 12px', border: '1px solid var(--border2)', borderRadius: 'var(--r)', fontSize: 14, outline: 'none', background: 'var(--bg2)', color: 'var(--text)' }
-const labelStyle = { fontSize: 11, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 5 }
+const labelStyle = { fontSize: 12, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 5 }
 const selectStyle = { padding: '7px 10px', border: '1px solid var(--border2)', borderRadius: 'var(--r)', fontSize: 13, background: 'var(--bg)', color: 'var(--text)', outline: 'none' }
-const selectLabelStyle = { fontSize: 10, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 4 }
+const selectLabelStyle = { fontSize: 12, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 4 }
 
 function today() {
   const n = new Date()
@@ -122,7 +122,7 @@ export default function NewProgramPage() {
             <Link href="/programs" style={{ fontSize: 22, color: 'var(--text2)', textDecoration: 'none' }}>←</Link>
             <div style={{ flex: 1 }}>
               <div style={{ fontFamily: 'var(--font-title)', color: 'var(--title)', fontWeight: 700, fontSize: 18 }}>Nouveau programme</div>
-              <div style={{ fontSize: 11, color: 'var(--text3)' }}>Vierge, ou à partir d&apos;un template existant</div>
+              <div style={{ fontSize: 12, color: 'var(--text3)' }}>Vierge, ou à partir d&apos;un template existant</div>
             </div>
           </div>
         </div>
@@ -236,7 +236,7 @@ export default function NewProgramPage() {
                 </div>
                 <div style={{ padding: '10px 14px 14px' }}>
                   <div style={{ fontWeight: 700, fontSize: 14, color: 'var(--green)' }}>Programme vierge</div>
-                  <div style={{ fontSize: 11, color: 'var(--text2)', marginTop: 2 }}>Page blanche, à construire toi-même</div>
+                  <div style={{ fontSize: 12, color: 'var(--text2)', marginTop: 2 }}>Page blanche, à construire toi-même</div>
                 </div>
               </button>
 
@@ -263,7 +263,7 @@ export default function NewProgramPage() {
                     </div>
                     <div style={{ padding: '10px 14px 14px', display: 'flex', flexDirection: 'column', gap: 6, flex: 1 }}>
                       <div style={{ fontWeight: 700, fontSize: 14 }}>{busy ? 'Duplication…' : tpl.title}</div>
-                      <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', fontSize: 11, color: 'var(--text3)' }}>
+                      <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', fontSize: 12, color: 'var(--text3)' }}>
                         <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
                           <CalendarBlank size={11} /> {tpl.duration_weeks ? `${tpl.duration_weeks} sem.` : `${nSessions} séance${nSessions !== 1 ? 's' : ''}`}
                         </span>
@@ -274,7 +274,7 @@ export default function NewProgramPage() {
                         )}
                       </div>
                       {tpl.activity_type && (
-                        <span style={{ alignSelf: 'flex-start', display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 11, color: 'var(--green)', fontWeight: 600 }}>
+                        <span style={{ alignSelf: 'flex-start', display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 12, color: 'var(--green)', fontWeight: 600 }}>
                           <Tag size={11} /> {tpl.activity_type}
                         </span>
                       )}

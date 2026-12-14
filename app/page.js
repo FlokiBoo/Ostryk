@@ -327,7 +327,7 @@ export default function Home() {
           <div style={{ flex: 1, minWidth: 120 }}>
             <div style={{ fontFamily: 'var(--font-title)', color: 'var(--title)', fontSize: 21, fontWeight: 700 }}>OSTRYK</div>
             <div style={{ fontSize: 12, color: 'var(--text3)', marginTop: 1 }}>
-              {athletes.length} sportif{athletes.length !== 1 ? 's' : ''}
+              {athletes.length} client{athletes.length !== 1 ? 's' : ''}
             </div>
           </div>
           {coachId && (
@@ -350,7 +350,7 @@ export default function Home() {
                 cursor: 'pointer', flexShrink: 0, display: 'flex', alignItems: 'center', gap: 5
               }}
             >
-              <User size={14} /> Switch to athlete
+              <User size={14} /> Mon espace perso
             </button>
           )}
           <button onClick={() => setLancerCoachingOuvert(true)} style={{
@@ -360,7 +360,7 @@ export default function Home() {
           <button onClick={() => setShowForm(v => !v)} style={{
             background: 'var(--green)', color: '#fff', border: 'none',
             borderRadius: 20, padding: '8px 16px', fontSize: 13, fontWeight: 600, cursor: 'pointer', flexShrink: 0
-          }}>+ Sportif</button>
+          }}>+ Client</button>
           </div>
         </div>
 
@@ -380,7 +380,7 @@ export default function Home() {
             <div style={{ background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 'var(--rl)', padding: 14, display: 'flex', gap: 8 }}>
               <input
                 autoFocus
-                placeholder="Prénom Nom du sportif"
+                placeholder="Prénom Nom du client"
                 value={newName}
                 onChange={e => setNewName(e.target.value)}
                 onKeyDown={e => e.key === 'Enter' && createAthlete()}
@@ -417,12 +417,12 @@ export default function Home() {
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 }}>
             {[
               { label: 'Clients 1:1', value: clients1to1.length, sub: 'total' },
-              { label: 'Athlètes actifs', value: activeAthleteIds.size },
+              { label: 'Clients actifs', value: activeAthleteIds.size },
               { label: 'Séances validées', value: periodSessions.length },
             ].map(stat => (
               <div key={stat.label} style={{ background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 'var(--rl)', padding: '12px 10px', textAlign: 'center' }}>
                 <div style={{ fontFamily: 'var(--font-title)', fontSize: 24, fontWeight: 700, color: 'var(--title)' }}>{stat.value}</div>
-                <div style={{ fontSize: 11, color: 'var(--text3)', marginTop: 2 }}>
+                <div style={{ fontSize: 12, color: 'var(--text3)', marginTop: 2 }}>
                   {stat.label}{stat.sub && <span style={{ opacity: 0.7 }}> ({stat.sub})</span>}
                 </div>
               </div>
@@ -561,12 +561,12 @@ export default function Home() {
           {!athletes.length && !showForm ? (
             <div style={{ textAlign: 'center', color: 'var(--text3)', padding: '60px 20px', border: '1px dashed var(--border2)', borderRadius: 'var(--rl)', background: 'var(--bg)' }}>
               <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 12 }}><Barbell size={36} /></div>
-              <div style={{ fontWeight: 600, marginBottom: 6 }}>Aucun sportif</div>
-              <div style={{ fontSize: 13 }}>Clique sur « + Sportif » pour commencer</div>
+              <div style={{ fontWeight: 600, marginBottom: 6 }}>Aucun client</div>
+              <div style={{ fontSize: 13 }}>Clique sur « + Client » pour commencer</div>
             </div>
           ) : (
             <>
-              <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+              <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
                 {activePeriod.title}
               </div>
 
@@ -585,8 +585,8 @@ export default function Home() {
                       part, visible mais clairement secondaire par rapport aux vrais clients 1:1. */}
                   {otherGroups.length > 0 && (
                     <>
-                      <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.5px', marginTop: priorityGroups.length > 0 ? 6 : 0, opacity: 0.7 }}>
-                        Autres athlètes
+                      <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.5px', marginTop: priorityGroups.length > 0 ? 6 : 0, opacity: 0.7 }}>
+                        Autres clients
                       </div>
                       {otherGroups.map(group => (
                         <AthleteActivityGroup key={group.athleteId} group={group} onOpenSession={openSessionFromList} />
@@ -742,7 +742,7 @@ function SessionDetailModal({ session, onClose }) {
 function Stat({ label, value }) {
   return (
     <div style={{ background: 'var(--bg2)', border: '1px solid var(--border)', borderRadius: 'var(--r)', padding: '6px 12px', display: 'flex', flexDirection: 'column', gap: 1 }}>
-      <div style={{ fontSize: 10, color: 'var(--text3)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.3px' }}>{label}</div>
+      <div style={{ fontSize: 12, color: 'var(--text3)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.3px' }}>{label}</div>
       <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--text)' }}>{value}</div>
     </div>
   )
@@ -844,7 +844,7 @@ function SessionBrowserModal({ programId, initialSessionId, athleteId, athleteNa
         <button onClick={onClose} style={{ background: 'none', border: 'none', fontSize: 22, color: 'var(--text2)', cursor: 'pointer', padding: '2px 4px', lineHeight: 1 }}>←</button>
         <div style={{ flex: 1, minWidth: 0 }}>
           <Link href={`/semaine/${athleteId}/${today()}`} style={{ fontFamily: 'var(--font-title)', color: 'var(--title)', fontWeight: 700, fontSize: 17, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', textDecoration: 'none', display: 'block' }}>{athleteName}</Link>
-          <div style={{ fontSize: 11, color: 'var(--text3)' }}>{sorted.map(i => i + 1).join(', ')} / {sessions.length}</div>
+          <div style={{ fontSize: 12, color: 'var(--text3)' }}>{sorted.map(i => i + 1).join(', ')} / {sessions.length}</div>
         </div>
       </div>
 
@@ -910,12 +910,12 @@ function SessionMiniCard({ session, onClose, onDuplicate, athleteId }) {
 
   const noteFieldStyle = {
     width: '100%', boxSizing: 'border-box', padding: '6px 8px', border: '1px solid var(--border2)',
-    borderRadius: 6, fontSize: 11, outline: 'none', background: 'var(--bg)', color: 'var(--text2)',
+    borderRadius: 6, fontSize: 12, outline: 'none', background: 'var(--bg)', color: 'var(--text2)',
     fontStyle: 'italic', resize: 'none', fontFamily: 'inherit', marginTop: 4,
   }
   const prescribedFieldStyleSmall = {
     width: 32, boxSizing: 'border-box', padding: '1px 3px', border: 'none', borderBottom: '1px solid var(--border2)',
-    borderRadius: 0, fontSize: 10, outline: 'none', background: 'transparent', color: 'var(--text2)',
+    borderRadius: 0, fontSize: 12, outline: 'none', background: 'transparent', color: 'var(--text2)',
     fontFamily: 'inherit', textAlign: 'center',
   }
 
@@ -924,13 +924,13 @@ function SessionMiniCard({ session, onClose, onDuplicate, athleteId }) {
       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
         <div style={{ flex: 1, fontWeight: 800, fontSize: 15, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{session.title || 'Séance'}</div>
         {isDone ? (
-          <span style={{ background: '#DCFCE7', color: '#166534', borderRadius: 20, padding: '3px 10px', fontSize: 11, fontWeight: 700, flexShrink: 0 }}>✓ Faite</span>
+          <span style={{ background: '#DCFCE7', color: '#166534', borderRadius: 20, padding: '3px 10px', fontSize: 12, fontWeight: 700, flexShrink: 0 }}>✓ Faite</span>
         ) : (
-          <span style={{ background: 'var(--bg2)', color: 'var(--text3)', borderRadius: 20, padding: '3px 10px', fontSize: 11, fontWeight: 700, flexShrink: 0 }}>À venir</span>
+          <span style={{ background: 'var(--bg2)', color: 'var(--text3)', borderRadius: 20, padding: '3px 10px', fontSize: 12, fontWeight: 700, flexShrink: 0 }}>À venir</span>
         )}
         {onDuplicate && (
           <button onClick={onDuplicate} title="Dupliquer cette séance"
-            style={{ background: 'none', border: '1px solid var(--border2)', borderRadius: 20, padding: '3px 10px', fontSize: 11, fontWeight: 700, color: 'var(--text2)', cursor: 'pointer', flexShrink: 0, whiteSpace: 'nowrap' }}>
+            style={{ background: 'none', border: '1px solid var(--border2)', borderRadius: 20, padding: '3px 10px', fontSize: 12, fontWeight: 700, color: 'var(--text2)', cursor: 'pointer', flexShrink: 0, whiteSpace: 'nowrap' }}>
             ⧉ Dupliquer
           </button>
         )}
@@ -955,7 +955,7 @@ function SessionMiniCard({ session, onClose, onDuplicate, athleteId }) {
               <div style={{ fontWeight: 700, fontSize: 13, marginBottom: 4 }}>{e.name}</div>
 
               {/* Prévu par le coach — discret, encore modifiable si besoin */}
-              <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 4, fontSize: 10, color: 'var(--text3)', marginBottom: 8 }}>
+              <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 4, fontSize: 12, color: 'var(--text3)', marginBottom: 8 }}>
                 <span>Prévu :</span>
                 <input type="text" defaultValue={e.sets || ''} placeholder="—"
                   onBlur={ev => saveExerciseField(e.id, 'sets', ev.target.value)}
@@ -971,7 +971,7 @@ function SessionMiniCard({ session, onClose, onDuplicate, athleteId }) {
               {/* Réalisé par le sportif — c'est ce qui compte le plus ici */}
               {(log.sets_done || log.reps_done || log.kg_done || log.note) ? (
                 <div style={{ background: 'var(--green-light)', border: '1px solid #B8EAD8', borderRadius: 'var(--r)', padding: '10px 12px', marginBottom: 8 }}>
-                  <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--green)', textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 8 }}>Réalisé</div>
+                  <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--green)', textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 8 }}>Réalisé</div>
                   <div style={{ display: 'flex', gap: 8 }}>
                     {log.sets_done && <Stat label="Séries" value={log.sets_done} />}
                     {log.reps_done && <Stat label="Reps" value={log.reps_done} />}
@@ -996,7 +996,7 @@ function SessionMiniCard({ session, onClose, onDuplicate, athleteId }) {
       </div>
 
       <div>
-        <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 4 }}>
+        <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 4 }}>
           Note coach (séance)
         </div>
         <textarea
@@ -1076,7 +1076,7 @@ function AddCoachingModal({ athletes, groups, onClose, onAdd }) {
 
         {mode === 'athlete' ? (
           <div>
-            <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 6 }}>Sportif</div>
+            <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 6 }}>Client</div>
             {selectedAthlete ? (
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 12px', borderRadius: 'var(--r)', border: '1px solid var(--border2)', background: 'var(--bg2)' }}>
                 <span style={{ flex: 1, fontWeight: 700, fontSize: 14, color: 'var(--text)' }}>{selectedAthlete.name}</span>
@@ -1091,13 +1091,13 @@ function AddCoachingModal({ athletes, groups, onClose, onAdd }) {
                 <input
                   value={athleteSearch}
                   onChange={e => setAthleteSearch(e.target.value)}
-                  placeholder="Rechercher un sportif…"
+                  placeholder="Rechercher un client…"
                   autoFocus
                   style={selectStyle}
                 />
                 <div style={{ maxHeight: 200, overflowY: 'auto', marginTop: 8, display: 'flex', flexDirection: 'column', gap: 4 }}>
                   {filteredAthletes.length === 0 ? (
-                    <div style={{ fontSize: 12, color: 'var(--text3)', padding: '8px 4px' }}>Aucun sportif trouvé.</div>
+                    <div style={{ fontSize: 12, color: 'var(--text3)', padding: '8px 4px' }}>Aucun client trouvé.</div>
                   ) : filteredAthletes.map(a => (
                     <button key={a.id} onClick={() => { setAthleteId(a.id); setSessionId('') }} style={{
                       textAlign: 'left', padding: '9px 12px', borderRadius: 8, border: '1px solid var(--border2)',
@@ -1112,7 +1112,7 @@ function AddCoachingModal({ athletes, groups, onClose, onAdd }) {
           </div>
         ) : (
           <div>
-            <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 6 }}>Groupe</div>
+            <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 6 }}>Groupe</div>
             {selectedGroup ? (
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 12px', borderRadius: 'var(--r)', border: '1px solid var(--border2)', background: 'var(--bg2)' }}>
                 <span style={{ flex: 1, fontWeight: 700, fontSize: 14, color: 'var(--text)' }}>{selectedGroup.name}</span>
@@ -1191,11 +1191,11 @@ function ProgramSessionPicker({ athleteId, sessionId, onSelectSession }) {
   return (
     <>
       <div>
-        <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 6 }}>Programme</div>
+        <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 6 }}>Programme</div>
         {programs === null ? (
           <div style={{ fontSize: 13, color: 'var(--text3)' }}>Chargement…</div>
         ) : programs.length === 0 ? (
-          <div style={{ fontSize: 13, color: 'var(--text3)' }}>Ce sportif n&apos;a aucun programme actif.</div>
+          <div style={{ fontSize: 13, color: 'var(--text3)' }}>Ce client n&apos;a aucun programme actif.</div>
         ) : (
           <select value={programId} onChange={e => { setProgramId(e.target.value); onSelectSession('') }} style={selectStyle}>
             <option value="">Choisir un programme…</option>
@@ -1206,7 +1206,7 @@ function ProgramSessionPicker({ athleteId, sessionId, onSelectSession }) {
 
       {programId && (
         <div>
-          <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 6 }}>Séance à coacher</div>
+          <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 6 }}>Séance à coacher</div>
           {sessions.length === 0 ? (
             <div style={{ fontSize: 13, color: 'var(--text3)' }}>Ce programme n&apos;a aucune séance.</div>
           ) : (
@@ -1247,7 +1247,7 @@ function GroupSessionPicker({ groupId, sessionId, onSelectSession }) {
 
   return (
     <div>
-      <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 6 }}>Séance à coacher</div>
+      <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 6 }}>Séance à coacher</div>
       {sessions === null ? (
         <div style={{ fontSize: 13, color: 'var(--text3)' }}>Chargement…</div>
       ) : sessions.length === 0 ? (

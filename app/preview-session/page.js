@@ -723,7 +723,7 @@ export default function PreviewSessionPage() {
                   <span style={{ fontSize: 6, fontWeight: 800, letterSpacing: '0.2px', lineHeight: 1, textAlign: 'center' }}>{meta.badgeLabel}</span>
                   <span style={{
                     position: 'absolute', bottom: -2, right: -2, width: 16, height: 16, borderRadius: '50%',
-                    background: c.bg, border: `1px solid ${c.border}`, color: c.text, fontSize: 9, fontWeight: 700,
+                    background: c.bg, border: `1px solid ${c.border}`, color: c.text, fontSize: 12, fontWeight: 700,
                     display: 'flex', alignItems: 'center', justifyContent: 'center',
                   }}>
                     {i + 1}
@@ -768,13 +768,13 @@ export default function PreviewSessionPage() {
                           <div style={{
                             width: 56, height: 56, flexShrink: 0, borderRadius: 6, background: c.text, color: '#fff',
                             display: 'flex', alignItems: 'center', justifyContent: 'center', textAlign: 'center',
-                            fontSize: 9, fontWeight: 700, textTransform: 'uppercase', padding: 4, lineHeight: 1.2,
+                            fontSize: 12, fontWeight: 700, textTransform: 'uppercase', padding: 4, lineHeight: 1.2,
                           }}>
                             {ex.name}
                           </div>
                           <div style={{ flex: 1, minWidth: 0 }}>
                             <div style={{ fontSize: 15, fontWeight: 600, color: c.text, textDecoration: 'underline' }}>{ex.name}</div>
-                            <span style={{ display: 'inline-block', marginTop: 6, fontSize: 11, color: c.textMuted, background: c.disabledBg, borderRadius: 5, padding: '2px 8px' }}>
+                            <span style={{ display: 'inline-block', marginTop: 6, fontSize: 12, color: c.textMuted, background: c.disabledBg, borderRadius: 5, padding: '2px 8px' }}>
                               {ex.equipment}
                             </span>
                           </div>
@@ -823,7 +823,7 @@ export default function PreviewSessionPage() {
                       <div key={s.id}>
                         <div style={{ border: `1px solid ${c.border}`, borderRadius: 8, padding: '14px 16px' }}>
                           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
-                            <span style={{ fontSize: 11, fontWeight: 800, letterSpacing: '0.5px', background: c.text, color: '#fff', padding: '4px 10px', borderRadius: 4 }}>
+                            <span style={{ fontSize: 12, fontWeight: 800, letterSpacing: '0.5px', background: c.text, color: '#fff', padding: '4px 10px', borderRadius: 4 }}>
                               SET {i + 1}
                             </span>
                             {i > 0 && (
@@ -1152,7 +1152,7 @@ export default function PreviewSessionPage() {
                 <div style={{ width: 260, flexShrink: 0, borderRight: `1px solid ${c.border}`, overflowY: 'auto', padding: 20 }}>
                   {isCircuitBlock && pendingCircuitExercises.length > 0 && (
                     <div style={{ marginBottom: 20, display: 'flex', flexDirection: 'column', gap: 6 }}>
-                      <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: '0.5px', color: c.textMuted }}>
+                      <div style={{ fontSize: 12, fontWeight: 800, letterSpacing: '0.5px', color: c.textMuted }}>
                         SELECTED ({pendingCircuitExercises.length})
                       </div>
                       {pendingCircuitExercises.map(ex => (
@@ -1177,15 +1177,15 @@ export default function PreviewSessionPage() {
                   </select>
                   {!isCardioBlock && (
                     <>
-                  <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: '0.5px', color: c.textMuted, marginBottom: 14 }}>MUSCLES</div>
+                  <div style={{ fontSize: 12, fontWeight: 800, letterSpacing: '0.5px', color: c.textMuted, marginBottom: 14 }}>MUSCLES</div>
                   {MUSCLE_GROUPS.map(group => (
                     <div key={group.label} style={{ marginBottom: 20 }}>
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
                         <span style={{ fontSize: 13, fontWeight: 700, color: c.text }}>{group.label}</span>
-                        <span style={{ fontSize: 11, color: c.blue }}>
-                          <button onClick={() => toggleMuscleGroup(group.muscles, true)} style={{ border: 'none', background: 'none', color: c.blue, cursor: 'pointer', padding: 0, fontSize: 11, fontWeight: 600 }}>ALL</button>
+                        <span style={{ fontSize: 12, color: c.blue }}>
+                          <button onClick={() => toggleMuscleGroup(group.muscles, true)} style={{ border: 'none', background: 'none', color: c.blue, cursor: 'pointer', padding: 0, fontSize: 12, fontWeight: 600 }}>ALL</button>
                           {' / '}
-                          <button onClick={() => toggleMuscleGroup(group.muscles, false)} style={{ border: 'none', background: 'none', color: c.blue, cursor: 'pointer', padding: 0, fontSize: 11, fontWeight: 600 }}>NONE</button>
+                          <button onClick={() => toggleMuscleGroup(group.muscles, false)} style={{ border: 'none', background: 'none', color: c.blue, cursor: 'pointer', padding: 0, fontSize: 12, fontWeight: 600 }}>NONE</button>
                         </span>
                       </div>
                       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 10 }}>
@@ -1198,11 +1198,11 @@ export default function PreviewSessionPage() {
                             }}>
                               <span style={{
                                 width: 36, height: 36, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center',
-                                fontSize: 11, fontWeight: 700, background: active ? c.blue : c.disabledBg, color: active ? '#fff' : c.textMuted,
+                                fontSize: 12, fontWeight: 700, background: active ? c.blue : c.disabledBg, color: active ? '#fff' : c.textMuted,
                               }}>
                                 {muscle.slice(0, 2).toUpperCase()}
                               </span>
-                              <span style={{ fontSize: 10, color: c.textMuted, textAlign: 'center' }}>{muscle}</span>
+                              <span style={{ fontSize: 12, color: c.textMuted, textAlign: 'center' }}>{muscle}</span>
                             </button>
                           )
                         })}
@@ -1224,13 +1224,13 @@ export default function PreviewSessionPage() {
                         <div style={{
                           width: 64, height: 64, flexShrink: 0, borderRadius: 6, background: c.text, color: '#fff',
                           display: 'flex', alignItems: 'center', justifyContent: 'center', textAlign: 'center',
-                          fontSize: 9, fontWeight: 700, textTransform: 'uppercase', padding: 4, lineHeight: 1.2,
+                          fontSize: 12, fontWeight: 700, textTransform: 'uppercase', padding: 4, lineHeight: 1.2,
                         }}>
                           {ex.name}
                         </div>
                         <div style={{ flex: 1, minWidth: 0 }}>
                           <div style={{ fontSize: 15, fontWeight: 600, color: c.text, textDecoration: 'underline' }}>{ex.name}</div>
-                          <span style={{ display: 'inline-block', marginTop: 6, fontSize: 11, color: c.textMuted, background: c.disabledBg, borderRadius: 5, padding: '2px 8px' }}>
+                          <span style={{ display: 'inline-block', marginTop: 6, fontSize: 12, color: c.textMuted, background: c.disabledBg, borderRadius: 5, padding: '2px 8px' }}>
                             {ex.equipment}
                           </span>
                         </div>

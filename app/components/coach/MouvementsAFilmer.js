@@ -20,7 +20,7 @@ const FILTRES = [
 const normaliser = (t) => (t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
 
 function Statut({ m }) {
-  const style = { fontSize: 11, fontWeight: 700, borderRadius: 20, padding: '2px 8px', whiteSpace: 'nowrap', flexShrink: 0 }
+  const style = { fontSize: 12, fontWeight: 700, borderRadius: 20, padding: '2px 8px', whiteSpace: 'nowrap', flexShrink: 0 }
   if (m.statut === 'aucune') return <span style={{ ...style, color: '#7A5B2C', background: '#FBF3E7', border: '1px solid #A07A3F55' }}>Sans vidéo</span>
   if (m.statut === 'indisponible') return <span style={{ ...style, color: '#A32D2D', background: '#FDECEC', border: '1px solid #A32D2D33' }}>Vidéo indisponible</span>
   if (m.statut === 'inconnue') return <span style={{ ...style, color: 'var(--text3)', background: 'var(--bg2)' }}>Chaîne non vérifiée</span>
@@ -147,14 +147,14 @@ export default function MouvementsAFilmer() {
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5 }}>
                       {m.programmes.map(p => (
                         <Link key={p.id} href={p.lien} style={{
-                          fontSize: 11, fontWeight: 600, color: 'var(--green)', background: 'var(--green-light)', borderRadius: 20, padding: '2px 9px', textDecoration: 'none',
+                          fontSize: 12, fontWeight: 600, color: 'var(--green)', background: 'var(--green-light)', borderRadius: 20, padding: '2px 9px', textDecoration: 'none',
                         }}>
-                          {p.titre}{p.client ? ` · ${p.client}` : ''}{p.workout ? ' · workout' : ''}{p.nb > 1 ? ` (×${p.nb})` : ''}
+                          {p.titre}{p.client ? ` · ${p.client}` : ''}{p.workout ? ' · séance type' : ''}{p.nb > 1 ? ` (×${p.nb})` : ''}
                         </Link>
                       ))}
                     </div>
                   ) : (
-                    <div style={{ fontSize: 11, color: 'var(--text3)' }}>Dans aucun programme</div>
+                    <div style={{ fontSize: 12, color: 'var(--text3)' }}>Dans aucun programme</div>
                   )}
                 </div>
               ))}

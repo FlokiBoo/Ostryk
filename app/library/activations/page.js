@@ -124,7 +124,7 @@ function MentionTextarea({ value, onChange, videos, onAddVideo, placeholder, row
             <button key={mi} onMouseDown={() => pick(mov)}
               style={{ display: 'flex', alignItems: 'center', gap: 8, width: '100%', padding: '8px 10px', textAlign: 'left', background: 'none', border: 'none', borderBottom: '1px solid var(--border)', fontSize: 13, fontWeight: 600, color: 'var(--text)', cursor: 'pointer' }}>
               <span style={{ flex: 1 }}>{mov.name}</span>
-              <span style={{ fontSize: 12, display: 'flex' }}>{mov.youtube_url ? <VideoCamera size={13} /> : <span style={{ color: 'var(--text3)', fontSize: 11 }}>pas de vidéo</span>}</span>
+              <span style={{ fontSize: 12, display: 'flex' }}>{mov.youtube_url ? <VideoCamera size={13} /> : <span style={{ color: 'var(--text3)', fontSize: 12 }}>pas de vidéo</span>}</span>
             </button>
           ))}
           {!suggs.some(m => m.name.toLowerCase() === mention.query.trim().toLowerCase()) && (
@@ -328,17 +328,17 @@ export default function ActivationsLibraryPage() {
                       <div style={{ fontFamily: 'var(--font-title)', fontWeight: 700, fontSize: 15, marginBottom: item.text ? 4 : 0, display: 'flex', alignItems: 'center', gap: 6 }}>
                         {item.name}
                         {item.coach_id === userId && (
-                          <span style={{ fontSize: 10, fontWeight: 700, color: 'var(--green)', background: 'var(--green-light)', borderRadius: 20, padding: '2px 8px', flexShrink: 0, fontFamily: 'var(--font-ui)' }}>Perso</span>
+                          <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--green)', background: 'var(--green-light)', borderRadius: 20, padding: '2px 8px', flexShrink: 0, fontFamily: 'var(--font-ui)' }}>Perso</span>
                         )}
                         {item.coach_id === null && hiddenIds.has(item.id) && (
-                          <span style={{ fontSize: 10, fontWeight: 700, color: 'var(--text3)', background: 'var(--bg2)', borderRadius: 20, padding: '2px 8px', flexShrink: 0, fontFamily: 'var(--font-ui)' }}>Masqué</span>
+                          <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--text3)', background: 'var(--bg2)', borderRadius: 20, padding: '2px 8px', flexShrink: 0, fontFamily: 'var(--font-ui)' }}>Masqué</span>
                         )}
                       </div>
                       {item.text && <div style={{ fontSize: 13, color: '#5A5348', lineHeight: 1.6, whiteSpace: 'pre-wrap' }}><TexteGras texte={item.text} /></div>}
                       {item.videos?.length > 0 && (
                         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 6 }}>
                           {item.videos.map((v, vi) => (
-                            <span key={vi} style={{ fontSize: 11, background: 'var(--bg)', border: '1px solid var(--ostryk-chip-border)', color: 'var(--text2)', borderRadius: 20, padding: '2px 8px', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 4 }}><VideoCamera size={11} /> {v.name}</span>
+                            <span key={vi} style={{ fontSize: 12, background: 'var(--bg)', border: '1px solid var(--ostryk-chip-border)', color: 'var(--text2)', borderRadius: 20, padding: '2px 8px', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 4 }}><VideoCamera size={11} /> {v.name}</span>
                           ))}
                         </div>
                       )}

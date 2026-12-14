@@ -296,7 +296,7 @@ export default function MicrocyclesBlock({ athleteId, athleteToken }) {
 
       {/* Header */}
       <div style={{ padding: '12px 14px', borderBottom: '1px solid var(--border)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px', display: 'flex', alignItems: 'center', gap: 5 }}>
+        <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px', display: 'flex', alignItems: 'center', gap: 5 }}>
           <ArrowsClockwise size={13} /> Micro-cycles
         </div>
         <div style={{ display: 'flex', gap: 6 }}>
@@ -365,7 +365,7 @@ export default function MicrocyclesBlock({ athleteId, athleteToken }) {
             {/* En-tête programme */}
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '11px 14px', cursor: 'pointer' }}
               onClick={() => !isRenaming && setExpandedId(isOpen ? null : prog.id)}>
-              <span style={{ fontSize: 11, color: 'var(--text3)', width: 14, flexShrink: 0 }}>{isOpen ? '▼' : '▶'}</span>
+              <span style={{ fontSize: 12, color: 'var(--text3)', width: 14, flexShrink: 0 }}>{isOpen ? '▼' : '▶'}</span>
 
               {isRenaming ? (
                 <input
@@ -389,7 +389,7 @@ export default function MicrocyclesBlock({ athleteId, athleteToken }) {
                 </Link>
               )}
 
-              <span style={{ fontSize: 11, color: 'var(--text3)', flexShrink: 0 }}>
+              <span style={{ fontSize: 12, color: 'var(--text3)', flexShrink: 0 }}>
                 {prog.sessions.length} séance{prog.sessions.length !== 1 ? 's' : ''}
               </span>
               {!isRenaming && (
@@ -412,7 +412,7 @@ export default function MicrocyclesBlock({ athleteId, athleteToken }) {
               {allAthletes.length > 0 && (
                 <button
                   onClick={e => { e.stopPropagation(); openAssign(prog) }}
-                  title="Copier chez un autre sportif"
+                  title="Copier chez un autre client"
                   style={{ background: 'none', border: 'none', display: 'flex', cursor: 'pointer', color: 'var(--text3)', padding: '0 2px', flexShrink: 0 }}
                 ><UsersThree size={13} /></button>
               )}
@@ -430,7 +430,7 @@ export default function MicrocyclesBlock({ athleteId, athleteToken }) {
             {/* Prochaine séance du programme récurrent, visible sans déplier */}
             {prog.is_recurrent && (
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '0 14px 11px 36px' }}>
-                <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--green)', background: 'var(--green-light)', border: '1px solid #B8EAD8', borderRadius: 20, padding: '2px 8px', display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0 }}>
+                <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--green)', background: 'var(--green-light)', border: '1px solid #B8EAD8', borderRadius: 20, padding: '2px 8px', display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0 }}>
                   <Repeat size={11} weight="bold" /> Récurrent
                 </span>
                 {nextSession ? (
@@ -550,7 +550,7 @@ export default function MicrocyclesBlock({ athleteId, athleteToken }) {
               <Link href={`/programs/${athleteId}/${prog.id}`} style={{ flex: 1, fontWeight: 600, fontSize: 13, color: 'var(--text)', textDecoration: 'none' }}>
                 {prog.title}
               </Link>
-              <span style={{ fontSize: 11, color: 'var(--text3)', flexShrink: 0 }}>
+              <span style={{ fontSize: 12, color: 'var(--text3)', flexShrink: 0 }}>
                 {prog.sessions.length} séance{prog.sessions.length !== 1 ? 's' : ''}
               </span>
               <button onClick={() => toggleArchived(prog)} title="Désarchiver"
@@ -566,9 +566,9 @@ export default function MicrocyclesBlock({ athleteId, athleteToken }) {
       {assignModal && (
         <div onClick={() => setAssignModal(null)} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', zIndex: 400, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
           <div onClick={e => e.stopPropagation()} style={{ background: 'var(--bg)', borderRadius: 'var(--rl)', padding: 20, width: '100%', maxWidth: 380, boxShadow: '0 8px 40px rgba(0,0,0,0.2)' }}>
-            <div style={{ fontFamily: 'var(--font-title)', color: 'var(--title)', fontWeight: 700, fontSize: 17, marginBottom: 4 }}>Copier chez un autre sportif</div>
+            <div style={{ fontFamily: 'var(--font-title)', color: 'var(--title)', fontWeight: 700, fontSize: 17, marginBottom: 4 }}>Copier chez un autre client</div>
             <div style={{ fontSize: 13, color: 'var(--text3)', marginBottom: 16 }}>
-              "{assignModal.title}" sera copié pour chaque sportif sélectionné.
+              "{assignModal.title}" sera copié pour chaque client sélectionné.
             </div>
 
             {assignDone ? (
@@ -576,7 +576,7 @@ export default function MicrocyclesBlock({ athleteId, athleteToken }) {
                 <div style={{ display: 'flex', justifyContent: 'center', color: '#16A34A', marginBottom: 8 }}><CheckCircle size={32} /></div>
                 <div style={{ fontWeight: 700, marginBottom: 4 }}>Micro-cycle copié !</div>
                 <div style={{ fontSize: 13, color: 'var(--text3)', marginBottom: 16 }}>
-                  Une copie a été créée pour {selectedIds.length} sportif{selectedIds.length > 1 ? 's' : ''}.
+                  Une copie a été créée pour {selectedIds.length} client{selectedIds.length > 1 ? 's' : ''}.
                 </div>
                 <button onClick={() => setAssignModal(null)} style={{ background: 'var(--green)', color: '#fff', border: 'none', borderRadius: 'var(--r)', padding: '10px 24px', fontSize: 14, fontWeight: 600, cursor: 'pointer' }}>
                   Fermer
@@ -595,7 +595,7 @@ export default function MicrocyclesBlock({ athleteId, athleteToken }) {
                       />
                       <span style={{ flex: 1, fontSize: 14, fontWeight: 600, color: selectedIds.includes(a.id) ? 'var(--green)' : 'var(--text)' }}>{a.name}</span>
                       {alreadyAssignedIds.has(a.id) && (
-                        <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--text3)', background: 'var(--bg)', border: '1px solid var(--border2)', borderRadius: 20, padding: '2px 8px', flexShrink: 0 }}>
+                        <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--text3)', background: 'var(--bg)', border: '1px solid var(--border2)', borderRadius: 20, padding: '2px 8px', flexShrink: 0 }}>
                           ✓ Déjà assigné
                         </span>
                       )}
@@ -609,7 +609,7 @@ export default function MicrocyclesBlock({ athleteId, athleteToken }) {
                     disabled={assigning || selectedIds.length === 0}
                     style={{ flex: 1, background: selectedIds.length ? 'var(--green)' : 'var(--border)', color: '#fff', border: 'none', borderRadius: 'var(--r)', padding: '11px', fontSize: 14, fontWeight: 700, cursor: selectedIds.length ? 'pointer' : 'default' }}
                   >
-                    {assigning ? 'Copie…' : `Copier chez ${selectedIds.length || '—'} sportif${selectedIds.length > 1 ? 's' : ''}`}
+                    {assigning ? 'Copie…' : `Copier chez ${selectedIds.length || '—'} client${selectedIds.length > 1 ? 's' : ''}`}
                   </button>
                   <button onClick={() => setAssignModal(null)} style={{ background: 'var(--bg2)', color: 'var(--text2)', border: '1px solid var(--border2)', borderRadius: 'var(--r)', padding: '11px 16px', fontSize: 14, cursor: 'pointer' }}>
                     Annuler

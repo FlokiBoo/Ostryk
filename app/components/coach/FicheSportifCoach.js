@@ -29,7 +29,7 @@ const T = {
   vert: "#2D3A30",
   ocre: "#A07A3F",
   texte: "#2D2620",
-  texteSec: "#8a8378",
+  texteSec: "#675E50",
   texteCorps: "#5A5348",
   muted: "#B0A796",
   bordure: "#D9CFC1",
@@ -336,7 +336,7 @@ function Badge({ children, variante = "neutre" }) {
       style={{
         ...styles[variante],
         borderRadius: 100,
-        fontSize: 10,
+        fontSize: 12,
         fontWeight: 600,
         padding: "5px 9px",
         whiteSpace: "nowrap",
@@ -439,7 +439,7 @@ function ApercuSeance({ seance, onLancer, onPersonnaliser, onRevenirVersionProgr
             </p>
           ) : (
             <div key={b.id} style={{ background: T.fond, borderRadius: 8, padding: "8px 10px" }}>
-              <p style={{ fontSize: 11, color: T.texteSec, margin: "0 0 4px" }}>
+              <p style={{ fontSize: 12, color: T.texteSec, margin: "0 0 4px" }}>
                 Bloc {b.id} · {b.tours} tour{b.tours > 1 ? "s" : ""}
               </p>
               {b.exercices.map((ex) => {
@@ -480,7 +480,7 @@ function ApercuSeance({ seance, onLancer, onPersonnaliser, onRevenirVersionProgr
                           ? `${charge}×${reps ?? "—"}`
                           : `${reps ?? "—"}${ex.uniteReps ? " " + ex.uniteReps : ""}`;
                         return (
-                          <span key={i} style={{ fontSize: 11, color: couleur, minWidth: 54 }}>
+                          <span key={i} style={{ fontSize: 12, color: couleur, minWidth: 54 }}>
                             {texte}
                             {fleche ? <span aria-hidden="true"> {fleche}</span> : null}
                           </span>
@@ -496,7 +496,7 @@ function ApercuSeance({ seance, onLancer, onPersonnaliser, onRevenirVersionProgr
       </div>
 
       {faite ? (
-        <p style={{ fontSize: 10, color: T.muted, margin: "6px 0 0" }}>
+        <p style={{ fontSize: 12, color: T.muted, margin: "6px 0 0" }}>
           Valeurs réalisées · bordeaux = sous la prescription, vert = au-dessus
         </p>
       ) : null}
@@ -513,7 +513,8 @@ function LigneSeance({ seance, ouverte, onBasculer, ...actions }) {
   const estManquee = seance.statut === "manquee";
   let meta;
   if (estFaite) {
-    meta = `${seance.duree_min || "—"} min · ${seance.effort || "—"}`;
+    // Seules les infos connues : avant, une séance sans durée ni effort affichait « — min · — ».
+    meta = [seance.duree_min ? `${seance.duree_min} min` : null, seance.effort || null].filter(Boolean).join(" · ") || "Réalisée";
   } else if (estManquee) {
     meta = "Séance non réalisée";
   } else if (seance.is_coached) {
@@ -537,17 +538,17 @@ function LigneSeance({ seance, ouverte, onBasculer, ...actions }) {
         <div style={{ width: 4, background: couleur, flex: "none" }} role="img" aria-label={TYPE_LABEL[seance.type]} />
         <div style={{ flex: 1, minWidth: 0, padding: "13px 14px" }}>
           <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-            <span style={{ fontSize: 11, color: T.texteSec, fontWeight: 600 }}>{dateCourte(seance.date)}</span>
+            <span style={{ fontSize: 12, color: T.texteSec, fontWeight: 600 }}>{dateCourte(seance.date)}</span>
             {seance.is_coached ? <Badge variante="bordeaux">Coachée</Badge> : null}
             {seance.customized_at && !estFaite ? <Badge>Personnalisée</Badge> : null}
           </div>
           <p style={{ fontSize: 14, fontWeight: 600, margin: "5px 0 3px", color: estManquee ? T.texteSec : T.texte }}>
             {seance.titre}
           </p>
-          {seance.programme ? <p style={{ fontSize: 11, color: T.texteSec, margin: "0 0 3px" }}>{seance.programme}</p> : null}
+          {seance.programme ? <p style={{ fontSize: 12, color: T.texteSec, margin: "0 0 3px" }}>{seance.programme}</p> : null}
           <div style={{ display: "flex", alignItems: "center", gap: 7, flexWrap: "wrap" }}>
             {estFaite ? <CheckCircle size={15} weight="fill" color={T.vert} /> : null}
-            <span style={{ fontSize: 11, color: estFaite && seance.effort === "Dur" ? T.bordeaux : T.texteSec }}>{meta}</span>
+            <span style={{ fontSize: 12, color: estFaite && seance.effort === "Dur" ? T.bordeaux : T.texteSec }}>{meta}</span>
             {seance.saisie_coach ? <Badge variante="vert">Saisie coach</Badge> : null}
           </div>
         </div>
@@ -580,6 +581,8 @@ export default function FicheSportifCoach({
   onVoirHistorique = () => {},
   onMessage = () => {},
   onCreerProgramme = null,
+  // Ouvre le choix de la séance à coacher (LancerCoachingModal), fourni par la page.
+  onLancerCoaching = null,
   // Client sans compte : bouton « Inviter » (liens personnels internet / Android), voir LiensInvitation.
   onInviter = null,
   // Ouvre l'éditeur d'un programme : onOuvrirProgramme(programmeId).
@@ -668,7 +671,7 @@ export default function FicheSportifCoach({
             padding: "0 0 12px",
           }}
         >
-          ← Athlètes
+          ← Clients
         </button>
       ) : null}
       <header style={{ ...carte, display: "flex", alignItems: "center", gap: 12, marginBottom: 16, flexWrap: "wrap", padding: 14 }}>
@@ -708,8 +711,11 @@ export default function FicheSportifCoach({
           </p>
         </div>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          {onLancerCoaching ? (
+            <Bouton principal onClick={onLancerCoaching}><Play size={17} weight="fill" />Lancer le coaching</Bouton>
+          ) : null}
           {onCreerProgramme ? (
-            <Bouton principal onClick={onCreerProgramme}><Plus size={17} weight="bold" />Créer un programme</Bouton>
+            <Bouton principal={!onLancerCoaching} onClick={onCreerProgramme}><Plus size={17} weight="bold" />Créer un programme</Bouton>
           ) : null}
           {onInviter ? (
             <Bouton onClick={onInviter}><LinkSimple size={17} weight="bold" />Inviter</Bouton>
@@ -724,14 +730,14 @@ export default function FicheSportifCoach({
         <main style={{ flex: "1 1 420px", minWidth: 0 }}>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: 10, marginBottom: 18 }}>
             <div style={{ ...carte }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 7 }}><TrendUp size={16} color={T.bordeaux} /><p style={{ fontSize: 11, color: T.texteSec, margin: 0 }}>Cette semaine</p></div>
+              <div style={{ display: "flex", alignItems: "center", gap: 7 }}><TrendUp size={16} color={T.bordeaux} /><p style={{ fontSize: 12, color: T.texteSec, margin: 0 }}>Cette semaine</p></div>
               <p style={{ fontFamily: "Cinzel, serif", fontSize: 18, margin: "2px 0 0" }}>
                 {stats.semaineFaites}
                 <span style={{ fontSize: 13, color: T.texteSec }}>/{stats.semainePrevues}</span>
               </p>
             </div>
             <div style={{ ...carte }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 7 }}><Clock size={16} color={T.vert} /><p style={{ fontSize: 11, color: T.texteSec, margin: 0 }}>4 dernières semaines</p></div>
+              <div style={{ display: "flex", alignItems: "center", gap: 7 }}><Clock size={16} color={T.vert} /><p style={{ fontSize: 12, color: T.texteSec, margin: 0 }}>4 dernières semaines</p></div>
               <div
                 style={{ display: "flex", gap: 3, marginTop: 8 }}
                 aria-label={stats.quatreSemaines.map((s) => `${s.faites} sur ${s.prevues}`).join(", ")}
@@ -753,7 +759,7 @@ export default function FicheSportifCoach({
               </div>
             </div>
             <div style={{ ...carte }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 7 }}><Target size={16} color={T.ocre} /><p style={{ fontSize: 11, color: T.texteSec, margin: 0 }}>Effort moyen</p></div>
+              <div style={{ display: "flex", alignItems: "center", gap: 7 }}><Target size={16} color={T.ocre} /><p style={{ fontSize: 12, color: T.texteSec, margin: 0 }}>Effort moyen</p></div>
               <p style={{ fontFamily: "Cinzel, serif", fontSize: 18, margin: "2px 0 0", color: T.bordeaux }}>
                 {stats.effortMoyen || "—"}
               </p>
@@ -827,14 +833,14 @@ export default function FicheSportifCoach({
 
         <aside style={{ flex: "1 1 280px", minWidth: 220, display: "flex", flexDirection: "column", gap: 10 }}>
           <div style={carte}>
-            <p style={{ ...titreEncart, display: "flex", alignItems: "center", gap: 7 }}><Target size={15} />Objectifs du sportif</p>
+            <p style={{ ...titreEncart, display: "flex", alignItems: "center", gap: 7 }}><Target size={15} />Objectifs du client</p>
             {objectifs.length === 0 ? (
               <p style={{ fontSize: 12, color: T.texteSec, margin: 0 }}>Aucun objectif renseigné.</p>
             ) : (
               objectifs.map((o, i) => (
                 <div key={o.id} style={{ marginTop: i ? 8 : 0 }}>
                   <p style={{ fontSize: 13, margin: 0 }}>{o.titre}</p>
-                  <p style={{ fontSize: 11, color: T.texteSec, margin: "2px 0 0" }}>
+                  <p style={{ fontSize: 12, color: T.texteSec, margin: "2px 0 0" }}>
                     {o.date
                       ? `${new Date(o.date).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })} · J-${joursAvant(o.date)}`
                       : "Sans date"}
@@ -859,7 +865,7 @@ export default function FicheSportifCoach({
                 >
                   <div style={{ width: `${avancementDe(p)}%`, height: 6, borderRadius: 100, background: T.bordeaux }} />
                 </div>
-                <p style={{ fontSize: 11, color: T.texteSec, margin: 0 }}>
+                <p style={{ fontSize: 12, color: T.texteSec, margin: 0 }}>
                   Semaine {p.semaine_courante}/{p.duration_weeks}
                   {p.total != null ? ` · ${p.faites}/${p.total} séance${p.total > 1 ? "s" : ""}` : ""}
                   {p.fin_estimee

@@ -8,6 +8,7 @@ import { supabase } from '@/lib/supabase'
   "Lancer un coaching" depuis le tableau de bord : on cherche le client, puis on choisit la séance.
   onChoisir(athleteId, sessionId) — le tableau de bord ouvre alors l'écran de séance en mode coach
   sur la fiche du client (app/athletes/[athleteId]?coaching=<sessionId>).
+  clientFixe ({ id, name }) : ouvert depuis la fiche d'un client, on saute le choix du client.
 
   Séances proposées : celles de tous les programmes non archivés du client, les séances à faire
   d'abord (la prochaine de chaque programme mise en avant), les séances déjà faites repliées en
@@ -16,9 +17,9 @@ import { supabase } from '@/lib/supabase'
 
 const normaliser = (t) => (t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
 
-export default function LancerCoachingModal({ athletes = [], onFermer, onChoisir }) {
+export default function LancerCoachingModal({ athletes = [], clientFixe = null, onFermer, onChoisir }) {
   const [recherche, setRecherche] = useState('')
-  const [client, setClient] = useState(null)
+  const [client, setClient] = useState(clientFixe)
   const [programmes, setProgrammes] = useState(null) // [{ id, titre, aFaire: [...], faites: [...] }]
   const [voirFaites, setVoirFaites] = useState(false)
 
@@ -71,8 +72,8 @@ export default function LancerCoachingModal({ athletes = [], onFermer, onChoisir
         {faite ? <CheckCircle size={18} weight="fill" /> : <Play size={16} weight="fill" />}
       </span>
       <span style={{ flex: 1, minWidth: 0, fontSize: 14, fontWeight: prochaine ? 700 : 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{s.titre}</span>
-      {prochaine ? <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--bordeaux)', flexShrink: 0 }}>Prochaine</span> : null}
-      {s.recurrente ? <span style={{ fontSize: 11, color: 'var(--text3)', flexShrink: 0 }}>Récurrente</span> : null}
+      {prochaine ? <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--bordeaux)', flexShrink: 0 }}>Prochaine</span> : null}
+      {s.recurrente ? <span style={{ fontSize: 12, color: 'var(--text3)', flexShrink: 0 }}>Récurrente</span> : null}
     </button>
   )
 
@@ -85,7 +86,7 @@ export default function LancerCoachingModal({ athletes = [], onFermer, onChoisir
         display: 'flex', flexDirection: 'column', overflow: 'hidden', boxShadow: '0 20px 60px rgba(0,0,0,0.25)',
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '16px 16px 12px', borderBottom: '1px solid var(--border)' }}>
-          {client ? (
+          {client && !clientFixe ? (
             <button type="button" aria-label="Changer de client" onClick={() => setClient(null)} style={{ display: 'flex', background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text2)', padding: 6 }}>
               <ArrowLeft size={18} />
             </button>
@@ -130,7 +131,7 @@ export default function LancerCoachingModal({ athletes = [], onFermer, onChoisir
               <>
                 {programmes.filter(p => p.aFaire.length).map(p => (
                   <div key={p.id}>
-                    <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 8 }}>{p.titre}</div>
+                    <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 8 }}>{p.titre}</div>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                       {p.aFaire.map((s, i) => ligne(s, { prochaine: i === 0 && !s.recurrente }))}
                     </div>

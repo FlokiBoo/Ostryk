@@ -68,37 +68,37 @@ function Row({ a, promoCodes, onAction }) {
         <div style={{
           width: 32, height: 32, borderRadius: '50%', flexShrink: 0,
           background: 'var(--green-light)', color: 'var(--green)',
-          display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, fontWeight: 800,
+          display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, fontWeight: 800,
         }}>
           {initials(a.name)}
         </div>
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ fontWeight: 700, fontSize: 13, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{a.name}</div>
-          <div style={{ fontSize: 11, color: 'var(--text3)' }}>
+          <div style={{ fontSize: 12, color: 'var(--text3)' }}>
             {tier?.label || '—'}
             {pay && ` · ${formatEur(pay.amount / 100)} le ${new Date(pay.date).toLocaleDateString('fr-FR')}`}
             {a.discountCode && <> · <Tag size={10} style={{ verticalAlign: -1 }} /> {a.discountCode}</>}
           </div>
         </div>
         {pay && payStyle && (
-          <span style={{ fontSize: 11, fontWeight: 700, color: payStyle.color, background: payStyle.bg, borderRadius: 10, padding: '3px 10px', flexShrink: 0 }}>
+          <span style={{ fontSize: 12, fontWeight: 700, color: payStyle.color, background: payStyle.bg, borderRadius: 10, padding: '3px 10px', flexShrink: 0 }}>
             {pay.label}
           </span>
         )}
         {a.paused ? (
-          <span style={{ fontSize: 11, fontWeight: 700, color: '#92400E', background: '#FEF3C7', borderRadius: 10, padding: '3px 10px', flexShrink: 0 }}>
+          <span style={{ fontSize: 12, fontWeight: 700, color: '#92400E', background: '#FEF3C7', borderRadius: 10, padding: '3px 10px', flexShrink: 0 }}>
             Suspendu
           </span>
         ) : isActive && a.cancelAtPeriodEnd ? (
-          <span style={{ fontSize: 11, fontWeight: 700, color: '#92400E', background: '#FEF3C7', borderRadius: 10, padding: '3px 10px', flexShrink: 0 }}>
+          <span style={{ fontSize: 12, fontWeight: 700, color: '#92400E', background: '#FEF3C7', borderRadius: 10, padding: '3px 10px', flexShrink: 0 }}>
             {endDateLabel ? `Fin le ${endDateLabel}` : 'Fin programmée'}
           </span>
         ) : status ? (
-          <span style={{ fontSize: 11, fontWeight: 700, color: status.color, background: status.bg, borderRadius: 10, padding: '3px 10px', flexShrink: 0 }}>
+          <span style={{ fontSize: 12, fontWeight: 700, color: status.color, background: status.bg, borderRadius: 10, padding: '3px 10px', flexShrink: 0 }}>
             {status.label}
           </span>
         ) : (
-          <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--text3)', background: 'var(--bg2)', borderRadius: 10, padding: '3px 10px', flexShrink: 0 }}>
+          <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--text3)', background: 'var(--bg2)', borderRadius: 10, padding: '3px 10px', flexShrink: 0 }}>
             Jamais abonné
           </span>
         )}
@@ -107,30 +107,30 @@ function Row({ a, promoCodes, onAction }) {
       {isActive && (
         <div style={{ display: 'flex', gap: 12, paddingLeft: 42, flexWrap: 'wrap' }}>
           {a.discountCode ? (
-            <button onClick={() => run('remove_promo')} disabled={busy} style={{ background: 'none', border: 'none', color: '#DC2626', fontSize: 11, fontWeight: 700, cursor: 'pointer', padding: 0 }}>
+            <button onClick={() => run('remove_promo')} disabled={busy} style={{ background: 'none', border: 'none', color: '#DC2626', fontSize: 12, fontWeight: 700, cursor: 'pointer', padding: 0 }}>
               Retirer le code promo
             </button>
           ) : (
-            <button onClick={() => setShowPromoPicker(v => !v)} disabled={busy} style={{ background: 'none', border: 'none', color: 'var(--green)', fontSize: 11, fontWeight: 700, cursor: 'pointer', padding: 0, display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+            <button onClick={() => setShowPromoPicker(v => !v)} disabled={busy} style={{ background: 'none', border: 'none', color: 'var(--green)', fontSize: 12, fontWeight: 700, cursor: 'pointer', padding: 0, display: 'inline-flex', alignItems: 'center', gap: 4 }}>
               <Tag size={11} /> Appliquer un code promo
             </button>
           )}
           {a.paused ? (
-            <button onClick={() => run('resume')} disabled={busy} style={{ background: 'none', border: 'none', color: 'var(--green)', fontSize: 11, fontWeight: 700, cursor: 'pointer', padding: 0 }}>
+            <button onClick={() => run('resume')} disabled={busy} style={{ background: 'none', border: 'none', color: 'var(--green)', fontSize: 12, fontWeight: 700, cursor: 'pointer', padding: 0 }}>
               ▶ Reprendre la facturation
             </button>
           ) : (
             <button onClick={() => { if (confirm(`Suspendre la facturation de ${a.name} ? Il gardera son accès, mais ne sera plus prélevé jusqu'à la reprise.`)) run('pause') }}
-              disabled={busy} style={{ background: 'none', border: 'none', color: '#92400E', fontSize: 11, fontWeight: 700, cursor: 'pointer', padding: 0 }}>
+              disabled={busy} style={{ background: 'none', border: 'none', color: '#92400E', fontSize: 12, fontWeight: 700, cursor: 'pointer', padding: 0 }}>
               ⏸ Suspendre
             </button>
           )}
           {a.cancelAtPeriodEnd ? (
-            <button onClick={() => run('undo_cancel')} disabled={busy} style={{ background: 'none', border: 'none', color: 'var(--green)', fontSize: 11, fontWeight: 700, cursor: 'pointer', padding: 0 }}>
+            <button onClick={() => run('undo_cancel')} disabled={busy} style={{ background: 'none', border: 'none', color: 'var(--green)', fontSize: 12, fontWeight: 700, cursor: 'pointer', padding: 0 }}>
               ↺ Annuler la fin d&apos;abonnement
             </button>
           ) : (
-            <button onClick={() => setShowEndPicker(v => !v)} disabled={busy} style={{ background: 'none', border: 'none', color: '#DC2626', fontSize: 11, fontWeight: 700, cursor: 'pointer', padding: 0 }}>
+            <button onClick={() => setShowEndPicker(v => !v)} disabled={busy} style={{ background: 'none', border: 'none', color: '#DC2626', fontSize: 12, fontWeight: 700, cursor: 'pointer', padding: 0 }}>
               ✕ Mettre fin à l&apos;abonnement
             </button>
           )}
@@ -227,7 +227,7 @@ function PromoCodesSection({ codes, onReload }) {
   }
 
   const remove = async (pc) => {
-    if (!confirm(`Supprimer le code "${pc.code}" ? Les sportifs qui l'ont déjà appliqué gardent leur réduction — seules les futures utilisations seront bloquées.`)) return
+    if (!confirm(`Supprimer le code "${pc.code}" ? Les clients qui l'ont déjà appliqué gardent leur réduction — seules les futures utilisations seront bloquées.`)) return
     setDeletingId(pc.id)
     const res = await fetch(`/api/finances/promo-codes/${pc.id}`, { method: 'DELETE' })
     setDeletingId(null)
@@ -238,7 +238,7 @@ function PromoCodesSection({ codes, onReload }) {
   return (
     <div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
-        <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.5px', flex: 1, display: 'flex', alignItems: 'center', gap: 5 }}>
+        <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.5px', flex: 1, display: 'flex', alignItems: 'center', gap: 5 }}>
           <Tag size={13} /> Codes promo {codes ? `(${codes.length})` : ''}
         </div>
         <button onClick={() => open ? closeForm() : setOpen(true)} style={{ background: 'none', border: 'none', color: 'var(--green)', fontSize: 12, fontWeight: 700, cursor: 'pointer', padding: 0 }}>
@@ -255,8 +255,8 @@ function PromoCodesSection({ codes, onReload }) {
       {open && (
         <div style={{ background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 'var(--rl)', padding: 14, marginBottom: 10, display: 'flex', flexDirection: 'column', gap: 10 }}>
           {editingId && (
-            <div style={{ fontSize: 11, color: 'var(--text3)' }}>
-              Modifier ce code crée un nouveau code à la place de l&apos;ancien — les sportifs qui l&apos;ont déjà appliqué gardent leur réduction actuelle.
+            <div style={{ fontSize: 12, color: 'var(--text3)' }}>
+              Modifier ce code crée un nouveau code à la place de l&apos;ancien — les clients qui l&apos;ont déjà appliqué gardent leur réduction actuelle.
             </div>
           )}
           <input
@@ -283,7 +283,7 @@ function PromoCodesSection({ codes, onReload }) {
           </div>
 
           <div>
-            <div style={{ fontSize: 11, color: 'var(--text3)', marginBottom: 4 }}>Durée d&apos;application</div>
+            <div style={{ fontSize: 12, color: 'var(--text3)', marginBottom: 4 }}>Durée d&apos;application</div>
             <div style={{ display: 'flex', gap: 6 }}>
               {[['once', 'Une fois'], ['repeating', 'X mois'], ['forever', 'À vie']].map(([k, l]) => (
                 <button key={k} onClick={() => setForm(f => ({ ...f, duration: k }))} style={{
@@ -301,13 +301,13 @@ function PromoCodesSection({ codes, onReload }) {
 
           <div style={{ display: 'flex', gap: 6 }}>
             <div style={{ flex: 1 }}>
-              <div style={{ fontSize: 11, color: 'var(--text3)', marginBottom: 4 }}>Utilisations max</div>
+              <div style={{ fontSize: 12, color: 'var(--text3)', marginBottom: 4 }}>Utilisations max</div>
               <input type="number" min="1" placeholder="Illimité" value={form.maxRedemptions}
                 onChange={e => setForm(f => ({ ...f, maxRedemptions: e.target.value }))}
                 style={{ width: '100%', boxSizing: 'border-box', padding: '7px 9px', border: '1px solid var(--border2)', borderRadius: 'var(--r)', fontSize: 13, outline: 'none', background: 'var(--bg2)', color: 'var(--text)' }} />
             </div>
             <div style={{ flex: 1 }}>
-              <div style={{ fontSize: 11, color: 'var(--text3)', marginBottom: 4 }}>Expire le</div>
+              <div style={{ fontSize: 12, color: 'var(--text3)', marginBottom: 4 }}>Expire le</div>
               <input type="date" value={form.expiresAt}
                 onChange={e => setForm(f => ({ ...f, expiresAt: e.target.value }))}
                 style={{ width: '100%', boxSizing: 'border-box', padding: '7px 9px', border: '1px solid var(--border2)', borderRadius: 'var(--r)', fontSize: 13, outline: 'none', background: 'var(--bg2)', color: 'var(--text)' }} />
@@ -333,14 +333,14 @@ function PromoCodesSection({ codes, onReload }) {
             <div key={pc.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '12px 14px', borderTop: i > 0 ? '1px solid var(--border)' : 'none', flexWrap: 'wrap' }}>
               <div style={{ flex: 1, minWidth: 140 }}>
                 <div style={{ fontWeight: 700, fontSize: 13 }}>{pc.code}</div>
-                <div style={{ fontSize: 11, color: 'var(--text3)' }}>
+                <div style={{ fontSize: 12, color: 'var(--text3)' }}>
                   {discountLabel(pc.coupon)}
                   {pc.max_redemptions ? ` · ${pc.times_redeemed}/${pc.max_redemptions} utilisations` : pc.times_redeemed > 0 ? ` · ${pc.times_redeemed} utilisation${pc.times_redeemed > 1 ? 's' : ''}` : ''}
                   {pc.expires_at ? ` · expire le ${new Date(pc.expires_at * 1000).toLocaleDateString('fr-FR')}` : ''}
                 </div>
               </div>
               <span style={{
-                fontSize: 11, fontWeight: 700, borderRadius: 10, padding: '3px 10px', flexShrink: 0,
+                fontSize: 12, fontWeight: 700, borderRadius: 10, padding: '3px 10px', flexShrink: 0,
                 color: pc.active ? '#166534' : 'var(--text3)', background: pc.active ? '#DCFCE7' : 'var(--bg2)',
               }}>
                 {pc.active ? 'Actif' : 'Désactivé'}
@@ -366,7 +366,7 @@ function Group({ title, items, promoCodes, onAction }) {
   if (items.length === 0) return null
   return (
     <div>
-      <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 6, display: 'flex', alignItems: 'center', gap: 5 }}>
+      <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 6, display: 'flex', alignItems: 'center', gap: 5 }}>
         {title} ({items.length})
       </div>
       <div style={{ background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 'var(--rl)', overflow: 'hidden' }}>
@@ -468,7 +468,7 @@ export default function FinancesPage() {
                   { label: 'Cette année', value: data.revenue.year },
                 ].map(kpi => (
                   <div key={kpi.label} style={{ background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 'var(--rl)', padding: 14 }}>
-                    <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 6 }}>
+                    <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 6 }}>
                       {kpi.label}
                     </div>
                     <div style={{ fontSize: 22, fontWeight: 800, color: 'var(--green)' }}>{formatEur(kpi.value)}</div>
@@ -485,7 +485,7 @@ export default function FinancesPage() {
               <input
                 value={search}
                 onChange={e => setSearch(e.target.value)}
-                placeholder="Rechercher un sportif…"
+                placeholder="Rechercher un client…"
                 style={{ padding: '10px 12px', border: '1px solid var(--border2)', borderRadius: 'var(--r)', fontSize: 14, outline: 'none', background: 'var(--bg)', color: 'var(--text)' }}
               />
 

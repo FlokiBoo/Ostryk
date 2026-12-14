@@ -147,7 +147,7 @@ export default function RecettesPage() {
                   {r.image && <img src={r.image} alt="" width={40} height={40} style={{ borderRadius: 6, objectFit: 'cover', flexShrink: 0 }} />}
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ fontSize: 13, fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.title}</div>
-                    <div style={{ fontSize: 11, color: 'var(--text3)' }}>
+                    <div style={{ fontSize: 12, color: 'var(--text3)' }}>
                       {r.kcal != null ? `${Math.round(r.kcal)} kcal` : '—'} · P {r.proteines != null ? Math.round(r.proteines) : '—'}g · G {r.glucides != null ? Math.round(r.glucides) : '—'}g · L {r.lipides != null ? Math.round(r.lipides) : '—'}g
                     </div>
                   </div>
@@ -165,29 +165,29 @@ export default function RecettesPage() {
           <div style={{ padding: '14px 24px', borderBottom: '1px solid var(--border)', background: '#F0FDF4', display: 'flex', flexDirection: 'column', gap: 10 }}>
             <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
               <div style={{ flex: 2, minWidth: 200 }}>
-                <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 4 }}>Nom *</div>
+                <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 4 }}>Nom *</div>
                 <input ref={nameRef} value={newForm.name} onChange={e => setNewForm(f => ({ ...f, name: e.target.value }))}
                   placeholder="Ex: Bowl poulet-riz" style={inputStyle} />
               </div>
               <div style={{ flex: 1, minWidth: 90 }}>
-                <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 4 }}>Kcal</div>
+                <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 4 }}>Kcal</div>
                 <input type="number" value={newForm.kcal} onChange={e => setNewForm(f => ({ ...f, kcal: e.target.value }))} style={inputStyle} />
               </div>
               <div style={{ flex: 1, minWidth: 90 }}>
-                <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 4 }}>Protéines</div>
+                <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 4 }}>Protéines</div>
                 <input type="number" value={newForm.proteines} onChange={e => setNewForm(f => ({ ...f, proteines: e.target.value }))} style={inputStyle} />
               </div>
               <div style={{ flex: 1, minWidth: 90 }}>
-                <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 4 }}>Glucides</div>
+                <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 4 }}>Glucides</div>
                 <input type="number" value={newForm.glucides} onChange={e => setNewForm(f => ({ ...f, glucides: e.target.value }))} style={inputStyle} />
               </div>
               <div style={{ flex: 1, minWidth: 90 }}>
-                <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 4 }}>Lipides</div>
+                <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 4 }}>Lipides</div>
                 <input type="number" value={newForm.lipides} onChange={e => setNewForm(f => ({ ...f, lipides: e.target.value }))} style={inputStyle} />
               </div>
             </div>
             <div>
-              <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 4 }}>Description</div>
+              <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 4 }}>Description</div>
               <input value={newForm.description} onChange={e => setNewForm(f => ({ ...f, description: e.target.value }))}
                 onKeyDown={e => e.key === 'Enter' && create()}
                 placeholder="Ingrédients, préparation…" style={inputStyle} />
@@ -221,7 +221,7 @@ export default function RecettesPage() {
                 <div key={r.id} style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '12px 14px', borderTop: i > 0 ? '1px solid var(--border)' : 'none' }}>
                   <div style={{ flex: 2, minWidth: 0 }}>
                     <div style={{ fontWeight: 700, fontSize: 13 }}>{r.name}</div>
-                    {r.description && <div style={{ fontSize: 11, color: 'var(--text3)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.description}</div>}
+                    {r.description && <div style={{ fontSize: 12, color: 'var(--text3)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.description}</div>}
                   </div>
                   <div style={{ flex: 1, fontSize: 12, color: 'var(--text3)' }}>{r.kcal ?? '—'} kcal</div>
                   <div style={{ flex: 1, fontSize: 12, color: 'var(--text3)' }}>P {r.proteines ?? '—'}g</div>

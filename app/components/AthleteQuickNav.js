@@ -23,7 +23,7 @@ function calcAge(birthDate) {
 
 const SECTIONS = [
   { key: 'infos', Icon: User, label: 'Infos' },
-  { key: 'metrics', Icon: ChartLineUp, label: 'Metrics' },
+  { key: 'metrics', Icon: ChartLineUp, label: 'Mesures' },
   { key: 'mensurations', Icon: Ruler, label: 'Mensurations' },
   { key: 'tests', Icon: Bone, label: 'Tests articulaires' },
 ]
@@ -172,7 +172,7 @@ function getYouTubeId(url) {
 function DafField({ dafOui, setDafOui, daf, setDaf }) {
   return (
     <div>
-      <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 5 }}>
+      <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 5 }}>
         Douleur Angle de Fermeture (DAF)
       </div>
       <div style={{ display: 'flex', gap: 8, marginBottom: 8 }}>
@@ -312,19 +312,19 @@ function TestLaunchView({ athleteId, testName, joint, movement, onClose, onPrev,
                 { label: 'Gauche', old: result.old?.value_g, val: result.new.value_g, p: result.pctG },
               ].filter(r => r.val != null).map(r => (
                 <div key={r.label} style={{ background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 'var(--rl)', padding: 14 }}>
-                  <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 8 }}>{r.label}</div>
+                  <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 8 }}>{r.label}</div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                     <div style={{ flex: 1, textAlign: 'center' }}>
-                      <div style={{ fontSize: 11, color: 'var(--text3)' }}>Ancien</div>
+                      <div style={{ fontSize: 12, color: 'var(--text3)' }}>Ancien</div>
                       <div style={{ fontSize: 20, fontWeight: 800, color: 'var(--text3)' }}>{r.old != null ? `${r.old}°` : '—'}</div>
                     </div>
                     <div style={{ fontSize: 18, color: 'var(--text3)' }}>→</div>
                     <div style={{ flex: 1, textAlign: 'center' }}>
-                      <div style={{ fontSize: 11, color: 'var(--text3)' }}>Nouveau</div>
+                      <div style={{ fontSize: 12, color: 'var(--text3)' }}>Nouveau</div>
                       <div style={{ fontSize: 20, fontWeight: 800, color: 'var(--green)' }}>{r.val}°</div>
                     </div>
                     <div style={{ flex: 1, textAlign: 'center' }}>
-                      <div style={{ fontSize: 11, color: 'var(--text3)' }}>Évolution</div>
+                      <div style={{ fontSize: 12, color: 'var(--text3)' }}>Évolution</div>
                       <div style={{ fontSize: 16, fontWeight: 800, color: r.p == null ? 'var(--text3)' : r.p >= 0 ? '#166534' : '#DC2626' }}>
                         {r.p == null ? '—' : `${r.p > 0 ? '+' : ''}${r.p}%`}
                       </div>
@@ -370,7 +370,7 @@ function TestLaunchView({ athleteId, testName, joint, movement, onClose, onPrev,
                 )}
 
                 <div>
-                  <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 6 }}>
+                  <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 6 }}>
                     Ressenti
                   </div>
                   <select value={qualityD || ''} onChange={e => setQualityD(e.target.value || null)}
@@ -383,7 +383,7 @@ function TestLaunchView({ athleteId, testName, joint, movement, onClose, onPrev,
                 </div>
 
                 <div>
-                  <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 6 }}>
+                  <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 6 }}>
                     Où as-tu posé les mains ?
                   </div>
                   <select value={handPosition || ''} onChange={e => setHandPosition(e.target.value || null)}
@@ -396,7 +396,7 @@ function TestLaunchView({ athleteId, testName, joint, movement, onClose, onPrev,
                 </div>
 
                 <div>
-                  <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 5 }}>Note (zone, douleur…)</div>
+                  <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 5 }}>Note (zone, douleur…)</div>
                   <textarea value={note} onChange={e => setNote(e.target.value)} rows={2}
                     style={{ width: '100%', boxSizing: 'border-box', padding: '10px 12px', border: '1px solid var(--border2)', borderRadius: 'var(--r)', fontSize: 13, outline: 'none', background: 'var(--bg2)', color: 'var(--text)', resize: 'vertical', fontFamily: 'inherit' }} />
                 </div>
@@ -424,12 +424,12 @@ function TestLaunchView({ athleteId, testName, joint, movement, onClose, onPrev,
 
                 <div style={{ display: 'flex', gap: 10 }}>
                   <div style={{ flex: 1 }}>
-                    <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 5 }}>Actif Droit (°)</div>
+                    <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 5 }}>Actif Droit (°)</div>
                     <input type="number" step="1" value={d} onChange={e => setD(e.target.value)}
                       style={{ width: '100%', boxSizing: 'border-box', padding: '12px', border: '1px solid var(--border2)', borderRadius: 'var(--r)', fontSize: 18, fontWeight: 700, textAlign: 'center', outline: 'none', background: 'var(--bg2)', color: 'var(--text)' }} />
                   </div>
                   <div style={{ flex: 1 }}>
-                    <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 5 }}>Actif Gauche (°)</div>
+                    <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 5 }}>Actif Gauche (°)</div>
                     <input type="number" step="1" value={g} onChange={e => setG(e.target.value)}
                       style={{ width: '100%', boxSizing: 'border-box', padding: '12px', border: '1px solid var(--border2)', borderRadius: 'var(--r)', fontSize: 18, fontWeight: 700, textAlign: 'center', outline: 'none', background: 'var(--bg2)', color: 'var(--text)' }} />
                   </div>
@@ -675,58 +675,58 @@ function TestsArticulairesSection({ athleteId }) {
                           {entry.quality_d != null && (() => {
                             const lvl = qualityLevel(entry.quality_d)
                             return (
-                              <span style={{ fontSize: 11, fontWeight: 700, color: lvl?.color || 'var(--text2)', background: lvl?.bg || 'var(--bg2)', borderRadius: 20, padding: '3px 8px' }}>
+                              <span style={{ fontSize: 12, fontWeight: 700, color: lvl?.color || 'var(--text2)', background: lvl?.bg || 'var(--bg2)', borderRadius: 20, padding: '3px 8px' }}>
                                 {lvl?.label || entry.quality_d}
                               </span>
                             )
                           })()}
                           {entry.hand_position && (
-                            <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--text2)', background: 'var(--bg2)', border: '1px solid var(--border2)', borderRadius: 20, padding: '3px 8px' }}>
+                            <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--text2)', background: 'var(--bg2)', border: '1px solid var(--border2)', borderRadius: 20, padding: '3px 8px' }}>
                               Mains : {handPositionLabel(entry.hand_position)}
                             </span>
                           )}
                           {entry.note && (
-                            <span style={{ fontSize: 11, color: 'var(--text3)', fontStyle: 'italic' }}>« {entry.note} »</span>
+                            <span style={{ fontSize: 12, color: 'var(--text3)', fontStyle: 'italic' }}>« {entry.note} »</span>
                           )}
                         </>
                       ) : (
                         <>
                           {entry.value_d != null && (
                             <span onClick={() => startEditValue(group.joint, t, 'D', entry)}
-                              style={{ fontSize: 11, fontWeight: 700, color: 'var(--text2)', background: 'var(--bg2)', border: '1px solid var(--border2)', borderRadius: 20, padding: '3px 8px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 3 }}>
+                              style={{ fontSize: 12, fontWeight: 700, color: 'var(--text2)', background: 'var(--bg2)', border: '1px solid var(--border2)', borderRadius: 20, padding: '3px 8px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 3 }}>
                               D {entry.value_d}° <PencilSimple size={10} />
                             </span>
                           )}
                           {entry.value_g != null && (
                             <span onClick={() => startEditValue(group.joint, t, 'G', entry)}
-                              style={{ fontSize: 11, fontWeight: 700, color: 'var(--text2)', background: 'var(--bg2)', border: '1px solid var(--border2)', borderRadius: 20, padding: '3px 8px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 3 }}>
+                              style={{ fontSize: 12, fontWeight: 700, color: 'var(--text2)', background: 'var(--bg2)', border: '1px solid var(--border2)', borderRadius: 20, padding: '3px 8px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 3 }}>
                               G {entry.value_g}° <PencilSimple size={10} />
                             </span>
                           )}
                           {admpBadge && (
-                            <span style={{ fontSize: 11, fontWeight: 700, color: admpBadge.color, background: admpBadge.bg, borderRadius: 20, padding: '3px 8px', display: 'inline-flex', alignItems: 'center', gap: 3 }}>
+                            <span style={{ fontSize: 12, fontWeight: 700, color: admpBadge.color, background: admpBadge.bg, borderRadius: 20, padding: '3px 8px', display: 'inline-flex', alignItems: 'center', gap: 3 }}>
                               {admpBadge.warn && <Warning size={11} />} {admpBadge.label}
                             </span>
                           )}
                         </>
                       )
                     ) : group.qualitative ? (
-                      <span style={{ fontSize: 11, color: 'var(--text3)', fontStyle: 'italic' }}>Aucune donnée</span>
+                      <span style={{ fontSize: 12, color: 'var(--text3)', fontStyle: 'italic' }}>Aucune donnée</span>
                     ) : (
                       <>
                         <button onClick={() => startEditValue(group.joint, t, 'D', null)}
-                          style={{ fontSize: 11, fontWeight: 700, color: 'var(--text3)', background: 'none', border: '1px dashed var(--border2)', borderRadius: 20, padding: '3px 8px', cursor: 'pointer' }}>
+                          style={{ fontSize: 12, fontWeight: 700, color: 'var(--text3)', background: 'none', border: '1px dashed var(--border2)', borderRadius: 20, padding: '3px 8px', cursor: 'pointer' }}>
                           + D
                         </button>
                         <button onClick={() => startEditValue(group.joint, t, 'G', null)}
-                          style={{ fontSize: 11, fontWeight: 700, color: 'var(--text3)', background: 'none', border: '1px dashed var(--border2)', borderRadius: 20, padding: '3px 8px', cursor: 'pointer' }}>
+                          style={{ fontSize: 12, fontWeight: 700, color: 'var(--text3)', background: 'none', border: '1px dashed var(--border2)', borderRadius: 20, padding: '3px 8px', cursor: 'pointer' }}>
                           + G
                         </button>
                       </>
                     )}
 
                     {entry?.daf_oui && (
-                      <span style={{ fontSize: 11, fontWeight: 700, color: '#991B1B', background: '#FEE2E2', borderRadius: 20, padding: '3px 8px', display: 'inline-flex', alignItems: 'center', gap: 3 }}>
+                      <span style={{ fontSize: 12, fontWeight: 700, color: '#991B1B', background: '#FEE2E2', borderRadius: 20, padding: '3px 8px', display: 'inline-flex', alignItems: 'center', gap: 3 }}>
                         <Warning size={11} /> DAF
                       </span>
                     )}
@@ -746,7 +746,7 @@ function TestsArticulairesSection({ athleteId }) {
                   </div>
 
                   {entry?.daf && (
-                    <div style={{ padding: '0 14px 10px', fontSize: 11, color: '#991B1B' }}>DAF : {entry.daf}</div>
+                    <div style={{ padding: '0 14px 10px', fontSize: 12, color: '#991B1B' }}>DAF : {entry.daf}</div>
                   )}
 
                   {isEditing && (
@@ -820,7 +820,7 @@ function TestsArticulairesSection({ athleteId }) {
 function Row({ label, value }) {
   return (
     <div>
-      <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.3px', marginBottom: 3 }}>{label}</div>
+      <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.3px', marginBottom: 3 }}>{label}</div>
       <div style={{ fontWeight: 700, fontSize: 15 }}>{value}</div>
     </div>
   )
@@ -829,7 +829,7 @@ function Row({ label, value }) {
 function Field({ label, children, style }) {
   return (
     <div style={style}>
-      <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 5 }}>{label}</div>
+      <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 5 }}>{label}</div>
       {children}
     </div>
   )
@@ -847,7 +847,7 @@ export default function AthleteQuickNav({ athlete, onUpdate }) {
             padding: '10px 4px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, cursor: 'pointer', fontFamily: 'inherit',
           }}>
             <s.Icon size={18} />
-            <span style={{ fontSize: 9, fontWeight: 700, color: 'var(--text2)', textAlign: 'center' }}>{s.label}</span>
+            <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--text2)', textAlign: 'center' }}>{s.label}</span>
           </button>
         ))}
       </div>

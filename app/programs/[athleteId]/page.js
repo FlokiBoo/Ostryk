@@ -275,7 +275,7 @@ function ProgramsPageInner({ params }) {
             <Link href={`/semaine/${athleteId}/${today()}`} style={{ fontSize: 22, color: 'var(--text2)', textDecoration: 'none' }}>←</Link>
             <div style={{ flex: 1 }}>
               <div style={{ fontFamily: 'var(--font-title)', color: 'var(--title)', fontWeight: 700, fontSize: 18 }}>{athlete?.name}</div>
-              <div style={{ fontSize: 11, color: 'var(--text3)' }}>Programmes d'entraînement</div>
+              <div style={{ fontSize: 12, color: 'var(--text3)' }}>Programmes d'entraînement</div>
             </div>
             <button onClick={createFreeSession} disabled={creating} style={{ background: 'var(--bg2)', border: '1px solid var(--border2)', color: 'var(--text2)', borderRadius: 20, padding: '7px 14px', fontSize: 13, fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 5 }}>
               <Lightning size={13} /> Séance libre
@@ -294,7 +294,7 @@ function ProgramsPageInner({ params }) {
                 const style = PRIORITY_STYLES[activeObjective.priority] || PRIORITY_STYLES[2]
                 return (
                   <div style={{ background: style.bg, border: `1px solid ${style.border}`, borderRadius: 'var(--rl)', padding: '12px 14px' }}>
-                    <div style={{ fontSize: 10, fontWeight: 700, color: style.text, textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 2, display: 'flex', alignItems: 'center', gap: 4 }}><Target size={11} /> Objectif</div>
+                    <div style={{ fontSize: 12, fontWeight: 700, color: style.text, textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 2, display: 'flex', alignItems: 'center', gap: 4 }}><Target size={11} /> Objectif</div>
                     <div style={{ fontWeight: 800, fontSize: 16, color: style.text }}>{activeObjective.text}</div>
                     {activeObjective.target_date && (
                       <div style={{ fontSize: 12, color: style.text, marginTop: 2, opacity: 0.85, display: 'flex', alignItems: 'center', gap: 4 }}><CalendarBlank size={11} /> {formatDateFr(activeObjective.target_date)}</div>
@@ -330,7 +330,7 @@ function ProgramsPageInner({ params }) {
                 style={{ padding: '10px 12px', border: '1px solid var(--border2)', borderRadius: 'var(--r)', fontSize: 14, outline: 'none', background: 'var(--bg2)', color: 'var(--text)' }}
               />
               <div>
-                <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 6 }}>Activité</div>
+                <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 6 }}>Activité</div>
                 <ActivityTypeSelect value={newActivityType} onChange={setNewActivityType} />
               </div>
               <label style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 13, fontWeight: 600, color: 'var(--text)', cursor: 'pointer' }}>
@@ -341,7 +341,7 @@ function ProgramsPageInner({ params }) {
               {!objectiveId && (
                 <div>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
-                    <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px' }}>Assigner à</div>
+                    <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px' }}>Assigner à</div>
                     <button type="button" onClick={() => setNewAthleteIds(newAthleteIds.length === allAthletes.length ? [] : allAthletes.map(a => a.id))}
                       style={{ background: 'none', border: 'none', fontSize: 12, fontWeight: 600, color: 'var(--green)', cursor: 'pointer', padding: 0 }}>
                       {newAthleteIds.length === allAthletes.length ? 'Tout décocher' : 'Tout cocher'}
@@ -423,7 +423,7 @@ function ProgramsPageInner({ params }) {
                           {typePrograms.map(p => (
                             <div key={p.id} style={{ background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 'var(--rl)', overflow: 'hidden' }}>
                               <Link href={`/programs/${athleteId}/${p.id}`} style={{ display: 'block', padding: '14px 16px', textDecoration: 'none', color: 'inherit' }}>
-                                <div style={{ fontWeight: 700, fontSize: 15, marginBottom: 4 }}>{p.title}{p.visible_client === false && <span style={{ marginLeft: 8, fontSize: 11, fontWeight: 700, color: 'var(--text3)' }}>Masqué au client</span>}</div>
+                                <div style={{ fontWeight: 700, fontSize: 15, marginBottom: 4 }}>{p.title}{p.visible_client === false && <span style={{ marginLeft: 8, fontSize: 12, fontWeight: 700, color: 'var(--text3)' }}>Masqué au client</span>}</div>
                                 <div style={{ fontSize: 12, color: 'var(--text3)' }}>
                                   {(p.program_sessions || []).length} séance{(p.program_sessions || []).length !== 1 ? 's' : ''}
                                 </div>
@@ -472,7 +472,7 @@ function ProgramsPageInner({ params }) {
                   {archivedPrograms.map(p => (
                     <div key={p.id} style={{ background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 'var(--rl)', overflow: 'hidden', opacity: 0.7 }}>
                       <Link href={`/programs/${athleteId}/${p.id}`} style={{ display: 'block', padding: '14px 16px', textDecoration: 'none', color: 'inherit' }}>
-                        <div style={{ fontWeight: 700, fontSize: 15, marginBottom: 4 }}>{p.title}{p.visible_client === false && <span style={{ marginLeft: 8, fontSize: 11, fontWeight: 700, color: 'var(--text3)' }}>Masqué au client</span>}</div>
+                        <div style={{ fontWeight: 700, fontSize: 15, marginBottom: 4 }}>{p.title}{p.visible_client === false && <span style={{ marginLeft: 8, fontSize: 12, fontWeight: 700, color: 'var(--text3)' }}>Masqué au client</span>}</div>
                         <div style={{ fontSize: 12, color: 'var(--text3)' }}>
                           {(p.program_sessions || []).length} séance{(p.program_sessions || []).length !== 1 ? 's' : ''}
                         </div>
@@ -545,7 +545,7 @@ function ProgramsPageInner({ params }) {
                       />
                       <span style={{ flex: 1, fontSize: 14, fontWeight: 600, color: selectedIds.includes(a.id) ? 'var(--green)' : 'var(--text)' }}>{a.name}</span>
                       {alreadyAssignedIds.has(a.id) && (
-                        <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--text3)', background: 'var(--bg)', border: '1px solid var(--border2)', borderRadius: 20, padding: '2px 8px', flexShrink: 0 }}>
+                        <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--text3)', background: 'var(--bg)', border: '1px solid var(--border2)', borderRadius: 20, padding: '2px 8px', flexShrink: 0 }}>
                           ✓ Déjà assigné
                         </span>
                       )}

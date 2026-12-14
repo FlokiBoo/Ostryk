@@ -100,13 +100,13 @@ function Nutrition({ athleteId, jours, objectifsInitiaux }) {
         <div style={{ marginBottom: 12 }}>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 6 }}>
             {OBJECTIFS.map(([k, label]) => (
-              <label key={k} style={{ fontSize: 10, fontWeight: 700, color: T.texteSec, textTransform: 'uppercase' }}>{label}
+              <label key={k} style={{ fontSize: 12, fontWeight: 700, color: T.texteSec, textTransform: 'uppercase' }}>{label}
                 <input value={objectifs[k]} inputMode="numeric" onChange={e => setObjectifs(o => ({ ...o, [k]: e.target.value }))} onBlur={e => enregistrer(k, e.target.value)}
                   style={{ width: '100%', boxSizing: 'border-box', marginTop: 2, padding: '5px 6px', border: '1px solid #D9CFC1', borderRadius: 6, fontSize: 13, fontFamily: 'inherit' }} />
               </label>
             ))}
           </div>
-          <p style={{ fontSize: 11, color: T.texteSec, margin: '4px 0 0', minHeight: 14 }}>{sauve || 'Objectifs par jour, visibles par le client dans son onglet Nutrition.'}</p>
+          <p style={{ fontSize: 12, color: T.texteSec, margin: '4px 0 0', minHeight: 14 }}>{sauve || 'Objectifs par jour, visibles par le client dans son onglet Nutrition.'}</p>
         </div>
       ) : null}
 
@@ -118,7 +118,7 @@ function Nutrition({ athleteId, jours, objectifsInitiaux }) {
           <div style={{ position: 'relative', height: hauteur, display: 'flex', alignItems: 'flex-end', gap: 6, borderBottom: `1px solid ${T.filet}` }}>
             {objKcal ? (
               <div style={{ position: 'absolute', left: 0, right: 0, bottom: (objKcal / max) * hauteur, borderTop: `1px solid ${T.muted}` }}>
-                <span style={{ position: 'absolute', right: 0, top: -14, fontSize: 10, color: T.texteSec, background: T.blanc, paddingLeft: 4 }}>objectif {objKcal}</span>
+                <span style={{ position: 'absolute', right: 0, top: -14, fontSize: 12, color: T.texteSec, background: T.blanc, paddingLeft: 4 }}>objectif {objKcal}</span>
               </div>
             ) : null}
             {jours.map((j, i) => (
@@ -132,7 +132,7 @@ function Nutrition({ athleteId, jours, objectifsInitiaux }) {
                   <div style={{
                     position: 'absolute', bottom: '100%', marginBottom: 4, zIndex: 2, whiteSpace: 'nowrap',
                     left: i < 2 ? 0 : i > 4 ? 'auto' : '50%', right: i > 4 ? 0 : 'auto', transform: i >= 2 && i <= 4 ? 'translateX(-50%)' : 'none',
-                    background: T.texte, color: '#fff', borderRadius: 6, padding: '5px 8px', fontSize: 11, lineHeight: 1.45,
+                    background: T.texte, color: '#fff', borderRadius: 6, padding: '5px 8px', fontSize: 12, lineHeight: 1.45,
                   }}>
                     <strong>{new Date(`${j.jour}T12:00:00`).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'short' })}</strong><br />
                     {j.note ? <>{j.kcal} kcal · P {j.proteines} g · G {j.glucides} g · L {j.lipides} g</> : 'Rien de noté'}
@@ -142,19 +142,19 @@ function Nutrition({ athleteId, jours, objectifsInitiaux }) {
             ))}
           </div>
           <div style={{ display: 'flex', gap: 6, marginTop: 4 }}>
-            {jours.map(j => <span key={j.jour} style={{ flex: 1, textAlign: 'center', fontSize: 10, color: T.texteSec }}>{jourCourt(j.jour)}</span>)}
+            {jours.map(j => <span key={j.jour} style={{ flex: 1, textAlign: 'center', fontSize: 12, color: T.texteSec }}>{jourCourt(j.jour)}</span>)}
           </div>
 
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8, marginTop: 14 }}>
             {[['kcal', 'Kcal', 'objectif_kcal', ''], ['proteines', 'Protéines', 'objectif_proteines', ' g'], ['glucides', 'Glucides', 'objectif_glucides', ' g'], ['lipides', 'Lipides', 'objectif_lipides', ' g']].map(([k, label, ko, u]) => (
               <div key={k}>
-                <p style={{ fontSize: 10, color: T.texteSec, margin: 0, textTransform: 'uppercase', fontWeight: 700 }}>{label}</p>
-                <p style={{ fontSize: 17, fontWeight: 700, margin: '2px 0 0', color: T.texte }}>{moyenne(k)}<span style={{ fontSize: 11, fontWeight: 400, color: T.texteSec }}>{u}</span></p>
-                <p style={{ fontSize: 10, color: T.texteSec, margin: 0 }}>{objectifs[ko] ? `obj. ${objectifs[ko]}${u}` : 'moy./jour'}</p>
+                <p style={{ fontSize: 12, color: T.texteSec, margin: 0, textTransform: 'uppercase', fontWeight: 700 }}>{label}</p>
+                <p style={{ fontSize: 17, fontWeight: 700, margin: '2px 0 0', color: T.texte }}>{moyenne(k)}<span style={{ fontSize: 12, fontWeight: 400, color: T.texteSec }}>{u}</span></p>
+                <p style={{ fontSize: 12, color: T.texteSec, margin: 0 }}>{objectifs[ko] ? `obj. ${objectifs[ko]}${u}` : 'moy./jour'}</p>
               </div>
             ))}
           </div>
-          <p style={{ fontSize: 11, color: T.texteSec, margin: '10px 0 0' }}>Moyennes sur les {notes.length} jour{notes.length > 1 ? 's' : ''} noté{notes.length > 1 ? 's' : ''}.</p>
+          <p style={{ fontSize: 12, color: T.texteSec, margin: '10px 0 0' }}>Moyennes sur les {notes.length} jour{notes.length > 1 ? 's' : ''} noté{notes.length > 1 ? 's' : ''}.</p>
         </>
       )}
     </div>
@@ -171,9 +171,9 @@ function Seances({ seances }) {
       {seances.length === 0 ? <p style={{ fontSize: 13, color: T.texteSec, margin: 0 }}>Aucune séance validée cette semaine.</p> : null}
       {seances.map(s => (
         <div key={s.id} style={{ display: 'flex', gap: 10, alignItems: 'baseline', padding: '7px 0', borderTop: `1px solid ${T.filet}` }}>
-          <span style={{ fontSize: 11, color: T.texteSec, minWidth: 54 }}>{new Date(s.date).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric' })}</span>
+          <span style={{ fontSize: 12, color: T.texteSec, minWidth: 54 }}>{new Date(s.date).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric' })}</span>
           <span style={{ flex: 1, minWidth: 0, fontSize: 13, color: T.texte, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{s.titre}</span>
-          <span style={{ fontSize: 11, color: T.texteSec, whiteSpace: 'nowrap' }}>
+          <span style={{ fontSize: 12, color: T.texteSec, whiteSpace: 'nowrap' }}>
             {[s.duree_min ? `${s.duree_min} min` : null, s.effort].filter(Boolean).join(' · ')}
           </span>
         </div>
@@ -224,9 +224,9 @@ function Mensurations({ mesures }) {
           const delta = variation(c.points)
           return (
             <div key={c.key}>
-              <p style={{ fontSize: 11, color: T.texteSec, margin: 0 }}>{c.label}</p>
+              <p style={{ fontSize: 12, color: T.texteSec, margin: 0 }}>{c.label}</p>
               <p style={{ fontSize: 15, fontWeight: 700, margin: '1px 0 4px', color: T.texte }}>
-                {fmt(dernier.valeur)} {c.unite}{delta ? <span style={{ fontSize: 11, fontWeight: 600, color: T.texteSec, marginLeft: 6 }}>{delta}</span> : null}
+                {fmt(dernier.valeur)} {c.unite}{delta ? <span style={{ fontSize: 12, fontWeight: 600, color: T.texteSec, marginLeft: 6 }}>{delta}</span> : null}
               </p>
               <CourbeDatee points={c.points} unite={c.unite} hauteur={52} couleur={T.vert} compact />
             </div>

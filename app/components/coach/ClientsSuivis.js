@@ -150,7 +150,7 @@ export default function ClientsSuivis({ athletes, onSuiviChange }) {
                 <label key={a.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 6px', borderRadius: 'var(--r)', cursor: 'pointer', fontSize: 14 }}>
                   <input type="checkbox" checked={!!a.is_1to1_client} onChange={() => basculer(a)} style={{ width: 18, height: 18, accentColor: 'var(--green)' }} />
                   <span style={{ flex: 1 }}>{a.name}</span>
-                  {a.is_1to1_client ? <span style={{ fontSize: 10, fontWeight: 800, color: 'var(--bordeaux)', border: '1px solid var(--bordeaux)', borderRadius: 4, padding: '1px 5px' }}>1:1</span> : null}
+                  {a.is_1to1_client ? <span style={{ fontSize: 12, fontWeight: 800, color: 'var(--bordeaux)', border: '1px solid var(--bordeaux)', borderRadius: 4, padding: '1px 5px' }}>1:1</span> : null}
                 </label>
               ))}
               {liste.length === 0 ? <div style={{ fontSize: 13, color: 'var(--text3)', padding: 6 }}>Aucun client trouvé.</div> : null}

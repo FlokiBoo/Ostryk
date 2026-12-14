@@ -142,7 +142,7 @@ export default function AdminCoachsPage() {
         </form>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-          <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+          <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
             {coaches.length} coach{coaches.length !== 1 ? 's' : ''}
           </div>
           {coaches.map(c => (
@@ -160,7 +160,7 @@ export default function AdminCoachsPage() {
                 </div>
               </div>
               {c.is_admin ? (
-                <div style={{ fontSize: 11, fontWeight: 700, background: '#DCFCE7', color: '#166534', borderRadius: 20, padding: '3px 10px', flexShrink: 0 }}>
+                <div style={{ fontSize: 12, fontWeight: 700, background: '#DCFCE7', color: '#166534', borderRadius: 20, padding: '3px 10px', flexShrink: 0 }}>
                   Admin
                 </div>
               ) : (

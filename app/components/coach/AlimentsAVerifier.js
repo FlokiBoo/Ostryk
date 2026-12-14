@@ -71,7 +71,7 @@ export default function AlimentsAVerifier({ onValide, onSupprime }) {
   return (
     <div style={{ padding: '16px 24px 0' }}>
       <div style={{ fontSize: 14, fontWeight: 800, marginBottom: 4 }}>À vérifier · {liste.length}</div>
-      <div style={{ fontSize: 12, color: 'var(--text3)', marginBottom: 10 }}>Créés par tes sportifs à partir de photos. Compare aux étiquettes, corrige si besoin, puis valide.</div>
+      <div style={{ fontSize: 12, color: 'var(--text3)', marginBottom: 10 }}>Créés par tes clients à partir de photos. Compare aux étiquettes, corrige si besoin, puis valide.</div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         {liste.map(a => (
           <div key={a.id} style={{ border: '1px solid #F5C98B', background: '#FFFAF2', borderRadius: 'var(--rl)', padding: 12, display: 'flex', gap: 12, flexWrap: 'wrap' }}>
@@ -90,14 +90,14 @@ export default function AlimentsAVerifier({ onValide, onSupprime }) {
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(72px, 1fr))', gap: 6 }}>
                 {CHAMPS.map(([k, label]) => (
-                  <label key={k} style={{ fontSize: 10, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase' }}>{label}
+                  <label key={k} style={{ fontSize: 12, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase' }}>{label}
                     <input value={a.form[k]} onChange={e => maj(a.id, k, e.target.value)} inputMode="decimal" style={{ ...champ, marginTop: 2 }} />
                   </label>
                 ))}
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <span style={{ flex: 1, fontSize: 11, color: 'var(--text3)' }}>
-                  {a.athletes?.name ? `Ajouté par ${a.athletes.name}` : 'Ajouté par un sportif'} · {new Date(a.created_at).toLocaleDateString('fr-FR')}
+                <span style={{ flex: 1, fontSize: 12, color: 'var(--text3)' }}>
+                  {a.athletes?.name ? `Ajouté par ${a.athletes.name}` : 'Ajouté par un client'} · {new Date(a.created_at).toLocaleDateString('fr-FR')}
                   {a.code_barres ? ` · code ${a.code_barres}` : ''}
                 </span>
                 <button onClick={() => supprimer(a)} disabled={envoi === a.id} title="Supprimer"
