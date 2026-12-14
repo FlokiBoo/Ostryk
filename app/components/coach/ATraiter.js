@@ -2,76 +2,45 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { ChatCircle, CheckCircle, Fire, Hourglass, Flag } from '@phosphor-icons/react'
+import { ChatCircle, CheckCircle, Flag } from '@phosphor-icons/react'
 import { supabase } from '@/lib/supabase'
 
 /*
   « À traiter » en tête du tableau de bord : une ligne par client, la raison la plus urgente
-  d'abord, une action par ligne. Règles (ordre = priorité) :
+  d'abord, une action par ligne. Deux règles, choisies par Maxime (ordre = priorité) :
     1. message du client non lu ;
-    2. séance notée très dure (difficulté ≥ 8) ces 3 derniers jours ;
-    3. programme terminé, ou presque (≤ 2 séances à faire) ;
-    4. client avec un programme en cours mais rien de fait depuis 7 jours.
-  Les règles 3 et 4 ne visent que les clients en suivi 1:1 (is_1to1_client) : les autres comptes
-  ont souvent de vieux programmes jamais finis, qui noieraient la liste.
+    2. programme terminé, ou à 2 séances ou moins de la fin.
+  La règle 2 ne vise que les clients en suivi 1:1 (is_1to1_client) : les autres comptes ont
+  souvent de vieux programmes jamais finis, qui noieraient la liste.
   Lecture seule : rien n'est écrit en base ici.
 */
 
 const JOUR = 86400000
-const SEUIL_DURE = 8
-const JOURS_DURE = 3
-const JOURS_INACTIF = 7
 const SEANCES_RESTANTES = 2
 
 const RAISONS = {
   message: { rang: 1, Icone: ChatCircle, couleur: 'var(--bordeaux)' },
-  dure: { rang: 2, Icone: Fire, couleur: '#8E2A2A' },
-  programme: { rang: 3, Icone: Flag, couleur: 'var(--green)' },
-  inactif: { rang: 4, Icone: Hourglass, couleur: 'var(--text2)' },
+  programme: { rang: 2, Icone: Flag, couleur: 'var(--green)' },
 }
 
 const ouvrirMessages = (athleteId) =>
   window.dispatchEvent(new CustomEvent('open-chat-widget', { detail: { athleteId } }))
 
-function depuis(iso) {
-  const jours = Math.floor((Date.now() - new Date(iso).getTime()) / JOUR)
-  if (jours <= 0) return "aujourd'hui"
-  if (jours === 1) return 'hier'
-  return `il y a ${jours} jours`
-}
-
 async function calculer(clients) {
   const ids = clients.map(a => a.id)
   if (!ids.length) return []
-  const [messages, { data: comps }, { data: activites }, { data: progs }] = await Promise.all([
+  const [messages, { data: comps }, { data: progs }] = await Promise.all([
     fetch('/api/messages').then(r => r.json()).catch(() => ({})),
     supabase.from('program_completions')
-      .select('athlete_id, program_session_id, completed_at, difficulty, skipped, program_sessions(title)')
+      .select('program_session_id, completed_at, skipped')
       .in('athlete_id', ids).limit(5000),
-    supabase.from('activity_logs')
-      .select('athlete_id, validated_at')
-      .in('athlete_id', ids).not('validated_at', 'is', null)
-      .gte('validated_at', new Date(Date.now() - 60 * JOUR).toISOString()).limit(2000),
     supabase.from('programs')
       .select('id, title, athlete_id, program_sessions(id, session_type, program_exercises(id))')
       .in('athlete_id', ids).neq('archived', true),
   ])
 
   const faites = new Set()
-  const derniere = {}
-  const noter = (id, iso) => { if (iso && (!derniere[id] || iso > derniere[id])) derniere[id] = iso }
-  const dures = {}
-  for (const c of comps || []) {
-    if (c.skipped || !c.completed_at) continue
-    faites.add(c.program_session_id)
-    noter(c.athlete_id, c.completed_at)
-    if ((c.difficulty ?? 0) >= SEUIL_DURE && Date.now() - new Date(c.completed_at) < JOURS_DURE * JOUR) {
-      if (!dures[c.athlete_id] || c.completed_at > dures[c.athlete_id].date) {
-        dures[c.athlete_id] = { date: c.completed_at, titre: c.program_sessions?.title || 'Séance', note: c.difficulty }
-      }
-    }
-  }
-  for (const a of activites || []) noter(a.athlete_id, a.validated_at)
+  for (const c of comps || []) if (!c.skipped && c.completed_at) faites.add(c.program_session_id)
 
   const nonLus = {}
   for (const t of messages.threads || []) if (t.unreadCount > 0) nonLus[t.athleteId] = t
@@ -95,13 +64,6 @@ async function calculer(clients) {
       detail: nl.lastMessage,
       action: { libelle: 'Répondre', onClick: () => ouvrirMessages(a.id) },
     })
-    const d = dures[a.id]
-    if (d) raisons.push({
-      type: 'dure',
-      texte: `Séance très dure (${d.note}/10) ${depuis(d.date)}`,
-      detail: d.titre,
-      action: { libelle: 'Voir', href: `/athletes/${a.id}` },
-    })
     const progsClient = a.is_1to1_client ? programmes[a.id] || [] : []
     const finissant = progsClient.filter(p => p.reste <= SEANCES_RESTANTES).sort((x, y) => x.reste - y.reste)[0]
     if (finissant) raisons.push({
@@ -109,14 +71,6 @@ async function calculer(clients) {
       texte: finissant.reste === 0 ? 'Programme terminé' : `Programme presque fini (${finissant.reste} séance${finissant.reste > 1 ? 's' : ''} à faire)`,
       detail: finissant.titre,
       action: { libelle: 'Préparer la suite', href: `/programs/${a.id}/${finissant.id}` },
-    })
-    const enCours = progsClient.some(p => p.reste > 0)
-    const der = derniere[a.id]
-    if (enCours && (!der || Date.now() - new Date(der) >= JOURS_INACTIF * JOUR)) raisons.push({
-      type: 'inactif',
-      texte: der ? `Rien de fait depuis ${Math.floor((Date.now() - new Date(der)) / JOUR)} jours` : 'Aucune séance faite',
-      detail: null,
-      action: { libelle: 'Écrire', onClick: () => ouvrirMessages(a.id) },
     })
     if (!raisons.length) continue
     raisons.sort((x, y) => RAISONS[x.type].rang - RAISONS[y.type].rang)
