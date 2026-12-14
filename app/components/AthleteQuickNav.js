@@ -10,6 +10,7 @@ import { unlockAudio } from '@/lib/audioBeep'
 import { unlockSpeech } from '@/lib/speak'
 import { JOINT_TESTS, isQualitativeJoint, QUALITY_LEVELS, qualityLevel, HAND_POSITION_OPTIONS, handPositionLabel } from '@/lib/jointTests'
 import { ADMP_NORMS, isADMPJoint, analyzeADMPRisk } from '@/lib/jointTestThresholds'
+import { notifier } from '@/lib/retours'
 
 function calcAge(birthDate) {
   if (!birthDate) return null
@@ -79,7 +80,7 @@ function InfosSection({ athlete, onUpdate }) {
       address: form.address.trim() || null,
     }).eq('id', athlete.id).select().single()
     setSaving(false)
-    if (error) { alert('Erreur : ' + error.message); return }
+    if (error) { notifier('Erreur : ' + error.message); return }
     onUpdate(data)
     setEditing(false)
   }
@@ -235,7 +236,7 @@ function TestLaunchView({ athleteId, testName, joint, movement, onClose, onPrev,
         ;({ data, error } = await supabase.from('joint_test_entries').insert({ ...payload, hand_position: undefined }).select().single())
       }
       setSaving(false)
-      if (error) { alert('Erreur : ' + error.message); return }
+      if (error) { notifier('Erreur : ' + error.message); return }
       setResult({ old: previous, new: data })
       return
     }
@@ -247,7 +248,7 @@ function TestLaunchView({ athleteId, testName, joint, movement, onClose, onPrev,
       .insert({ athlete_id: athleteId, test_name: testName, joint, value_d: valueD, value_g: valueG, daf: daf.trim() || null, daf_oui: dafOui })
       .select().single()
     setSaving(false)
-    if (error) { alert('Erreur : ' + error.message); return }
+    if (error) { notifier('Erreur : ' + error.message); return }
     setResult({
       old: previous,
       new: data,

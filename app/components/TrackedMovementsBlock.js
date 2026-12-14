@@ -5,6 +5,7 @@ import { Trophy, PencilSimple, Trash } from '@phosphor-icons/react'
 import { supabase } from '@/lib/supabase'
 import MovementDetailView from './MovementDetailView'
 import { RACE_TARGETS, computeRaceEstimates, buildKnownRaces, computeThreshold60, computeDeltaZones, formatDistance, formatPace, parsePaceInput } from '@/lib/raceEstimates'
+import { notifier, confirmer } from '@/lib/retours'
 
 const RM_KEYS = [2, 3, 4, 5, 6]
 export const CATEGORIES = ['Lift', 'Gym', 'Cardio', 'Autre']
@@ -163,12 +164,12 @@ export default function TrackedMovementsBlock({ athleteId, isCoach = false }) {
   const saveMeta = async (id, category, subcategory) => {
     const payload = { category, subcategory: subcategory?.trim() || null }
     const { error } = await supabase.from('tracked_movements').update(payload).eq('id', id)
-    if (error) { alert('Erreur : ' + error.message); return }
+    if (error) { notifier('Erreur : ' + error.message); return }
     setMovements(prev => prev.map(m => m.id === id ? { ...m, ...payload } : m))
   }
 
   const deleteMovement = async (id) => {
-    if (!confirm('Supprimer ce mouvement du catalogue global (et tout son historique, pour tous les clients) ?')) return
+    if (!(await confirmer('Supprimer ce mouvement du catalogue global (et tout son historique, pour tous les clients) ?'))) return
     await supabase.from('tracked_movements').delete().eq('id', id)
     setMovements(prev => prev.filter(m => m.id !== id))
   }
@@ -182,7 +183,7 @@ export default function TrackedMovementsBlock({ athleteId, isCoach = false }) {
     const name = editNameVal.trim()
     if (!name) { setEditingNameFor(null); return }
     const { error } = await supabase.from('tracked_movements').update({ name }).eq('id', id)
-    if (error) { alert('Erreur : ' + error.message); return }
+    if (error) { notifier('Erreur : ' + error.message); return }
     const movementId = movements.find(m => m.id === id)?.movement_id
     if (movementId) await supabase.from('movements').update({ name }).eq('id', movementId)
     setMovements(prev => prev.map(m => m.id === id ? { ...m, name } : m))
@@ -239,7 +240,7 @@ export default function TrackedMovementsBlock({ athleteId, isCoach = false }) {
         const cfg = unitOf(movement)
         const improves = cfg.betterIsHigher ? candidateValue > currentBest.value : candidateValue < currentBest.value
         if (!improves) {
-          const ok = confirm(
+          const ok = await confirmer(
             `Cette performance (${formatPerformance(movement, candidateValue)}) n'améliore pas ton record actuel `
             + `(${formatPerformance(movement, currentBest.value)}). L'enregistrer quand même comme nouveau record ?`
           )

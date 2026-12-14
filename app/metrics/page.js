@@ -6,6 +6,7 @@ import { ChartLineUp, BookOpen, Trophy, PencilSimple, Trash } from '@phosphor-ic
 import { supabase } from '@/lib/supabase'
 import AthletesSidebar from '@/app/components/AthletesSidebar'
 import { UNITS, unitOf, estimate1RM, formatPerformance, CATEGORIES } from '@/app/components/TrackedMovementsBlock'
+import { notifier, confirmer } from '@/lib/retours'
 
 function today() {
   const n = new Date()
@@ -74,7 +75,7 @@ export default function MetricsPage() {
       .insert({ name: label, unit: newUnit, category: newCategory, subcategory: newSubcategory.trim() || null, movement_id: libId || null })
       .select().single()
     if (data) setMovements(prev => [...prev, { ...data, entries: [] }].sort((a, b) => a.name.localeCompare(b.name)))
-    else if (error?.code === '23505') alert('Ce mouvement existe déjà dans le catalogue.')
+    else if (error?.code === '23505') notifier('Ce mouvement existe déjà dans le catalogue.')
     setNewName('')
     setNewUnit('kg')
     setNewSubcategory('')
@@ -84,7 +85,7 @@ export default function MetricsPage() {
   }
 
   const deleteMovement = async (id) => {
-    if (!confirm('Supprimer ce mouvement du catalogue global et tout son historique (tous clients) ?')) return
+    if (!(await confirmer('Supprimer ce mouvement du catalogue global et tout son historique (tous clients) ?'))) return
     await supabase.from('tracked_movements').delete().eq('id', id)
     setMovements(prev => prev.filter(m => m.id !== id))
   }
@@ -110,7 +111,7 @@ export default function MetricsPage() {
     const name = editNameVal.trim()
     if (!name) { setEditingNameFor(null); return }
     const { error } = await supabase.from('tracked_movements').update({ name }).eq('id', id)
-    if (error) { alert('Erreur : ' + error.message); return }
+    if (error) { notifier('Erreur : ' + error.message); return }
     const movementId = movements.find(m => m.id === id)?.movement_id
     if (movementId) await supabase.from('movements').update({ name }).eq('id', movementId)
     setMovements(prev => prev.map(m => m.id === id ? { ...m, name } : m).sort((a, b) => a.name.localeCompare(b.name)))

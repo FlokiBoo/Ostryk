@@ -6,6 +6,7 @@ import { HMSField, NumberField } from './TimerFields'
 import { beep, unlockAudio } from '@/lib/audioBeep'
 import { vibrate, vibrateTriple } from '@/lib/vibrate'
 import { speak, unlockSpeech } from '@/lib/speak'
+import { demander } from '@/lib/retours'
 
 const TYPES = [
   { key: 'EMOM', label: 'EMOM' },
@@ -75,9 +76,9 @@ export default function TimerModal({ onClose, presetSeconds, presetLabel }) {
     setCustomSteps(prev => prev.filter((_, idx) => idx !== i))
   }
 
-  const saveCustomPreset = () => {
+  const saveCustomPreset = async () => {
     if (!customSteps.length) return
-    const name = window.prompt('Nom de ce chrono ?')
+    const name = await demander('Nom de ce chrono ?')
     if (!name || !name.trim()) return
     const preset = { id: Date.now(), name: name.trim(), steps: customSteps, rounds: customRounds, restBetweenRounds: customRestBetween }
     const next = [...customPresets, preset]

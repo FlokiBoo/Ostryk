@@ -14,6 +14,7 @@ import ObjectivesBlock from '@/app/components/ObjectivesBlock'
 import WeeklyPlannerBlock from '@/app/components/WeeklyPlannerBlock'
 import AthleteQuickNav from '@/app/components/AthleteQuickNav'
 import TrackedMovementsBlock from '@/app/components/TrackedMovementsBlock'
+import { notifier, confirmer } from '@/lib/retours'
 
 function today() {
   const n = new Date()
@@ -146,7 +147,7 @@ export default function AthletePage({ params }) {
     const { data, error } = await supabase.from('athlete_note_blocks')
       .insert({ athlete_id: athleteId, title: '', content: '', order_index: noteBlocks.length })
       .select().single()
-    if (error) { alert('Erreur : ' + error.message); setSavingBlock(false); return }
+    if (error) { notifier('Erreur : ' + error.message); setSavingBlock(false); return }
     if (data) {
       setNoteBlocks(prev => [...prev, data])
       setEditingBlockId(data.id)
@@ -165,14 +166,14 @@ export default function AthletePage({ params }) {
     const { data, error } = await supabase.from('athlete_note_blocks')
       .update({ title: blockForm.title.trim(), content: blockForm.content.trim() })
       .eq('id', editingBlockId).select().single()
-    if (error) { alert('Erreur : ' + error.message); setSavingBlock(false); return }
+    if (error) { notifier('Erreur : ' + error.message); setSavingBlock(false); return }
     if (data) setNoteBlocks(prev => prev.map(b => b.id === editingBlockId ? data : b))
     setEditingBlockId(null)
     setSavingBlock(false)
   }
 
   const removeBlock = async (id) => {
-    if (!confirm('Supprimer ce bloc ?')) return
+    if (!(await confirmer('Supprimer ce bloc ?'))) return
     await supabase.from('athlete_note_blocks').delete().eq('id', id)
     setNoteBlocks(prev => prev.filter(b => b.id !== id))
   }
@@ -189,18 +190,18 @@ export default function AthletePage({ params }) {
   }
 
   const archiveAthlete = async () => {
-    if (!confirm(`Archiver ${athlete?.name} ?`)) return
+    if (!(await confirmer(`Archiver ${athlete?.name} ?`))) return
     const { error } = await supabase.from('athletes').update({ archived: true }).eq('id', athleteId)
-    if (error) { alert('Erreur : ' + error.message); return }
+    if (error) { notifier('Erreur : ' + error.message); return }
     router.push('/')
   }
 
   const deleteAthlete = async () => {
-    if (!confirm(`Supprimer définitivement ${athlete?.name} ? Cette action est irréversible.`)) return
+    if (!(await confirmer(`Supprimer définitivement ${athlete?.name} ? Cette action est irréversible.`))) return
     const res = await fetch(`/api/athletes/${athleteId}`, { method: 'DELETE' })
     if (!res.ok) {
       const { error } = await res.json().catch(() => ({}))
-      alert('Erreur : ' + (error || 'suppression impossible'))
+      notifier('Erreur : ' + (error || 'suppression impossible'))
       return
     }
     router.push('/')

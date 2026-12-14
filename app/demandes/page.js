@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react'
 import { supabase } from '@/lib/supabase'
 import AthletesSidebar from '@/app/components/AthletesSidebar'
 import { ONE_TIME_OFFERS } from '@/lib/offers'
+import { notifier, confirmer } from '@/lib/retours'
 
 function today() {
   const n = new Date()
@@ -29,7 +30,7 @@ export default function DemandesPage() {
   useEffect(() => { load() }, [])
 
   const decide = async (id, action) => {
-    if (action === 'decline' && !confirm('Refuser cette demande ?')) return
+    if (action === 'decline' && !(await confirmer('Refuser cette demande ?'))) return
     setBusyId(id)
     const res = await fetch('/api/offers/decide', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -37,7 +38,7 @@ export default function DemandesPage() {
     })
     const json = await res.json().catch(() => ({}))
     setBusyId(null)
-    if (!res.ok) { alert('Erreur : ' + (json.error || '')); return }
+    if (!res.ok) { notifier('Erreur : ' + (json.error || '')); return }
     load()
   }
 

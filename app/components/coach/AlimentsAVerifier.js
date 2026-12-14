@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { Check, Trash } from '@phosphor-icons/react'
 import { supabase } from '@/lib/supabase'
+import { notifier, confirmer } from '@/lib/retours'
 
 // Aliments créés par les sportifs depuis deux photos (onglet Nutrition), lues par Claude. Ils sont
 // déjà visibles de tous ; le coach compare ici les valeurs aux photos, corrige, puis valide.
@@ -53,17 +54,17 @@ export default function AlimentsAVerifier({ onValide, onSupprime }) {
     }
     const { data, error } = await supabase.from('aliments').update(valeurs).eq('id', a.id).select().single()
     setEnvoi(null)
-    if (error) { alert('Erreur : ' + error.message); return }
+    if (error) { notifier('Erreur : ' + error.message); return }
     setListe(prev => prev.filter(x => x.id !== a.id))
     onValide?.(data)
   }
 
   const supprimer = async (a) => {
-    if (!window.confirm(`Supprimer « ${a.name} » ? Les journaux qui le contiennent gardent leurs valeurs.`)) return
+    if (!(await confirmer(`Supprimer « ${a.name} » ? Les journaux qui le contiennent gardent leurs valeurs.`))) return
     setEnvoi(a.id)
     const { error } = await supabase.from('aliments').delete().eq('id', a.id)
     setEnvoi(null)
-    if (error) { alert('Erreur : ' + error.message); return }
+    if (error) { notifier('Erreur : ' + error.message); return }
     setListe(prev => prev.filter(x => x.id !== a.id))
     onSupprime?.(a.id)
   }

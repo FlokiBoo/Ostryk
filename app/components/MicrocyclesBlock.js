@@ -14,6 +14,7 @@ import { coachingHref } from '@/lib/coachingHref'
 import ActivityTypeSelect from '@/app/components/ActivityTypeSelect'
 import { copieExercice } from '@/lib/copieExercice'
 import { codeSeance } from '@/lib/codeSeance'
+import { notifier, confirmer } from '@/lib/retours'
 
 export default function MicrocyclesBlock({ athleteId, athleteToken }) {
   const router = useRouter()
@@ -79,7 +80,7 @@ export default function MicrocyclesBlock({ athleteId, athleteToken }) {
     const { data: prog, error } = await supabase.from('programs')
       .insert({ athlete_id: athleteId, title: `Séance libre — ${dateLabel}`, coach_id: coachId })
       .select().single()
-    if (!prog) { alert('Erreur : ' + (error?.message || 'impossible de créer la séance')); setCreatingFree(false); return }
+    if (!prog) { notifier('Erreur : ' + (error?.message || 'impossible de créer la séance')); setCreatingFree(false); return }
     const { data: sess } = await supabase.from('program_sessions')
       .insert({ program_id: prog.id, order_index: 0, title: 'Séance libre' })
       .select().single()
@@ -112,7 +113,7 @@ export default function MicrocyclesBlock({ athleteId, athleteToken }) {
   }
 
   async function deleteProgram(id) {
-    if (!window.confirm('Supprimer ce micro-cycle et toutes ses séances ?')) return
+    if (!(await confirmer('Supprimer ce micro-cycle et toutes ses séances ?'))) return
 
     const { data: sessions } = await supabase.from('program_sessions').select('id').eq('program_id', id)
     const sessionIds = (sessions || []).map(s => s.id)
@@ -129,7 +130,7 @@ export default function MicrocyclesBlock({ athleteId, athleteToken }) {
     }
 
     const { error } = await supabase.from('programs').delete().eq('id', id)
-    if (error) { alert('Erreur : ' + error.message); return }
+    if (error) { notifier('Erreur : ' + error.message); return }
     setPrograms(prev => prev.filter(p => p.id !== id))
     if (expandedId === id) setExpandedId(null)
   }
@@ -143,7 +144,7 @@ export default function MicrocyclesBlock({ athleteId, athleteToken }) {
   async function toggleRecurrent(p) {
     const next = !p.is_recurrent
     const { error } = await supabase.from('programs').update({ is_recurrent: next }).eq('id', p.id)
-    if (error) { alert("Cette version n'est pas encore déployée, réessaie dans quelques minutes."); return }
+    if (error) { notifier("Cette version n'est pas encore déployée, réessaie dans quelques minutes."); return }
     setPrograms(prev => {
       const updated = prev.map(x => x.id === p.id ? { ...x, is_recurrent: next } : x)
       updated.sort((a, b) => (b.is_recurrent === true) - (a.is_recurrent === true))
@@ -273,7 +274,7 @@ export default function MicrocyclesBlock({ athleteId, athleteToken }) {
   }
 
   async function deleteSession(sessId, programId) {
-    if (!window.confirm('Supprimer cette séance ?')) return
+    if (!(await confirmer('Supprimer cette séance ?'))) return
 
     const { data: exos } = await supabase.from('program_exercises').select('id').eq('program_session_id', sessId)
     const exoIds = (exos || []).map(e => e.id)
@@ -285,7 +286,7 @@ export default function MicrocyclesBlock({ athleteId, athleteToken }) {
     await supabase.from('program_completions').delete().eq('program_session_id', sessId)
 
     const { error } = await supabase.from('program_sessions').delete().eq('id', sessId)
-    if (error) { alert('Erreur : ' + error.message); return }
+    if (error) { notifier('Erreur : ' + error.message); return }
     setPrograms(prev => prev.map(p =>
       p.id === programId ? { ...p, sessions: p.sessions.filter(s => s.id !== sessId) } : p
     ))

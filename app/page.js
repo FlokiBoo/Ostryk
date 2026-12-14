@@ -14,6 +14,7 @@ import ClientsSuivis from '@/app/components/coach/ClientsSuivis'
 import MouvementsAFilmer from '@/app/components/coach/MouvementsAFilmer'
 import { registerPushNotifications } from '@/lib/pushRegistration'
 import { copieExercice } from '@/lib/copieExercice'
+import { notifier } from '@/lib/retours'
 
 function today() {
   const n = new Date()
@@ -267,7 +268,7 @@ export default function Home() {
       // continue de fonctionner pendant que la migration groupe n'est pas encore passée).
       ;({ data, error } = await supabase.from('coaching_schedule').insert({ ...payload, group_id: undefined }).select(selectStr).single())
     }
-    if (error) { alert('Erreur : ' + error.message); return }
+    if (error) { notifier('Erreur : ' + error.message); return }
     setTomorrowPlan(prev => [...(prev || []), data])
     setShowAddCoaching(false)
   }
@@ -799,20 +800,20 @@ function SessionBrowserModal({ programId, initialSessionId, athleteId, athleteNa
         coach_notes: s.coach_notes || null,
       })
       .select().single()
-    if (sessErr || !newSession) { alert('Erreur duplication : ' + sessErr?.message); return }
+    if (sessErr || !newSession) { notifier('Erreur duplication : ' + sessErr?.message); return }
 
     // Exercices relus en entier : la liste chargée ici n'a que quelques colonnes, et la copie
     // perdait set_details (reps / charge / secondes par série), le repos, les blocs…
     const { data: srcExos, error: readErr } = await supabase.from('program_exercises')
       .select('*').eq('program_session_id', s.id).order('order_index')
-    if (readErr) { alert('Erreur duplication des exercices : ' + readErr.message); return }
+    if (readErr) { notifier('Erreur duplication des exercices : ' + readErr.message); return }
     const toInsert = (srcExos || []).filter(e => e.name).map((e, j) => copieExercice(e, {
       program_session_id: newSession.id, order_index: j,
     }))
     let insertedExos = []
     if (toInsert.length) {
       const { data: inserted, error: insErr } = await supabase.from('program_exercises').insert(toInsert).select()
-      if (insErr) { alert('Erreur duplication des exercices : ' + insErr.message); return }
+      if (insErr) { notifier('Erreur duplication des exercices : ' + insErr.message); return }
       insertedExos = inserted || []
     }
 
@@ -893,7 +894,7 @@ function SessionMiniCard({ session, onClose, onDuplicate, athleteId }) {
       body: JSON.stringify({ body: `J'ai laissé des retours sur ta séance « ${session.title || 'Séance'} », va y jeter un œil !` }),
     })
     setNotifying(false)
-    if (!res.ok) { alert('Erreur lors de l\'envoi du message.'); return }
+    if (!res.ok) { notifier('Erreur lors de l\'envoi du message.'); return }
     setNotified(true)
   }
 

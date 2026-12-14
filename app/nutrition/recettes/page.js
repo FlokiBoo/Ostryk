@@ -5,6 +5,7 @@ import { CookingPot, MagnifyingGlass, Trash } from '@phosphor-icons/react'
 import { supabase } from '@/lib/supabase'
 import { getCoachId } from '@/lib/coach'
 import AthletesSidebar from '@/app/components/AthletesSidebar'
+import { notifier, confirmer } from '@/lib/retours'
 
 function today() {
   const n = new Date()
@@ -58,14 +59,14 @@ export default function RecettesPage() {
       coach_id: coachId,
     }).select().single()
     setSaving(false)
-    if (error) { alert('Erreur : ' + error.message); return }
+    if (error) { notifier('Erreur : ' + error.message); return }
     setRecettes(prev => [...prev, data].sort((a, b) => a.name.localeCompare(b.name, 'fr')))
     setNewForm(emptyForm())
     setShowCreate(false)
   }
 
   async function remove(id) {
-    if (!window.confirm('Supprimer cette recette ?')) return
+    if (!(await confirmer('Supprimer cette recette ?'))) return
     await supabase.from('recettes').delete().eq('id', id)
     setRecettes(prev => prev.filter(r => r.id !== id))
   }
@@ -95,7 +96,7 @@ export default function RecettesPage() {
       coach_id: coachId,
     }).select().single()
     setImportingId(null)
-    if (error) { alert('Erreur : ' + error.message); return }
+    if (error) { notifier('Erreur : ' + error.message); return }
     setRecettes(prev => [...prev, data].sort((a, b) => a.name.localeCompare(b.name, 'fr')))
     setSpoonResults(prev => prev.filter(x => x.id !== r.id))
   }

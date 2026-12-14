@@ -7,6 +7,7 @@ import AthletesSidebar from '@/app/components/AthletesSidebar'
 import VideoListEditor from '@/app/components/VideoListEditor'
 import TexteGras from '@/app/components/TexteGras'
 import { basculerGras } from '@/lib/sectionsTexte'
+import { notifier, confirmer } from '@/lib/retours'
 
 function emptyForm() {
   return { name: '', text: '', note: '', videos: [] }
@@ -190,7 +191,7 @@ export default function ActivationsLibraryPage() {
       name: newForm.name.trim(), text: newForm.text.trim() || null, note: newForm.note.trim() || null, videos: newForm.videos,
       coach_id: isAdmin ? null : userId,
     }).select().single()
-    if (error) { alert('Erreur : ' + error.message); setSaving(false); return }
+    if (error) { notifier('Erreur : ' + error.message); setSaving(false); return }
     setItems(prev => [...prev, data].sort((a, b) => a.name.localeCompare(b.name)))
     setNewForm(emptyForm())
     setShowCreate(false)
@@ -208,14 +209,14 @@ export default function ActivationsLibraryPage() {
     const { error } = await supabase.from('activation_presets').update({
       name: editForm.name.trim(), text: editForm.text.trim() || null, note: editForm.note.trim() || null, videos: editForm.videos,
     }).eq('id', editingId)
-    if (error) { alert('Erreur : ' + error.message); setSaving(false); return }
+    if (error) { notifier('Erreur : ' + error.message); setSaving(false); return }
     setItems(prev => prev.map(i => i.id === editingId ? { ...i, name: editForm.name.trim(), text: editForm.text.trim() || null, note: editForm.note.trim() || null, videos: editForm.videos } : i).sort((a, b) => a.name.localeCompare(b.name)))
     setEditingId(null)
     setSaving(false)
   }
 
   async function remove(id) {
-    if (!confirm('Supprimer cette activation ?')) return
+    if (!(await confirmer('Supprimer cette activation ?'))) return
     await supabase.from('activation_presets').delete().eq('id', id)
     setItems(prev => prev.filter(i => i.id !== id))
   }
@@ -226,7 +227,7 @@ export default function ActivationsLibraryPage() {
       name: `${item.name} (copie)`, text: item.text, note: item.note || null, videos: item.videos || [],
       coach_id: isAdmin ? null : userId,
     }).select().single()
-    if (error) { alert('Erreur : ' + error.message); setSaving(false); return }
+    if (error) { notifier('Erreur : ' + error.message); setSaving(false); return }
     setItems(prev => [...prev, data].sort((a, b) => a.name.localeCompare(b.name)))
     setSaving(false)
     startEdit(data)

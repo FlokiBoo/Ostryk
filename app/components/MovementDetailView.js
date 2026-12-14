@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { Trophy } from '@phosphor-icons/react'
 import { estimate1RM, bestPerformance, unitOf, formatPerformance, ProgressChart, EntryForm, emptyEntryForm, CATEGORIES } from './TrackedMovementsBlock'
+import { confirmer } from '@/lib/retours'
 
 const RM_LIST = [1, 2, 3, 4, 5, 6]
 const PERCENTAGES = [100, 95, 90, 85, 80, 75, 70, 65, 60, 50, 40, 30]
@@ -150,7 +151,7 @@ export default function MovementDetailView({ movement, athleteId, onClose, onSav
                         {isKg ? `${e.rm1} kg` : formatPerformance(movement, e.value)}
                       </div>
                       {onDeleteEntry && (
-                        <button onClick={() => { if (confirm('Supprimer cette performance ?')) onDeleteEntry(e.id) }}
+                        <button onClick={async () => { if (await confirmer('Supprimer cette performance ?')) onDeleteEntry(e.id) }}
                           style={{ background: 'none', border: 'none', fontSize: 15, cursor: 'pointer', color: 'var(--text3)', padding: '0 2px', flexShrink: 0 }}>×</button>
                       )}
                     </div>

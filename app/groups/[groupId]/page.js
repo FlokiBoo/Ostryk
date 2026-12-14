@@ -11,6 +11,7 @@ import { notifyAssigned } from '@/lib/notify'
 import { cloneTemplateToAthlete } from '@/lib/programTemplates'
 import { copieExercice } from '@/lib/copieExercice'
 import PanneauSeanceGroupe from '@/app/components/coach/PanneauSeanceGroupe'
+import { notifier, confirmer } from '@/lib/retours'
 
 function today() {
   const n = new Date()
@@ -235,7 +236,7 @@ export default function GroupDetailPage({ params }) {
     const { data, error } = await supabase.from('programs')
       .insert({ title: newTitle.trim(), coach_id: coachId, group_id: groupId, is_microcycle: false })
       .select().single()
-    if (error || !data) { alert('Erreur : ' + (error?.message || '')); return }
+    if (error || !data) { notifier('Erreur : ' + (error?.message || '')); return }
     await supabase.from('program_sessions').insert({ program_id: data.id, order_index: 0, title: 'Séance 1' })
     router.push(`/programs/templates/${data.id}`)
   }
@@ -261,7 +262,7 @@ export default function GroupDetailPage({ params }) {
     setTemplateActionBusy(template.id)
     const { error } = await supabase.from('group_program_templates')
       .insert({ group_id: groupId, program_id: template.id })
-    if (error) { alert('Erreur : ' + error.message); setTemplateActionBusy(null); return }
+    if (error) { notifier('Erreur : ' + error.message); setTemplateActionBusy(null); return }
     const { data: full } = await supabase.from('programs')
       .select('title, program_sessions(id, order_index, title)').eq('id', template.id).single()
     setLinkedTemplates(prev => [...prev, { program_id: template.id, programs: full }])
@@ -279,7 +280,7 @@ export default function GroupDetailPage({ params }) {
       templateProgramId: template.id, templateTitle: template.title, templateActivityType: template.activity_type,
       athleteId: null, coachId, groupId,
     })
-    if (!newProg) { alert('Erreur lors de la copie du template'); setTemplateActionBusy(null); return }
+    if (!newProg) { notifier('Erreur lors de la copie du template'); setTemplateActionBusy(null); return }
     router.push(`/programs/templates/${newProg.id}`)
   }
 
@@ -292,7 +293,7 @@ export default function GroupDetailPage({ params }) {
     const { data, error } = await supabase.from('program_sessions')
       .insert({ program_id: currentProgram.id, order_index: nextIndex, title: `Séance ${nextIndex + 1}` })
       .select().single()
-    if (error || !data) { alert('Erreur : ' + (error?.message || '')); return }
+    if (error || !data) { notifier('Erreur : ' + (error?.message || '')); return }
     setCurrentProgram(prev => ({ ...prev, program_sessions: [...(prev.program_sessions || []), data] }))
   }
 
@@ -326,7 +327,7 @@ export default function GroupDetailPage({ params }) {
     setSessionActionBusy(sessionId)
     const { data: s } = await supabase.from('program_sessions').select('*').eq('id', sessionId).single()
     const { data: exos } = await supabase.from('program_exercises').select('*').eq('program_session_id', sessionId).order('order_index')
-    if (!s) { alert('Séance introuvable'); setSessionActionBusy(null); return }
+    if (!s) { notifier('Séance introuvable'); setSessionActionBusy(null); return }
     const siblings = currentProgram?.id === programId
       ? (currentProgram.program_sessions || [])
       : (linkedTemplates.find(l => l.program_id === programId)?.programs?.program_sessions || [])
@@ -342,12 +343,12 @@ export default function GroupDetailPage({ params }) {
         materiel: s.materiel || null, week_number: s.week_number, day_of_week: s.day_of_week,
       })
       .select().single()
-    if (error || !newSession) { alert('Erreur duplication : ' + (error?.message || '')); setSessionActionBusy(null); return }
+    if (error || !newSession) { notifier('Erreur duplication : ' + (error?.message || '')); setSessionActionBusy(null); return }
     if ((exos || []).length) {
       const { error: insErr } = await supabase.from('program_exercises').insert(exos.map((e, j) => copieExercice(e, {
         program_session_id: newSession.id, order_index: j,
       })))
-      if (insErr) { alert('Erreur duplication des exercices : ' + insErr.message); setSessionActionBusy(null); return }
+      if (insErr) { notifier('Erreur duplication des exercices : ' + insErr.message); setSessionActionBusy(null); return }
     }
     appendSessionToState(programId, newSession)
     setSessionActionBusy(null)
@@ -357,7 +358,7 @@ export default function GroupDetailPage({ params }) {
   // app/programs/[athleteId]/[programId]/page.js#deleteSessionCascade) : une séance liée
   // (source_session_id) déjà validée par un client (program_completions) est préservée.
   const deleteGroupSession = async (programId, sessionId) => {
-    if (!confirm('Supprimer cette séance ? Elle sera aussi supprimée chez les clients à qui ce programme est lié (sauf s\'ils l\'ont déjà validée).')) return
+    if (!(await confirmer('Supprimer cette séance ? Elle sera aussi supprimée chez les clients à qui ce programme est lié (sauf s\'ils l\'ont déjà validée).'))) return
     setSessionActionBusy(sessionId)
     const { data: linked } = await supabase.from('program_sessions').select('id').eq('source_session_id', sessionId)
     for (const l of (linked || [])) {
@@ -449,7 +450,7 @@ export default function GroupDetailPage({ params }) {
     const { error } = kind === 'template'
       ? await supabase.from('group_program_templates').update({ finished_at: at }).eq('group_id', groupId).eq('program_id', programId)
       : await supabase.from('programs').update({ group_finished_at: at }).eq('id', programId)
-    if (error) { setFinishBusy(null); alert('Erreur : ' + error.message); return }
+    if (error) { setFinishBusy(null); notifier('Erreur : ' + error.message); return }
     setExpandedFinishedKey(null)
     if (kind === 'template') {
       setLinkedTemplates(prev => prev.map(l => l.program_id === programId ? { ...l, finished_at: at } : l))
@@ -468,19 +469,19 @@ export default function GroupDetailPage({ params }) {
   }
 
   const unlinkTemplate = async (programId) => {
-    if (!confirm('Retirer ce template du groupe ? Les copies déjà créées pour les membres restent intactes — seuls les futurs membres ne le recevront plus automatiquement.')) return
+    if (!(await confirmer('Retirer ce template du groupe ? Les copies déjà créées pour les membres restent intactes — seuls les futurs membres ne le recevront plus automatiquement.'))) return
     await supabase.from('group_program_templates').delete().eq('group_id', groupId).eq('program_id', programId)
     setLinkedTemplates(prev => prev.filter(l => l.program_id !== programId))
   }
 
   const fanOutToGroup = async (program) => {
-    if (!members.length) { alert('Ce groupe n\'a aucun membre.'); return }
+    if (!members.length) { notifier('Ce groupe n\'a aucun membre.'); return }
     setFanningOut(program.id)
     const coachId = await getCoachId()
     const batchId = crypto.randomUUID()
     await copyProgramToAthletes(program, members.map(m => m.id), { coachId, groupId, batchId })
     setFanningOut(null)
-    alert(`"${program.title}" a été copié pour ${members.length} membre${members.length > 1 ? 's' : ''}.`)
+    notifier(`"${program.title}" a été copié pour ${members.length} membre${members.length > 1 ? 's' : ''}.`)
   }
 
   const startCoaching = (sessionId) => {
@@ -491,7 +492,7 @@ export default function GroupDetailPage({ params }) {
   const updateGroupVisibility = async (programId, visibility) => {
     setCurrentProgram(prev => prev && prev.id === programId ? { ...prev, group_visibility: visibility } : prev)
     const { error } = await supabase.from('programs').update({ group_visibility: visibility }).eq('id', programId)
-    if (error) alert('Erreur : ' + error.message)
+    if (error) notifier('Erreur : ' + error.message)
   }
 
   const activeTemplates = linkedTemplates.filter(l => !l.finished_at)

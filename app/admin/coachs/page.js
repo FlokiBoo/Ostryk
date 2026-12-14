@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react'
 import { supabase } from '@/lib/supabase'
 import Link from 'next/link'
 import AthletesSidebar from '@/app/components/AthletesSidebar'
+import { confirmer } from '@/lib/retours'
 
 export default function AdminCoachsPage() {
   const [checking, setChecking] = useState(true)
@@ -66,9 +67,9 @@ export default function AdminCoachsPage() {
 
   const basculerActif = async (c) => {
     const action = c.actif ? 'désactiver' : 'réactiver'
-    if (!window.confirm(c.actif
+    if (!(await confirmer(c.actif
       ? `Désactiver ${c.name || c.email} ? Il ne pourra plus se connecter. Ses clients et programmes sont conservés.`
-      : `Réactiver ${c.name || c.email} ?`)) return
+      : `Réactiver ${c.name || c.email} ?`))) return
     setError('')
     const res = await fetch('/api/admin/coachs', {
       method: 'PATCH',

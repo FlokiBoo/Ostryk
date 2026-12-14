@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { getCoachId } from '@/lib/coach'
 import ActivityTypeSelect from '@/app/components/ActivityTypeSelect'
+import { notifier } from '@/lib/retours'
 
 // Création d'un programme personnel depuis la fiche client : assigné à ce seul client (il n'apparaît
 // donc pas dans « Programmes »), puis ouverture directe de l'éditeur.
@@ -21,7 +22,7 @@ export default function CreerProgrammeClient({ athleteId, athleteNom, onFermer, 
       .insert({ athlete_id: athleteId, title: titre.trim(), coach_id: coachId, activity_type: activite, visible_client: visibleClient })
       .select().single()
     if (!data) {
-      alert('Erreur : ' + (error?.message || 'impossible de créer le programme'))
+      notifier('Erreur : ' + (error?.message || 'impossible de créer le programme'))
       setEnCours(false)
       return
     }

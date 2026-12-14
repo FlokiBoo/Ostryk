@@ -4,6 +4,7 @@ import { useState, useRef } from 'react'
 import PhotoAngleCapture from './PhotoAngleCapture'
 import { supabase } from '@/lib/supabase'
 import { getCoachId } from '@/lib/coach'
+import { notifier, confirmer, demander } from '@/lib/retours'
 
 const BUCKET = 'joint-test-photos'
 
@@ -24,10 +25,10 @@ export default function QuickAngleModal({ onClose }) {
 
   const handleBack = async () => {
     if (angle == null || saving) { onClose(); return }
-    if (!window.confirm(`Sauvegarder cette mesure (${angle.toFixed(1)}°) dans une fiche test ?`)) { onClose(); return }
-    const name = window.prompt('Nom de cette fiche test (ex: "Cliente Insta — épaule D") ?')
+    if (!(await confirmer(`Sauvegarder cette mesure (${angle.toFixed(1)}°) dans une fiche test ?`))) { onClose(); return }
+    const name = await demander('Nom de cette fiche test (ex: "Cliente Insta — épaule D") ?')
     if (!name || !name.trim()) { onClose(); return }
-    const side = window.prompt('Côté mesuré ? Tape D ou G', 'D')
+    const side = await demander('Côté mesuré ? Tape D ou G', 'D')
     const sideField = (side || '').trim().toUpperCase() === 'G' ? 'value_g' : 'value_d'
 
     setSaving(true)
@@ -35,7 +36,7 @@ export default function QuickAngleModal({ onClose }) {
     const { data: athlete, error: athErr } = await supabase.from('athletes')
       .insert({ coach_id: coachId, name: name.trim(), is_test: true, token: crypto.randomUUID() })
       .select().single()
-    if (athErr) { alert('Erreur : ' + athErr.message); setSaving(false); onClose(); return }
+    if (athErr) { notifier('Erreur : ' + athErr.message); setSaving(false); onClose(); return }
 
     let photoPath = null
     if (snapshot?.blob) {
