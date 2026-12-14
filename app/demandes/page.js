@@ -54,7 +54,7 @@ export default function DemandesPage() {
       <div className="coach-main" style={{ paddingBottom: 40 }}>
         <div style={{ background: 'var(--bg)', borderBottom: '1px solid var(--border)', padding: '14px 16px', position: 'sticky', top: 0, zIndex: 10 }}>
           <div style={{ fontFamily: 'var(--font-title)', color: 'var(--title)', fontWeight: 700, fontSize: 18 }}>Demandes</div>
-          <div style={{ fontSize: 11, color: 'var(--text3)' }}>{pending.length} en attente</div>
+          <div style={{ fontSize: 12, color: 'var(--text3)' }}>{pending.length} en attente</div>
         </div>
 
         <div style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 10, maxWidth: 640 }}>
@@ -74,14 +74,14 @@ export default function DemandesPage() {
                     <div style={{ fontWeight: 700, fontSize: 15 }}>{r.customer_name}</div>
                     <div style={{ fontSize: 12, color: 'var(--text3)' }}>{r.customer_email}</div>
                   </div>
-                  <span style={{ fontSize: 11, fontWeight: 700, background: status.bg, color: status.color, border: `1px solid ${status.border}`, borderRadius: 20, padding: '3px 10px', flexShrink: 0 }}>
+                  <span style={{ fontSize: 12, fontWeight: 700, background: status.bg, color: status.color, border: `1px solid ${status.border}`, borderRadius: 20, padding: '3px 10px', flexShrink: 0 }}>
                     {status.label}
                   </span>
                 </div>
                 <div style={{ fontSize: 13, color: 'var(--text2)' }}>
                   <strong>{offer?.label || r.offer_key}</strong> — {offer?.amount}€ ({r.payment_plan === '3x' ? '3x sans frais' : 'en 1 fois'})
                 </div>
-                <div style={{ fontSize: 11, color: 'var(--text3)' }}>
+                <div style={{ fontSize: 12, color: 'var(--text3)' }}>
                   Demandé le {new Date(r.created_at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}
                 </div>
 

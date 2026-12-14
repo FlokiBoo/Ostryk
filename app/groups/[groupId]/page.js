@@ -515,7 +515,7 @@ export default function GroupDetailPage({ params }) {
             <Link href="/groups" style={{ fontSize: 22, color: 'var(--text2)', textDecoration: 'none' }}>←</Link>
             <div style={{ flex: 1 }}>
               <div style={{ fontFamily: 'var(--font-title)', color: 'var(--title)', fontWeight: 700, fontSize: 18, display: 'flex', alignItems: 'center', gap: 8 }}><UsersThree size={17} /> {group?.name}</div>
-              <div style={{ fontSize: 11, color: 'var(--text3)' }}>
+              <div style={{ fontSize: 12, color: 'var(--text3)' }}>
                 {members.length} membre{members.length !== 1 ? 's' : ''}{members.length > 0 && ` · ${members.map(m => m.name).join(', ')}`}
               </div>
             </div>
@@ -535,7 +535,7 @@ export default function GroupDetailPage({ params }) {
               width: '100%', textAlign: 'left', background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'inherit',
               padding: 16, display: 'flex', alignItems: 'center', gap: 8,
             }}>
-              <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px', flex: 1 }}>
+              <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px', flex: 1 }}>
                 <User size={11} style={{ verticalAlign: -1, marginRight: 4 }} />Membres ({members.length})
               </div>
               <span style={{ color: 'var(--text3)', fontSize: 13 }}>{membersExpanded ? '▲' : '▼'}</span>
@@ -568,14 +568,14 @@ export default function GroupDetailPage({ params }) {
           {/* Bilan de présence */}
           <div style={{ background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 'var(--rl)', padding: 16 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10, flexWrap: 'wrap' }}>
-              <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px', display: 'flex', alignItems: 'center', gap: 5 }}>
+              <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px', display: 'flex', alignItems: 'center', gap: 5 }}>
                 <CalendarBlank size={13} /> Bilan
               </div>
               <div style={{ display: 'flex', gap: 4 }}>
                 {[{ key: 'month', label: 'Mois' }, { key: 'year', label: 'Année' }].map(o => (
                   <button key={o.key} onClick={() => setPeriodMode(o.key)} style={{
                     background: periodMode === o.key ? 'var(--green)' : 'var(--bg2)', color: periodMode === o.key ? '#fff' : 'var(--text3)',
-                    border: 'none', borderRadius: 20, padding: '3px 10px', fontSize: 11, fontWeight: 700, cursor: 'pointer',
+                    border: 'none', borderRadius: 20, padding: '3px 10px', fontSize: 12, fontWeight: 700, cursor: 'pointer',
                   }}>
                     {o.label}
                   </button>
@@ -586,7 +586,7 @@ export default function GroupDetailPage({ params }) {
                   {[{ key: 'scolaire', label: 'Scolaire' }, { key: 'civile', label: 'Civile' }].map(o => (
                     <button key={o.key} onClick={() => setYearMode(o.key)} style={{
                       background: yearMode === o.key ? 'var(--green-light)' : 'var(--bg2)', color: yearMode === o.key ? 'var(--green)' : 'var(--text3)',
-                      border: '1px solid ' + (yearMode === o.key ? '#B8EAD8' : 'var(--border2)'), borderRadius: 20, padding: '3px 10px', fontSize: 11, fontWeight: 700, cursor: 'pointer',
+                      border: '1px solid ' + (yearMode === o.key ? '#B8EAD8' : 'var(--border2)'), borderRadius: 20, padding: '3px 10px', fontSize: 12, fontWeight: 700, cursor: 'pointer',
                     }}>
                       {o.label}
                     </button>
@@ -634,7 +634,7 @@ export default function GroupDetailPage({ params }) {
                     }}>
                       <div style={{ flex: 1, minWidth: 0 }}>
                         <div style={{ fontWeight: 700, fontSize: 14 }}>{run.title || 'Séance'}</div>
-                        <div style={{ fontSize: 11, color: 'var(--text3)', marginTop: 2 }}>{formatDateFr(run.date)} · {stats?.details.length || 0} présent{(stats?.details.length || 0) !== 1 ? 's' : ''}</div>
+                        <div style={{ fontSize: 12, color: 'var(--text3)', marginTop: 2 }}>{formatDateFr(run.date)} · {stats?.details.length || 0} présent{(stats?.details.length || 0) !== 1 ? 's' : ''}</div>
                       </div>
                       <div style={{ display: 'flex', gap: 12, fontSize: 12, fontWeight: 700, flexShrink: 0 }}>
                         <span style={{ color: 'var(--text2)' }}>😤 {stats?.avgDifficulty != null ? stats.avgDifficulty.toFixed(1) : '—'}</span>
@@ -645,7 +645,7 @@ export default function GroupDetailPage({ params }) {
                     {isExpanded && (
                       <div style={{ borderTop: '1px solid var(--border)', padding: '10px 16px', display: 'flex', flexDirection: 'column', gap: 8 }}>
                         <button onClick={() => router.push(`/groups/${groupId}/session/${run.source_session_id}?date=${run.date}`)}
-                          style={{ alignSelf: 'flex-start', background: 'var(--bg2)', border: '1px solid var(--border2)', borderRadius: 20, padding: '5px 12px', fontSize: 11, fontWeight: 700, color: 'var(--text2)', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 5 }}>
+                          style={{ alignSelf: 'flex-start', background: 'var(--bg2)', border: '1px solid var(--border2)', borderRadius: 20, padding: '5px 12px', fontSize: 12, fontWeight: 700, color: 'var(--text2)', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 5 }}>
                           <PencilSimple size={11} /> Modifier mon retour et les présents
                         </button>
                         {run.coach_note && (
@@ -659,11 +659,11 @@ export default function GroupDetailPage({ params }) {
                               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                                 <span style={{ flex: 1, fontWeight: 700, fontSize: 13 }}>{athleteName}</span>
                                 {!c ? (
-                                  <span style={{ fontSize: 11, color: 'var(--text3)', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 4 }}><Hourglass size={11} /> En attente</span>
+                                  <span style={{ fontSize: 12, color: 'var(--text3)', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 4 }}><Hourglass size={11} /> En attente</span>
                                 ) : c.skipped ? (
-                                  <span style={{ fontSize: 11, color: 'var(--text3)', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 4 }}><SkipForward size={11} /> Sautée</span>
+                                  <span style={{ fontSize: 12, color: 'var(--text3)', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 4 }}><SkipForward size={11} /> Sautée</span>
                                 ) : (
-                                  <span style={{ fontSize: 11, fontWeight: 700, display: 'flex', gap: 8 }}>
+                                  <span style={{ fontSize: 12, fontWeight: 700, display: 'flex', gap: 8 }}>
                                     <span>😤 {c.difficulty ?? '—'}</span>
                                     <span style={{ color: 'var(--green)' }}>😊 {c.pleasure ?? '—'}</span>
                                   </span>
@@ -687,7 +687,7 @@ export default function GroupDetailPage({ params }) {
           {/* Programme en cours */}
           <div style={{ background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 'var(--rl)', padding: 16 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
-              <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px', flex: 1, display: 'flex', alignItems: 'center', gap: 5 }}><ClipboardText size={13} /> Cycle d&apos;entraînement en cours</div>
+              <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px', flex: 1, display: 'flex', alignItems: 'center', gap: 5 }}><ClipboardText size={13} /> Cycle d&apos;entraînement en cours</div>
               {!creatingProgram && (
                 <div style={{ display: 'flex', gap: 12 }}>
                   <button onClick={openTemplatePicker} style={{ background: 'none', border: 'none', color: 'var(--green)', fontSize: 12, fontWeight: 700, cursor: 'pointer', padding: 0 }}>+ Depuis un template</button>
@@ -747,7 +747,7 @@ export default function GroupDetailPage({ params }) {
                   </button>
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 10 }}>
-                  <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px' }}>Visible pour</span>
+                  <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px' }}>Visible pour</span>
                   <div style={{ display: 'flex', gap: 4 }}>
                     {[
                       { key: 'none', label: 'Personne' },
@@ -759,7 +759,7 @@ export default function GroupDetailPage({ params }) {
                         <button key={opt.key} onClick={() => updateGroupVisibility(currentProgram.id, opt.key)} style={{
                           background: active ? 'var(--green)' : 'var(--bg2)', color: active ? '#fff' : 'var(--text2)',
                           border: active ? 'none' : '1px solid var(--border2)', borderRadius: 20, padding: '4px 10px',
-                          fontSize: 11, fontWeight: 700, cursor: 'pointer',
+                          fontSize: 12, fontWeight: 700, cursor: 'pointer',
                         }}>
                           {opt.label}
                         </button>
@@ -787,7 +787,7 @@ export default function GroupDetailPage({ params }) {
           {/* Cycles terminés : repliés, dépliables à la flèche */}
           {finishedCycles.length > 0 && (
             <div style={{ background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 'var(--rl)', padding: 16 }}>
-              <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 10, display: 'flex', alignItems: 'center', gap: 5 }}>
+              <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 10, display: 'flex', alignItems: 'center', gap: 5 }}>
                 <CheckCircle size={13} /> Cycles terminés ({finishedCycles.length})
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -883,7 +883,7 @@ export default function GroupDetailPage({ params }) {
               if (!upcoming.length) return null
               return (
                 <div key={key} style={{ marginBottom: 14 }}>
-                  <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 6 }}>{label} · {prog.title}</div>
+                  <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 6 }}>{label} · {prog.title}</div>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                     {upcoming.map((s, i) => {
                       const ranToday = ranTodaySessionIds.has(s.id)
@@ -891,7 +891,7 @@ export default function GroupDetailPage({ params }) {
                         <button key={s.id} onClick={() => startCoaching(s.id)} style={{ display: 'flex', alignItems: 'center', gap: 8, background: ranToday ? '#FEF3C7' : 'var(--bg2)', border: ranToday ? '1px solid #FDE68A' : '1px solid var(--border2)', borderRadius: 'var(--r)', padding: '10px 12px', fontSize: 13, fontWeight: 600, color: 'var(--text)', cursor: 'pointer', textAlign: 'left' }}>
                           <span style={{ color: 'var(--text3)', fontWeight: 700 }}>{i + 1}</span>
                           <span style={{ flex: 1 }}>{s.title || `Séance ${i + 1}`}</span>
-                          {ranToday && <span style={{ fontSize: 11, fontWeight: 700, color: '#92400E' }}>Déjà lancée aujourd&apos;hui</span>}
+                          {ranToday && <span style={{ fontSize: 12, fontWeight: 700, color: '#92400E' }}>Déjà lancée aujourd&apos;hui</span>}
                         </button>
                       )
                     })}

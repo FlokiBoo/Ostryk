@@ -10,7 +10,7 @@ const inputStyle = {
   fontSize: 13, outline: 'none', background: 'var(--bg)', color: 'var(--text)',
   fontFamily: 'inherit',
 }
-const labelStyle = { fontSize: 10, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 4 }
+const labelStyle = { fontSize: 12, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 4 }
 
 function FoodPicker({ label, value, onChange, placeholder }) {
   const [query, setQuery] = useState('')
@@ -39,7 +39,7 @@ function FoodPicker({ label, value, onChange, placeholder }) {
       {value ? (
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: 'var(--green-light)', border: '1px solid var(--green)', borderRadius: 6, padding: '7px 10px' }}>
           <div style={{ flex: 1, fontSize: 13, fontWeight: 700, color: 'var(--green)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{value.name}</div>
-          <div style={{ fontSize: 10, color: 'var(--text3)', flexShrink: 0 }}>P{value.protein} L{value.fat} G{value.carbs}/100g</div>
+          <div style={{ fontSize: 12, color: 'var(--text3)', flexShrink: 0 }}>P{value.protein} L{value.fat} G{value.carbs}/100g</div>
           <button onClick={() => onChange(null)} style={{ background: 'none', border: 'none', color: 'var(--text3)', cursor: 'pointer', fontSize: 14, flexShrink: 0 }}>✕</button>
         </div>
       ) : (
@@ -63,16 +63,16 @@ function FoodPicker({ label, value, onChange, placeholder }) {
                 <button key={r.id} onClick={() => { onChange(r); setOpen(false); setQuery('') }}
                   style={{ display: 'block', width: '100%', textAlign: 'left', background: 'none', border: 'none', borderBottom: '1px solid var(--border)', padding: '8px 10px', cursor: 'pointer' }}>
                   <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text)' }}>{r.name}</div>
-                  <div style={{ fontSize: 10, color: 'var(--text3)' }}>P{r.protein} · L{r.fat} · G{r.carbs} /100g</div>
+                  <div style={{ fontSize: 12, color: 'var(--text3)' }}>P{r.protein} · L{r.fat} · G{r.carbs} /100g</div>
                 </button>
               ))}
             </div>
           )}
           {open && results.length === 0 && !searching && (
-            <div style={{ fontSize: 11, color: 'var(--text3)', marginTop: 4 }}>Aucun résultat, essaie un autre terme.</div>
+            <div style={{ fontSize: 12, color: 'var(--text3)', marginTop: 4 }}>Aucun résultat, essaie un autre terme.</div>
           )}
           {error && (
-            <div style={{ fontSize: 11, color: '#DC2626', marginTop: 4 }}>{error}</div>
+            <div style={{ fontSize: 12, color: '#DC2626', marginTop: 4 }}>{error}</div>
           )}
         </>
       )}
@@ -209,7 +209,7 @@ export default function MealPlannerWizard() {
                 Calculer les calories cibles
               </button>
               {calorieResult && (
-                <div style={{ fontSize: 11, color: 'var(--text3)' }}>
+                <div style={{ fontSize: 12, color: 'var(--text3)' }}>
                   Métabolisme de base : {calorieResult.bmr} kcal · Maintenance : {calorieResult.tdee} kcal → Cible appliquée ci-dessous : {calorieResult.target} kcal
                 </div>
               )}
@@ -226,15 +226,15 @@ export default function MealPlannerWizard() {
               </div>
               <div style={{ display: 'flex', gap: 10 }}>
                 <div style={{ flex: 1 }}>
-                  <div style={{ fontSize: 11, color: 'var(--text3)', marginBottom: 2 }}>Protéines</div>
+                  <div style={{ fontSize: 12, color: 'var(--text3)', marginBottom: 2 }}>Protéines</div>
                   <input type="number" value={profile.pctProtein} onChange={e => setProfile(p => ({ ...p, pctProtein: e.target.value }))} style={inputStyle} />
                 </div>
                 <div style={{ flex: 1 }}>
-                  <div style={{ fontSize: 11, color: 'var(--text3)', marginBottom: 2 }}>Lipides</div>
+                  <div style={{ fontSize: 12, color: 'var(--text3)', marginBottom: 2 }}>Lipides</div>
                   <input type="number" value={profile.pctFat} onChange={e => setProfile(p => ({ ...p, pctFat: e.target.value }))} style={inputStyle} />
                 </div>
                 <div style={{ flex: 1 }}>
-                  <div style={{ fontSize: 11, color: 'var(--text3)', marginBottom: 2 }}>Glucides</div>
+                  <div style={{ fontSize: 12, color: 'var(--text3)', marginBottom: 2 }}>Glucides</div>
                   <input type="number" value={profile.pctCarbs} onChange={e => setProfile(p => ({ ...p, pctCarbs: e.target.value }))} style={inputStyle} />
                 </div>
               </div>
@@ -271,7 +271,7 @@ export default function MealPlannerWizard() {
                 <input type="number" min={1} value={structure.weeks} onChange={e => setStructure(s => ({ ...s, weeks: Math.max(1, Number(e.target.value)) }))} style={inputStyle} />
               </div>
             </div>
-            <div style={{ fontSize: 11, color: 'var(--text3)' }}>
+            <div style={{ fontSize: 12, color: 'var(--text3)' }}>
               Tous les repas (petit déj, déjeuner, dîner, collations) piochent au hasard chaque jour dans les mêmes pools de 3 aliments par rôle, définis à l&apos;étape suivante.
             </div>
             <div>
@@ -288,7 +288,7 @@ export default function MealPlannerWizard() {
         {step === 3 && (
           <div style={{ maxWidth: 640, display: 'flex', flexDirection: 'column', gap: 24 }}>
 
-            <div style={{ fontSize: 11, color: 'var(--text3)' }}>
+            <div style={{ fontSize: 12, color: 'var(--text3)' }}>
               Un seul pool d&apos;aliments, utilisé pour tous les repas : chaque jour, un aliment est tiré au sort par rôle (protéine, lipide, légume, glucide).
             </div>
 
@@ -305,7 +305,7 @@ export default function MealPlannerWizard() {
                   <div>
                     <FoodPicker label="Protéine dédiée petit déj (4e choix)" value={pools.breakfastProtein} onChange={v => setPools(p => ({ ...p, breakfastProtein: v }))} />
                     <button onClick={() => { setPools(p => ({ ...p, breakfastProtein: null })); setShowBreakfastProtein(false) }}
-                      style={{ marginTop: 6, background: 'none', border: 'none', color: 'var(--text3)', fontSize: 11, cursor: 'pointer', padding: 0 }}>
+                      style={{ marginTop: 6, background: 'none', border: 'none', color: 'var(--text3)', fontSize: 12, cursor: 'pointer', padding: 0 }}>
                       Retirer — revenir au tirage parmi les 3 protéines
                     </button>
                   </div>
@@ -357,7 +357,7 @@ export default function MealPlannerWizard() {
                         {m.fruitOrVeg?.food && <span>{m.fruitOrVeg.food.name} ({m.fruitOrVeg.label}) — {m.fruitOrVeg.qty}g</span>}
                       </div>
                       {m.warnings.length > 0 && (
-                        <div style={{ marginTop: 3, color: '#DC2626', fontSize: 11, display: 'flex', alignItems: 'center', gap: 4 }}><Warning size={11} /> {m.warnings.join(' · ')}</div>
+                        <div style={{ marginTop: 3, color: '#DC2626', fontSize: 12, display: 'flex', alignItems: 'center', gap: 4 }}><Warning size={11} /> {m.warnings.join(' · ')}</div>
                       )}
                     </div>
                   ))}

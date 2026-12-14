@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
+import { usePathname } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
 import { getCoachId } from '@/lib/coach'
 import PasswordSettingsModal from './PasswordSettingsModal'
@@ -54,7 +55,29 @@ function formatDateShort(d) {
   })
 }
 
+// Pages rattachées à une entrée du menu sans en partager le préfixe d'URL : la fiche client,
+// sa semaine et l'ancien éditeur par jour relèvent de « Clients ».
+const PREFIXES_ASSOCIES = {
+  '/athletes': ['/semaine', '/programme/'],
+}
+
 export default function AthletesSidebar({ athleteId, date = today() }) {
+  const pathname = usePathname() || ''
+  const estActif = (href) => {
+    if (href === '/') return pathname === '/'
+    const prefixes = [href, ...(PREFIXES_ASSOCIES[href] || [])]
+    return prefixes.some(p => pathname === p || pathname.startsWith(p.endsWith('/') ? p : p + '/'))
+  }
+  const styleLien = (href) => {
+    const actif = estActif(href)
+    return {
+      display: 'flex', alignItems: 'center', gap: 8, padding: '8px 10px',
+      borderRadius: 'var(--r)', textDecoration: 'none', fontSize: 13, fontWeight: actif ? 700 : 600,
+      color: actif ? 'var(--bordeaux)' : 'var(--text2)',
+      background: actif ? 'var(--bordeaux-light)' : 'transparent',
+      boxShadow: actif ? 'inset 3px 0 0 var(--bordeaux)' : 'none',
+    }
+  }
   const [athletes, setAthletes] = useState([])
   const [isAdmin, setIsAdmin] = useState(false)
   const [wellness, setWellness] = useState({})
@@ -186,7 +209,7 @@ export default function AthletesSidebar({ athleteId, date = today() }) {
           fontSize: 20, cursor: 'pointer', boxShadow: '0 2px 12px rgba(0,0,0,0.2)',
           alignItems: 'center', justifyContent: 'center',
         }}
-        aria-label="Ouvrir la liste des sportifs"
+        aria-label="Ouvrir la liste des clients"
       >☰</button>
 
       {/* Backdrop */}
@@ -202,7 +225,7 @@ export default function AthletesSidebar({ athleteId, date = today() }) {
       <div style={{ padding: '16px 12px 10px', borderBottom: '1px solid var(--border)', flexShrink: 0, display: 'flex', alignItems: 'center', gap: 8 }}>
         <div style={{ flex: 1 }}>
           <div style={{ fontFamily: 'var(--font-title)', color: 'var(--title)', fontWeight: 700, fontSize: 16, marginBottom: 2 }}>OSTRYK</div>
-          <div style={{ fontSize: 11, color: 'var(--text3)', textTransform: 'capitalize' }}>
+          <div style={{ fontSize: 12, color: 'var(--text3)', textTransform: 'capitalize' }}>
             {formatDateShort(date)}
           </div>
         </div>
@@ -215,11 +238,7 @@ export default function AthletesSidebar({ athleteId, date = today() }) {
 
       {/* Navigation principale */}
       <div style={{ padding: '8px', borderBottom: '1px solid var(--border)', flexShrink: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
-        <Link href="/" onClick={e => { if (guardNavigation(e)) setOpen(false) }} style={{
-          display: 'flex', alignItems: 'center', gap: 8, padding: '8px 10px',
-          borderRadius: 'var(--r)', textDecoration: 'none', fontSize: 13, fontWeight: 600,
-          color: 'var(--text2)', background: 'transparent',
-        }}><House size={16} /> Tableau de bord</Link>
+        <Link href="/" onClick={e => { if (guardNavigation(e)) setOpen(false) }} style={styleLien('/')} aria-current={estActif('/') ? 'page' : undefined}><House size={16} /> Tableau de bord</Link>
 
         <div style={{ position: 'relative', margin: '2px 2px 4px' }}>
           <span style={{ position: 'absolute', left: 8, top: '50%', transform: 'translateY(-50%)', display: 'flex', color: 'var(--text3)' }}><MagnifyingGlass size={13} /></span>
@@ -228,7 +247,7 @@ export default function AthletesSidebar({ athleteId, date = today() }) {
             onChange={e => setSearch(e.target.value)}
             onFocus={() => setSearchFocused(true)}
             onBlur={() => setTimeout(() => setSearchFocused(false), 150)}
-            placeholder="Rechercher un sportif…"
+            placeholder="Rechercher un client…"
             style={{
               width: '100%', boxSizing: 'border-box', border: '1px solid var(--border2)', borderRadius: 'var(--r)',
               padding: '6px 8px 6px 26px', fontSize: 12, outline: 'none', background: 'var(--bg2)', color: 'var(--text)',
@@ -271,7 +290,7 @@ export default function AthletesSidebar({ athleteId, date = today() }) {
                       background: active ? 'var(--green)' : 'var(--bg2)',
                       color: active ? '#fff' : 'var(--text2)',
                       display: 'flex', alignItems: 'center', justifyContent: 'center',
-                      fontSize: 11, fontWeight: 800,
+                      fontSize: 12, fontWeight: 800,
                       border: seanceFaite ? '2px solid #22c55e' : '1px solid var(--border2)',
                     }}>
                       {initials(a.name)}
@@ -282,7 +301,7 @@ export default function AthletesSidebar({ athleteId, date = today() }) {
                       <div style={{ fontSize: 12, fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: active ? '#0D6B4F' : 'var(--text)', display: 'flex', alignItems: 'center', gap: 5 }}>
                         {a.name}
                         {a.is_coach && (
-                          <span style={{ fontSize: 9, fontWeight: 800, background: '#DBEAFE', color: '#1D4ED8', borderRadius: 10, padding: '1px 5px', flexShrink: 0 }}>COACH</span>
+                          <span style={{ fontSize: 12, fontWeight: 800, background: '#DBEAFE', color: '#1D4ED8', borderRadius: 10, padding: '1px 5px', flexShrink: 0 }}>COACH</span>
                         )}
                       </div>
                       {/* Dots bien-être sportif */}
@@ -292,20 +311,20 @@ export default function AthletesSidebar({ athleteId, date = today() }) {
                             const v = w[m.key]
                             if (!v) return null
                             return (
-                              <span key={m.key} style={{ fontSize: 10, fontWeight: 700, color: scoreColor(v, m.inverse) }}>
+                              <span key={m.key} style={{ fontSize: 12, fontWeight: 700, color: scoreColor(v, m.inverse) }}>
                                 {m.emoji}{v}
                               </span>
                             )
                           })}
                         </div>
                       ) : (
-                        <div style={{ fontSize: 10, color: 'var(--text3)', marginTop: 1 }}>{a.is_coach ? 'Coach' : 'Pas de données'}</div>
+                        <div style={{ fontSize: 12, color: 'var(--text3)', marginTop: 1 }}>{a.is_coach ? 'Coach' : 'Pas de données'}</div>
                       )}
                     </div>
 
                     {/* Badge séance faite */}
                     {seanceFaite && (
-                      <span style={{ fontSize: 11, color: '#22c55e', flexShrink: 0 }}>✓</span>
+                      <span style={{ fontSize: 12, color: '#22c55e', flexShrink: 0 }}>✓</span>
                     )}
                   </Link>
                 )
@@ -314,64 +333,32 @@ export default function AthletesSidebar({ athleteId, date = today() }) {
           )}
         </div>
 
-        <Link href="/athletes" onClick={e => { if (guardNavigation(e)) setOpen(false) }} style={{
-          display: 'flex', alignItems: 'center', gap: 8, padding: '8px 10px',
-          borderRadius: 'var(--r)', textDecoration: 'none', fontSize: 13, fontWeight: 600,
-          color: 'var(--text2)', background: 'transparent',
-        }}><User size={16} /> Sportifs</Link>
-        <Link href="/groups" onClick={e => { if (guardNavigation(e)) setOpen(false) }} style={{
-          display: 'flex', alignItems: 'center', gap: 8, padding: '8px 10px',
-          borderRadius: 'var(--r)', textDecoration: 'none', fontSize: 13, fontWeight: 600,
-          color: 'var(--text2)', background: 'transparent',
-        }}><UsersThree size={16} /> Groupes</Link>
-        <Link href="/assistant" onClick={e => { if (guardNavigation(e)) setOpen(false) }} style={{
-          display: 'flex', alignItems: 'center', gap: 8, padding: '8px 10px',
-          borderRadius: 'var(--r)', textDecoration: 'none', fontSize: 13, fontWeight: 600,
-          color: 'var(--text2)', background: 'transparent',
-        }}><Robot size={16} /> Assistant IA</Link>
+        <Link href="/athletes" onClick={e => { if (guardNavigation(e)) setOpen(false) }} style={styleLien('/athletes')} aria-current={estActif('/athletes') ? 'page' : undefined}><User size={16} /> Clients</Link>
+        <Link href="/groups" onClick={e => { if (guardNavigation(e)) setOpen(false) }} style={styleLien('/groups')} aria-current={estActif('/groups') ? 'page' : undefined}><UsersThree size={16} /> Groupes</Link>
+        <Link href="/assistant" onClick={e => { if (guardNavigation(e)) setOpen(false) }} style={styleLien('/assistant')} aria-current={estActif('/assistant') ? 'page' : undefined}><Robot size={16} /> Assistant IA</Link>
 
         <button onClick={() => toggleSection('coaching')} style={{
           display: 'flex', alignItems: 'center', gap: 4, width: '100%', background: 'none', border: 'none', cursor: 'pointer',
-          fontSize: 10, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.5px', padding: '10px 10px 2px', fontFamily: 'inherit',
+          fontSize: 12, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.5px', padding: '10px 10px 2px', fontFamily: 'inherit',
         }}>
-          <span style={{ transform: sectionsCollapsed.coaching ? 'rotate(-90deg)' : 'none', transition: 'transform .15s', display: 'inline-block', fontSize: 9 }}>▾</span>
+          <span style={{ transform: sectionsCollapsed.coaching ? 'rotate(-90deg)' : 'none', transition: 'transform .15s', display: 'inline-block', fontSize: 12 }}>▾</span>
           Coaching
         </button>
         {!sectionsCollapsed.coaching && (
           <>
-            <Link href="/programs" onClick={e => { if (guardNavigation(e)) setOpen(false) }} style={{
-              display: 'flex', alignItems: 'center', gap: 8, padding: '8px 10px',
-              borderRadius: 'var(--r)', textDecoration: 'none', fontSize: 13, fontWeight: 600,
-              color: 'var(--text2)', background: 'transparent',
-            }}><ClipboardText size={16} /> Programmes</Link>
-            <Link href="/workouts" onClick={e => { if (guardNavigation(e)) setOpen(false) }} style={{
-              display: 'flex', alignItems: 'center', gap: 8, padding: '8px 10px',
-              borderRadius: 'var(--r)', textDecoration: 'none', fontSize: 13, fontWeight: 600,
-              color: 'var(--text2)', background: 'transparent',
-            }}><Barbell size={16} /> Workouts</Link>
-            <Link href="/movements" onClick={e => { if (guardNavigation(e)) setOpen(false) }} style={{
-              display: 'flex', alignItems: 'center', gap: 8, padding: '8px 10px',
-              borderRadius: 'var(--r)', textDecoration: 'none', fontSize: 13, fontWeight: 600,
-              color: 'var(--text2)', background: 'transparent',
-            }}><BookOpen size={16} /> Bibliothèque d&apos;exercices</Link>
-            <Link href="/metrics" onClick={e => { if (guardNavigation(e)) setOpen(false) }} style={{
-              display: 'flex', alignItems: 'center', gap: 8, padding: '8px 10px',
-              borderRadius: 'var(--r)', textDecoration: 'none', fontSize: 13, fontWeight: 600,
-              color: 'var(--text2)', background: 'transparent',
-            }}><ChartLineUp size={16} /> Metrics</Link>
-            <Link href="/tips" onClick={e => { if (guardNavigation(e)) setOpen(false) }} style={{
-              display: 'flex', alignItems: 'center', gap: 8, padding: '8px 10px',
-              borderRadius: 'var(--r)', textDecoration: 'none', fontSize: 13, fontWeight: 600,
-              color: 'var(--text2)', background: 'transparent',
-            }}><Lightbulb size={16} /> Tips</Link>
+            <Link href="/programs" onClick={e => { if (guardNavigation(e)) setOpen(false) }} style={styleLien('/programs')} aria-current={estActif('/programs') ? 'page' : undefined}><ClipboardText size={16} /> Programmes</Link>
+            <Link href="/workouts" onClick={e => { if (guardNavigation(e)) setOpen(false) }} style={styleLien('/workouts')} aria-current={estActif('/workouts') ? 'page' : undefined}><Barbell size={16} /> Séances types</Link>
+            <Link href="/movements" onClick={e => { if (guardNavigation(e)) setOpen(false) }} style={styleLien('/movements')} aria-current={estActif('/movements') ? 'page' : undefined}><BookOpen size={16} /> Bibliothèque d&apos;exercices</Link>
+            <Link href="/metrics" onClick={e => { if (guardNavigation(e)) setOpen(false) }} style={styleLien('/metrics')} aria-current={estActif('/metrics') ? 'page' : undefined}><ChartLineUp size={16} /> Mesures</Link>
+            <Link href="/tips" onClick={e => { if (guardNavigation(e)) setOpen(false) }} style={styleLien('/tips')} aria-current={estActif('/tips') ? 'page' : undefined}><Lightbulb size={16} /> Conseils</Link>
           </>
         )}
 
         <button onClick={() => toggleSection('outils')} style={{
           display: 'flex', alignItems: 'center', gap: 4, width: '100%', background: 'none', border: 'none', cursor: 'pointer',
-          fontSize: 10, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.5px', padding: '10px 10px 2px', fontFamily: 'inherit',
+          fontSize: 12, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.5px', padding: '10px 10px 2px', fontFamily: 'inherit',
         }}>
-          <span style={{ transform: sectionsCollapsed.outils ? 'rotate(-90deg)' : 'none', transition: 'transform .15s', display: 'inline-block', fontSize: 9 }}>▾</span>
+          <span style={{ transform: sectionsCollapsed.outils ? 'rotate(-90deg)' : 'none', transition: 'transform .15s', display: 'inline-block', fontSize: 12 }}>▾</span>
           Outils
         </button>
         {!sectionsCollapsed.outils && (
@@ -391,79 +378,47 @@ export default function AthletesSidebar({ athleteId, date = today() }) {
 
         <button onClick={() => toggleSection('nutrition')} style={{
           display: 'flex', alignItems: 'center', gap: 4, width: '100%', background: 'none', border: 'none', cursor: 'pointer',
-          fontSize: 10, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.5px', padding: '10px 10px 2px', fontFamily: 'inherit',
+          fontSize: 12, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.5px', padding: '10px 10px 2px', fontFamily: 'inherit',
         }}>
-          <span style={{ transform: sectionsCollapsed.nutrition ? 'rotate(-90deg)' : 'none', transition: 'transform .15s', display: 'inline-block', fontSize: 9 }}>▾</span>
+          <span style={{ transform: sectionsCollapsed.nutrition ? 'rotate(-90deg)' : 'none', transition: 'transform .15s', display: 'inline-block', fontSize: 12 }}>▾</span>
           Nutrition
         </button>
         {!sectionsCollapsed.nutrition && (
           <>
-            <Link href="/nutrition/plans" onClick={e => { if (guardNavigation(e)) setOpen(false) }} style={{
-              display: 'flex', alignItems: 'center', gap: 8, padding: '8px 10px',
-              borderRadius: 'var(--r)', textDecoration: 'none', fontSize: 13, fontWeight: 600,
-              color: 'var(--text2)', background: 'transparent',
-            }}><CalendarBlank size={16} /> Plans</Link>
-            <Link href="/nutrition/recettes" onClick={e => { if (guardNavigation(e)) setOpen(false) }} style={{
-              display: 'flex', alignItems: 'center', gap: 8, padding: '8px 10px',
-              borderRadius: 'var(--r)', textDecoration: 'none', fontSize: 13, fontWeight: 600,
-              color: 'var(--text2)', background: 'transparent',
-            }}><CookingPot size={16} /> Recettes</Link>
-            <Link href="/nutrition/aliments" onClick={e => { if (guardNavigation(e)) setOpen(false) }} style={{
-              display: 'flex', alignItems: 'center', gap: 8, padding: '8px 10px',
-              borderRadius: 'var(--r)', textDecoration: 'none', fontSize: 13, fontWeight: 600,
-              color: 'var(--text2)', background: 'transparent',
-            }}><Carrot size={16} /> Aliments</Link>
-            <Link href="/meal-planner" onClick={e => { if (guardNavigation(e)) setOpen(false) }} style={{
-              display: 'flex', alignItems: 'center', gap: 8, padding: '8px 10px',
-              borderRadius: 'var(--r)', textDecoration: 'none', fontSize: 13, fontWeight: 600,
-              color: 'var(--text2)', background: 'transparent',
-            }}><ForkKnife size={16} /> Générateur de plan</Link>
+            <Link href="/nutrition/plans" onClick={e => { if (guardNavigation(e)) setOpen(false) }} style={styleLien('/nutrition/plans')} aria-current={estActif('/nutrition/plans') ? 'page' : undefined}><CalendarBlank size={16} /> Plans</Link>
+            <Link href="/nutrition/recettes" onClick={e => { if (guardNavigation(e)) setOpen(false) }} style={styleLien('/nutrition/recettes')} aria-current={estActif('/nutrition/recettes') ? 'page' : undefined}><CookingPot size={16} /> Recettes</Link>
+            <Link href="/nutrition/aliments" onClick={e => { if (guardNavigation(e)) setOpen(false) }} style={styleLien('/nutrition/aliments')} aria-current={estActif('/nutrition/aliments') ? 'page' : undefined}><Carrot size={16} /> Aliments</Link>
+            <Link href="/meal-planner" onClick={e => { if (guardNavigation(e)) setOpen(false) }} style={styleLien('/meal-planner')} aria-current={estActif('/meal-planner') ? 'page' : undefined}><ForkKnife size={16} /> Générateur de plan</Link>
           </>
         )}
 
         <button onClick={() => toggleSection('exercice')} style={{
           display: 'flex', alignItems: 'center', gap: 4, width: '100%', background: 'none', border: 'none', cursor: 'pointer',
-          fontSize: 10, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.5px', padding: '10px 10px 2px', fontFamily: 'inherit',
+          fontSize: 12, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.5px', padding: '10px 10px 2px', fontFamily: 'inherit',
         }}>
-          <span style={{ transform: sectionsCollapsed.exercice ? 'rotate(-90deg)' : 'none', transition: 'transform .15s', display: 'inline-block', fontSize: 9 }}>▾</span>
+          <span style={{ transform: sectionsCollapsed.exercice ? 'rotate(-90deg)' : 'none', transition: 'transform .15s', display: 'inline-block', fontSize: 12 }}>▾</span>
           Exercice
         </button>
         {!sectionsCollapsed.exercice && (
           <>
-            <Link href="/library/activations" onClick={e => { if (guardNavigation(e)) setOpen(false) }} style={{
-              display: 'flex', alignItems: 'center', gap: 8, padding: '8px 10px',
-              borderRadius: 'var(--r)', textDecoration: 'none', fontSize: 13, fontWeight: 600,
-              color: 'var(--text2)', background: 'transparent',
-            }}><Lightning size={16} /> Activations</Link>
+            <Link href="/library/activations" onClick={e => { if (guardNavigation(e)) setOpen(false) }} style={styleLien('/library/activations')} aria-current={estActif('/library/activations') ? 'page' : undefined}><Lightning size={16} /> Activations</Link>
           </>
         )}
 
         {isAdmin && (
         <button onClick={() => toggleSection('business')} style={{
           display: 'flex', alignItems: 'center', gap: 4, width: '100%', background: 'none', border: 'none', cursor: 'pointer',
-          fontSize: 10, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.5px', padding: '10px 10px 2px', fontFamily: 'inherit',
+          fontSize: 12, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.5px', padding: '10px 10px 2px', fontFamily: 'inherit',
         }}>
-          <span style={{ transform: sectionsCollapsed.business ? 'rotate(-90deg)' : 'none', transition: 'transform .15s', display: 'inline-block', fontSize: 9 }}>▾</span>
+          <span style={{ transform: sectionsCollapsed.business ? 'rotate(-90deg)' : 'none', transition: 'transform .15s', display: 'inline-block', fontSize: 12 }}>▾</span>
           Business
         </button>
         )}
         {isAdmin && !sectionsCollapsed.business && (
           <>
-            <Link href="/finances" onClick={e => { if (guardNavigation(e)) setOpen(false) }} style={{
-              display: 'flex', alignItems: 'center', gap: 8, padding: '8px 10px',
-              borderRadius: 'var(--r)', textDecoration: 'none', fontSize: 13, fontWeight: 600,
-              color: 'var(--text2)', background: 'transparent',
-            }}><Money size={16} /> Finances</Link>
-            <Link href="/demandes" onClick={e => { if (guardNavigation(e)) setOpen(false) }} style={{
-              display: 'flex', alignItems: 'center', gap: 8, padding: '8px 10px',
-              borderRadius: 'var(--r)', textDecoration: 'none', fontSize: 13, fontWeight: 600,
-              color: 'var(--text2)', background: 'transparent',
-            }}><EnvelopeSimple size={16} /> Demandes</Link>
-            <Link href="/admin/coachs" onClick={e => { if (guardNavigation(e)) setOpen(false) }} style={{
-              display: 'flex', alignItems: 'center', gap: 8, padding: '8px 10px',
-              borderRadius: 'var(--r)', textDecoration: 'none', fontSize: 13, fontWeight: 600,
-              color: 'var(--text2)', background: 'transparent',
-            }}><IdentificationBadge size={16} /> Coachs</Link>
+            <Link href="/finances" onClick={e => { if (guardNavigation(e)) setOpen(false) }} style={styleLien('/finances')} aria-current={estActif('/finances') ? 'page' : undefined}><Money size={16} /> Finances</Link>
+            <Link href="/demandes" onClick={e => { if (guardNavigation(e)) setOpen(false) }} style={styleLien('/demandes')} aria-current={estActif('/demandes') ? 'page' : undefined}><EnvelopeSimple size={16} /> Demandes</Link>
+            <Link href="/admin/coachs" onClick={e => { if (guardNavigation(e)) setOpen(false) }} style={styleLien('/admin/coachs')} aria-current={estActif('/admin/coachs') ? 'page' : undefined}><IdentificationBadge size={16} /> Coachs</Link>
           </>
         )}
       </div>

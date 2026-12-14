@@ -27,7 +27,7 @@ function formatDateFr(iso) {
 const FULLY_FREE_SESSIONS = 999
 
 const selectStyle = { padding: '7px 10px', border: '1px solid var(--border2)', borderRadius: 'var(--r)', fontSize: 13, background: 'var(--bg)', color: 'var(--text)', outline: 'none' }
-const selectLabelStyle = { fontSize: 10, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 4 }
+const selectLabelStyle = { fontSize: 12, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 4 }
 
 export default function ProgramsPage() {
   const [programs, setPrograms] = useState([])
@@ -216,7 +216,7 @@ export default function ProgramsPage() {
             <Link href="/" style={{ fontSize: 22, color: 'var(--text2)', textDecoration: 'none' }}>←</Link>
             <div style={{ flex: 1 }}>
               <div style={{ fontFamily: 'var(--font-title)', color: 'var(--title)', fontWeight: 700, fontSize: 18 }}>Programmes</div>
-              <div style={{ fontSize: 11, color: 'var(--text3)' }}>{allTemplates.length} programme{allTemplates.length !== 1 ? 's' : ''}</div>
+              <div style={{ fontSize: 12, color: 'var(--text3)' }}>{allTemplates.length} programme{allTemplates.length !== 1 ? 's' : ''}</div>
             </div>
             <Link href="/programs/new" style={{ background: 'var(--bordeaux)', color: '#fff', border: 'none', borderRadius: 20, padding: '7px 14px', fontSize: 13, fontWeight: 600, cursor: 'pointer', textDecoration: 'none' }}>
               + Programme
@@ -240,7 +240,7 @@ export default function ProgramsPage() {
                 <input
                   value={search}
                   onChange={e => setSearch(e.target.value)}
-                  placeholder="Rechercher un programme ou un sportif"
+                  placeholder="Rechercher un programme ou un client"
                   style={{ width: '100%', boxSizing: 'border-box', padding: '11px 12px 11px 36px', border: '1px solid var(--ostryk-border-input)', borderRadius: 'var(--r)', fontSize: 14, background: 'var(--bg)', color: 'var(--text)', outline: 'none' }}
                 />
               </div>
@@ -251,7 +251,7 @@ export default function ProgramsPage() {
                   <div style={selectLabelStyle}>Statut</div>
                   <select value={statusFilter} onChange={e => setStatusFilter(e.target.value)} style={selectStyle}>
                     <option value="">Tous</option>
-                    <option value="available">Disponible aux sportifs</option>
+                    <option value="available">Disponible aux clients</option>
                     <option value="template">Templates</option>
                     <option value="draft">Brouillons</option>
                   </select>
@@ -288,10 +288,10 @@ export default function ProgramsPage() {
                   <div style={{ minWidth: 780 }}>
                     {/* En-tête */}
                     <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 16px', borderBottom: '1px solid var(--border)', background: 'var(--bg2)' }}>
-                      <div style={{ flex: '2 1 260px', minWidth: 200, fontSize: 11, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px' }}>Programme</div>
-                      <div style={{ flex: '1 1 200px', minWidth: 160, fontSize: 11, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px' }}>Assigné à</div>
-                      <div style={{ flex: '0 0 130px', fontSize: 11, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px' }}>Objectif</div>
-                      <div style={{ flex: '0 0 110px', fontSize: 11, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px' }}>Créé le</div>
+                      <div style={{ flex: '2 1 260px', minWidth: 200, fontSize: 12, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px' }}>Programme</div>
+                      <div style={{ flex: '1 1 200px', minWidth: 160, fontSize: 12, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px' }}>Assigné à</div>
+                      <div style={{ flex: '0 0 130px', fontSize: 12, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px' }}>Objectif</div>
+                      <div style={{ flex: '0 0 110px', fontSize: 12, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px' }}>Créé le</div>
                       <div style={{ flex: '0 0 32px' }} />
                     </div>
 
@@ -316,7 +316,7 @@ export default function ProgramsPage() {
                             </div>
                             <div style={{ minWidth: 0 }}>
                               <Link href={href} style={{ fontWeight: 700, fontSize: 14, color: 'var(--green)', textDecoration: 'none' }}>{p.title}</Link>
-                              <div style={{ fontSize: 11, color: 'var(--text3)', display: 'flex', alignItems: 'center', gap: 4, marginTop: 2 }}>
+                              <div style={{ fontSize: 12, color: 'var(--text3)', display: 'flex', alignItems: 'center', gap: 4, marginTop: 2 }}>
                                 <CalendarBlank size={11} /> {nSessions} séance{nSessions !== 1 ? 's' : ''}{p.activity_type ? ` · ${p.activity_type}` : ''}
                               </div>
                             </div>
@@ -325,19 +325,19 @@ export default function ProgramsPage() {
                           {/* Assigné à */}
                           <div style={{ flex: '1 1 200px', minWidth: 160, display: 'flex', flexDirection: 'column', gap: 4 }}>
                             {p.available_to_clients && (
-                              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 11, fontWeight: 700, color: 'var(--green)' }}>
-                                <span style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--green)', flexShrink: 0 }} /> Disponible sportifs
+                              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 12, fontWeight: 700, color: 'var(--green)' }}>
+                                <span style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--green)', flexShrink: 0 }} /> Disponible clients
                               </span>
                             )}
                             {assignedCopies.length > 0 ? (
                               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
                                 {assignedCopies.slice(0, 3).map(c => (
-                                  <span key={c.id} style={{ display: 'inline-flex', alignItems: 'center', gap: 3, fontSize: 11, color: '#6D5F4D', background: 'var(--ostryk-border)', borderRadius: 20, padding: '2px 8px' }}>
+                                  <span key={c.id} style={{ display: 'inline-flex', alignItems: 'center', gap: 3, fontSize: 12, color: '#6D5F4D', background: 'var(--ostryk-border)', borderRadius: 20, padding: '2px 8px' }}>
                                     <User size={10} /> {c.athletes?.name || '—'}
                                   </span>
                                 ))}
                                 {assignedCopies.length > 3 && (
-                                  <span style={{ fontSize: 11, color: 'var(--text3)', padding: '2px 4px' }}>+{assignedCopies.length - 3}</span>
+                                  <span style={{ fontSize: 12, color: 'var(--text3)', padding: '2px 4px' }}>+{assignedCopies.length - 3}</span>
                                 )}
                               </div>
                             ) : (!p.available_to_clients && <span style={{ fontSize: 12, color: 'var(--text3)' }}>—</span>)}
@@ -394,7 +394,7 @@ export default function ProgramsPage() {
                                   )}
                                   {!p.athlete_id && (
                                     <button onClick={() => toggleAvailable(p)} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 10px', borderRadius: 6, fontSize: 13, color: p.available_to_clients ? '#B91C1C' : 'var(--text)', background: 'none', border: 'none', cursor: 'pointer', textAlign: 'left' }}>
-                                      {p.available_to_clients ? <><Prohibit size={14} /> Retirer de la sélection</> : <><Megaphone size={14} /> Rendre disponible aux sportifs</>}
+                                      {p.available_to_clients ? <><Prohibit size={14} /> Retirer de la sélection</> : <><Megaphone size={14} /> Rendre disponible aux clients</>}
                                     </button>
                                   )}
                                   {!p.athlete_id && p.available_to_clients && (
@@ -402,18 +402,18 @@ export default function ProgramsPage() {
                                       {isFullyFree ? (
                                         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
                                           <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--green)', display: 'inline-flex', alignItems: 'center', gap: 4 }}><Gift size={12} /> Gratuit</span>
-                                          <button onClick={() => saveFreeSessionsCount(p, '')} style={{ background: 'none', border: 'none', fontSize: 11, color: 'var(--text3)', cursor: 'pointer', padding: 0, textDecoration: 'underline' }}>
+                                          <button onClick={() => saveFreeSessionsCount(p, '')} style={{ background: 'none', border: 'none', fontSize: 12, color: 'var(--text3)', cursor: 'pointer', padding: 0, textDecoration: 'underline' }}>
                                             Limiter
                                           </button>
                                         </div>
                                       ) : (
                                         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                                          <span style={{ fontSize: 11, color: 'var(--text3)' }}>Séances gratuites :</span>
+                                          <span style={{ fontSize: 12, color: 'var(--text3)' }}>Séances gratuites :</span>
                                           <input type="number" min="0" placeholder="3"
                                             defaultValue={p.free_sessions_count ?? ''}
                                             onBlur={e => saveFreeSessionsCount(p, e.target.value)}
                                             style={{ width: 44, boxSizing: 'border-box', padding: '3px 6px', border: '1px solid var(--border2)', borderRadius: 6, fontSize: 12, outline: 'none', background: 'var(--bg2)', color: 'var(--text)' }} />
-                                          <button onClick={() => saveFreeSessionsCount(p, String(FULLY_FREE_SESSIONS))} style={{ background: 'none', border: 'none', fontSize: 11, color: 'var(--green)', cursor: 'pointer', padding: 0, fontWeight: 600 }}>
+                                          <button onClick={() => saveFreeSessionsCount(p, String(FULLY_FREE_SESSIONS))} style={{ background: 'none', border: 'none', fontSize: 12, color: 'var(--green)', cursor: 'pointer', padding: 0, fontWeight: 600 }}>
                                             Tout gratuit
                                           </button>
                                         </div>
@@ -510,7 +510,7 @@ export default function ProgramsPage() {
                       />
                       <span style={{ flex: 1, fontSize: 14, fontWeight: 600, color: selectedIds.includes(a.id) ? 'var(--green)' : 'var(--text)' }}>{a.name}</span>
                       {alreadyAssignedIds.has(a.id) && (
-                        <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--text3)', background: 'var(--bg)', border: '1px solid var(--border2)', borderRadius: 20, padding: '2px 8px', flexShrink: 0 }}>
+                        <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--text3)', background: 'var(--bg)', border: '1px solid var(--border2)', borderRadius: 20, padding: '2px 8px', flexShrink: 0 }}>
                           ✓ Déjà assigné
                         </span>
                       )}

@@ -89,25 +89,25 @@ export default function AlimentsPage() {
         {showCreate && (
           <div style={{ padding: '14px 24px', borderBottom: '1px solid var(--border)', background: '#F0FDF4', display: 'flex', gap: 10, alignItems: 'flex-end', flexWrap: 'wrap' }}>
             <div style={{ flex: 3, minWidth: 160 }}>
-              <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 4 }}>Nom *</div>
+              <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 4 }}>Nom *</div>
               <input ref={nameRef} value={newForm.name} onChange={e => setNewForm(f => ({ ...f, name: e.target.value }))}
                 onKeyDown={e => e.key === 'Enter' && create()}
                 placeholder="Ex: Blanc de poulet" style={inputStyle} />
             </div>
             <div style={{ flex: 1, minWidth: 90 }}>
-              <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 4 }}>Kcal /100g</div>
+              <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 4 }}>Kcal /100g</div>
               <input type="number" value={newForm.kcal_100g} onChange={e => setNewForm(f => ({ ...f, kcal_100g: e.target.value }))} style={inputStyle} />
             </div>
             <div style={{ flex: 1, minWidth: 90 }}>
-              <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 4 }}>Protéines /100g</div>
+              <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 4 }}>Protéines /100g</div>
               <input type="number" value={newForm.proteines_100g} onChange={e => setNewForm(f => ({ ...f, proteines_100g: e.target.value }))} style={inputStyle} />
             </div>
             <div style={{ flex: 1, minWidth: 90 }}>
-              <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 4 }}>Glucides /100g</div>
+              <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 4 }}>Glucides /100g</div>
               <input type="number" value={newForm.glucides_100g} onChange={e => setNewForm(f => ({ ...f, glucides_100g: e.target.value }))} style={inputStyle} />
             </div>
             <div style={{ flex: 1, minWidth: 90 }}>
-              <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 4 }}>Lipides /100g</div>
+              <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 4 }}>Lipides /100g</div>
               <input type="number" value={newForm.lipides_100g} onChange={e => setNewForm(f => ({ ...f, lipides_100g: e.target.value }))} style={inputStyle} />
             </div>
             <div style={{ display: 'flex', gap: 6, flexShrink: 0 }}>
@@ -145,7 +145,7 @@ export default function AlimentsPage() {
                   <div style={{ flex: 2, fontWeight: 700, fontSize: 13 }}>
                     {a.name}
                     {a.marque ? <span style={{ fontWeight: 500, color: 'var(--text3)' }}> · {a.marque}</span> : null}
-                    {a.source === 'off' ? <span title="Produit scanné, valeurs Open Food Facts" style={{ marginLeft: 6, fontSize: 10, fontWeight: 700, color: 'var(--text3)', border: '1px solid var(--border2)', borderRadius: 4, padding: '1px 4px' }}>scan</span> : null}
+                    {a.source === 'off' ? <span title="Produit scanné, valeurs Open Food Facts" style={{ marginLeft: 6, fontSize: 12, fontWeight: 700, color: 'var(--text3)', border: '1px solid var(--border2)', borderRadius: 4, padding: '1px 4px' }}>scan</span> : null}
                   </div>
                   <div style={{ flex: 1, fontSize: 12, color: 'var(--text3)' }}>{a.kcal_100g ?? '—'} kcal</div>
                   <div style={{ flex: 1, fontSize: 12, color: 'var(--text3)' }}>P {a.proteines_100g ?? '—'}g</div>

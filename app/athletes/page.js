@@ -256,25 +256,25 @@ export default function AthletesPage() {
           <div style={{ fontWeight: 700, fontSize: 14, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', display: 'flex', alignItems: 'center', gap: 6 }}>
             {a.name}
             {a.is_coach && (
-              <span style={{ fontSize: 9, fontWeight: 800, background: '#DBEAFE', color: '#1D4ED8', borderRadius: 10, padding: '1px 5px', flexShrink: 0 }}>COACH</span>
+              <span style={{ fontSize: 12, fontWeight: 800, background: '#DBEAFE', color: '#1D4ED8', borderRadius: 10, padding: '1px 5px', flexShrink: 0 }}>COACH</span>
             )}
             {a.is_test && (
-              <span style={{ fontSize: 9, fontWeight: 800, background: '#FEF3C7', color: '#92400E', borderRadius: 10, padding: '1px 5px', flexShrink: 0 }}>TEST</span>
+              <span style={{ fontSize: 12, fontWeight: 800, background: '#FEF3C7', color: '#92400E', borderRadius: 10, padding: '1px 5px', flexShrink: 0 }}>TEST</span>
             )}
             {a.subscription_status === 'active' && TIER_BADGES[a.subscription_tier] ? (
               <span style={{
-                fontSize: 9, fontWeight: 800, borderRadius: 10, padding: '1px 6px', flexShrink: 0,
+                fontSize: 12, fontWeight: 800, borderRadius: 10, padding: '1px 6px', flexShrink: 0,
                 color: TIER_BADGES[a.subscription_tier].color, background: TIER_BADGES[a.subscription_tier].bg,
               }}>
                 🏅 {TIER_BADGES[a.subscription_tier].label}
               </span>
-            ) : a.subscription_status !== 'active' && !a.is_coach && (
-              <span style={{ fontSize: 9, fontWeight: 700, background: 'var(--bg2)', color: 'var(--text3)', borderRadius: 10, padding: '1px 6px', flexShrink: 0 }}>
+            ) : a.subscription_status !== 'active' && !a.is_coach && !a.is_1to1_client && (
+              <span style={{ fontSize: 12, fontWeight: 700, background: 'var(--bg2)', color: 'var(--text3)', borderRadius: 10, padding: '1px 6px', flexShrink: 0 }}>
                 Non abonné
               </span>
             )}
-            <span style={{ fontSize: 10, color: 'var(--text3)', fontWeight: 600, marginLeft: 'auto', flexShrink: 0, whiteSpace: 'nowrap' }}>
-              {depuis(lastActivityByAthlete[a.id])}
+            <span style={{ fontSize: 12, color: 'var(--text3)', fontWeight: 600, marginLeft: 'auto', flexShrink: 0, whiteSpace: 'nowrap' }}>
+              {lastActivityByAthlete[a.id] ? `Activité ${depuis(lastActivityByAthlete[a.id])}` : 'Aucune activité'}
             </span>
           </div>
           {groupsByAthlete[a.id]?.length > 0 && (
@@ -291,7 +291,7 @@ export default function AthletesPage() {
                       display: 'flex', alignItems: 'center', gap: 3, flexShrink: 0,
                       background: g.isLeader ? 'var(--green)' : 'var(--bg2)', color: g.isLeader ? '#fff' : 'var(--text3)',
                       border: '1px solid ' + (g.isLeader ? 'var(--green)' : 'var(--border2)'), borderRadius: 20,
-                      padding: '2px 8px', fontSize: 10, fontWeight: 700, cursor: 'pointer',
+                      padding: '2px 8px', fontSize: 12, fontWeight: 700, cursor: 'pointer',
                     }}>
                     {g.isLeader ? '⭐' : '☆'} {g.groupName}
                   </button>
@@ -305,7 +305,7 @@ export default function AthletesPage() {
                 <span key={idx} style={{
                   flexShrink: 0, background: 'var(--bg2)', color: 'var(--text2)',
                   border: '1px solid var(--border2)', borderRadius: 20,
-                  padding: '2px 8px', fontSize: 10, fontWeight: 700,
+                  padding: '2px 8px', fontSize: 12, fontWeight: 700,
                 }}>
                   📋 {title}
                 </span>
@@ -338,9 +338,9 @@ export default function AthletesPage() {
 
         <div style={{ background: 'var(--bg)', borderBottom: '1px solid var(--border)', padding: '14px 16px', position: 'sticky', top: 0, zIndex: 10, display: 'flex', alignItems: 'center', gap: 10 }}>
           <div style={{ flex: 1 }}>
-            <div style={{ fontFamily: 'var(--font-title)', color: 'var(--title)', fontWeight: 700, fontSize: 18, marginBottom: 2 }}>👤 Sportifs</div>
+            <div style={{ fontFamily: 'var(--font-title)', color: 'var(--title)', fontWeight: 700, fontSize: 18, marginBottom: 2 }}>👤 Clients</div>
             <div style={{ fontSize: 12, color: 'var(--text3)' }}>
-              {(athletes || []).length} sportif{(athletes || []).length !== 1 ? 's' : ''} · {oneToOne.length} en suivi 1:1
+              {(athletes || []).length} client{(athletes || []).length !== 1 ? 's' : ''} · {oneToOne.length} en suivi 1:1
             </div>
           </div>
           <button onClick={openAdd} style={{ background: 'var(--green)', color: '#fff', border: 'none', borderRadius: 20, padding: '7px 14px', fontSize: 13, fontWeight: 700, cursor: 'pointer', flexShrink: 0 }}>
@@ -356,7 +356,7 @@ export default function AthletesPage() {
             <span style={{ fontSize: 18, flexShrink: 0 }}>🔗</span>
             <div style={{ flex: 1, minWidth: 0 }}>
               <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--green)' }}>Lien d&apos;inscription</div>
-              <div style={{ fontSize: 11, color: 'var(--text3)', marginTop: 1 }}>
+              <div style={{ fontSize: 12, color: 'var(--text3)', marginTop: 1 }}>
                 À envoyer aux personnes intéressées : elles arrivent sur la page de connexion / inscription.
               </div>
             </div>
@@ -373,7 +373,7 @@ export default function AthletesPage() {
             <input
               value={search}
               onChange={e => setSearch(e.target.value)}
-              placeholder="Rechercher un sportif…"
+              placeholder="Rechercher un client…"
               style={{ flex: 1, padding: '10px 12px', border: '1px solid var(--border2)', borderRadius: 'var(--r)', fontSize: 14, outline: 'none', background: 'var(--bg)', color: 'var(--text)' }}
             />
             <select value={sortBy} onChange={e => setSortBy(e.target.value)}
@@ -396,7 +396,7 @@ export default function AthletesPage() {
               alignSelf: 'flex-start', background: 'none', border: 'none', color: 'var(--text3)',
               fontSize: 12, fontWeight: 600, cursor: 'pointer', padding: '2px 0', textDecoration: 'underline',
             }}>
-              📦 {showArchived ? 'Masquer' : 'Afficher'} les sportifs archivés ({archivedAthletes.length})
+              📦 {showArchived ? 'Masquer' : 'Afficher'} les clients archivés ({archivedAthletes.length})
             </button>
           )}
           {showArchived && archivedAthletes.length > 0 && (
@@ -406,7 +406,7 @@ export default function AthletesPage() {
                   <div style={{
                     width: 30, height: 30, borderRadius: '50%', flexShrink: 0,
                     background: 'var(--bg2)', color: 'var(--text3)',
-                    display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, fontWeight: 800,
+                    display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, fontWeight: 800,
                   }}>
                     {initials(a.name)}
                   </div>
@@ -434,15 +434,15 @@ export default function AthletesPage() {
             <div style={{ color: 'var(--text3)', fontSize: 13, padding: '20px 0' }}>Chargement…</div>
           ) : filtered.length === 0 ? (
             <div style={{ textAlign: 'center', color: 'var(--text3)', padding: '60px 20px', border: '1px dashed var(--border2)', borderRadius: 'var(--rl)', background: 'var(--bg)' }}>
-              <div style={{ fontSize: 13 }}>Aucun sportif trouvé.</div>
+              <div style={{ fontSize: 13 }}>Aucun client trouvé.</div>
             </div>
           ) : (
             <>
-              <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--bordeaux)', textTransform: 'uppercase', letterSpacing: '0.4px' }}>
+              <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--bordeaux)', textTransform: 'uppercase', letterSpacing: '0.4px' }}>
                 Suivi 1:1 · {oneToOne.length}
               </div>
               {oneToOne.length === 0 ? (
-                <div style={{ fontSize: 12, color: 'var(--text3)', fontStyle: 'italic' }}>Aucun sportif en suivi 1:1 pour l&apos;instant.</div>
+                <div style={{ fontSize: 12, color: 'var(--text3)', fontStyle: 'italic' }}>Aucun client en suivi 1:1 pour l&apos;instant.</div>
               ) : (
                 <div style={{ background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 'var(--rl)', overflow: 'hidden' }}>
                   {oneToOne.map((a, i) => renderAthleteRow(a, i))}
@@ -453,10 +453,10 @@ export default function AthletesPage() {
                   par défaut, mais toujours après la section prioritaire ci-dessus. */}
               <button onClick={() => setOthersOpen(v => !v)} style={{
                 display: 'flex', alignItems: 'center', gap: 8, background: 'none', border: 'none', padding: 0, cursor: 'pointer',
-                fontSize: 11, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px',
+                fontSize: 12, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px',
               }}>
-                <span style={{ fontSize: 10 }}>{othersOpen ? '▾' : '▸'}</span>
-                Autres sportifs · {others.length}
+                <span style={{ fontSize: 12 }}>{othersOpen ? '▾' : '▸'}</span>
+                Autres clients · {others.length}
               </button>
               {othersOpen && (
                 others.length === 0 ? (

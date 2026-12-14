@@ -82,7 +82,7 @@ function SessionChip({ s, selected, onToggleSelect, onOpen, onDuplicate, onToggl
         <button onClick={() => onToggleVisible(s.id)} role="switch" aria-checked={!masquee}
           aria-label={`Séance ${s.title || ''} visible par le client`}
           title={masquee ? 'Masquée au client (1:1) — cliquer pour la rendre visible' : 'Visible par le client — cliquer pour la masquer'}
-          style={{ background: 'none', border: 'none', padding: 3, display: 'flex', alignItems: 'center', gap: 3, color: 'inherit', cursor: 'pointer', flexShrink: 0, fontSize: 11, fontWeight: 700 }}>
+          style={{ background: 'none', border: 'none', padding: 3, display: 'flex', alignItems: 'center', gap: 3, color: 'inherit', cursor: 'pointer', flexShrink: 0, fontSize: 12, fontWeight: 700 }}>
           {masquee ? <><EyeSlash size={compact ? 12 : 14} /> Masquée</> : <Eye size={compact ? 12 : 14} />}
         </button>
       )}
@@ -122,7 +122,7 @@ function EndDrop() {
   return (
     <div ref={setNodeRef} style={{
       padding: '8px 10px', borderRadius: 'var(--r)', border: '1px dashed var(--border2)',
-      fontSize: 11, fontWeight: 600, color: 'var(--text3)', textAlign: 'center',
+      fontSize: 12, fontWeight: 600, color: 'var(--text3)', textAlign: 'center',
       background: isOver ? 'var(--green-light)' : 'transparent',
     }}>
       Fin du programme
@@ -209,7 +209,7 @@ function SessionList({ sessions, onAdd, onAddFromWorkout, onOpenSession, onApply
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
         <button onClick={() => onAdd('standard')} style={boutonAjout}><Barbell size={13} /> Ajouter une séance</button>
         <button onClick={() => onAdd('cardio')} style={boutonAjout}><Heartbeat size={13} /> Séance cardio</button>
-        <button onClick={onAddFromWorkout} style={boutonAjout}><Barbell size={13} /> Depuis un workout</button>
+        <button onClick={onAddFromWorkout} style={boutonAjout}><Barbell size={13} /> Depuis une séance type</button>
       </div>
     </div>
   )
@@ -591,7 +591,7 @@ function ProgramEditorPage({ params }) {
   // Retire la copie d'un sportif suiveur de ce template (même nettoyage en cascade que
   // removeParticipant/deleteWholeProgram, appliqué ici à une copie liée par source_program_id).
   const removeFollower = async (follower) => {
-    if (!confirm(`Retirer ce programme de "${follower.athletes?.name || 'ce sportif'}" ? Sa copie et ses résultats seront supprimés.`)) return
+    if (!confirm(`Retirer ce programme de "${follower.athletes?.name || 'ce client'}" ? Sa copie et ses résultats seront supprimés.`)) return
     setRemovingFollowerId(follower.id)
     const { data: sess } = await supabase.from('program_sessions').select('id').eq('program_id', follower.id)
     const sessionIds = (sess || []).map(s => s.id)
@@ -945,8 +945,8 @@ function ProgramEditorPage({ params }) {
                 style={{ fontFamily: 'var(--font-title)', fontWeight: 700, fontSize: 19, border: 'none', outline: 'none', background: 'transparent', width: '100%', color: 'var(--title)' }}
                 placeholder={isGroupCycle ? 'Nom du cycle' : 'Nom du programme'}
               />
-              {titleSaving && <div style={{ fontSize: 10, color: 'var(--text3)' }}>Enregistrement…</div>}
-              <div style={{ fontSize: 11, color: 'var(--text3)', display: 'flex', alignItems: 'center', gap: 4, marginTop: 2 }}>
+              {titleSaving && <div style={{ fontSize: 12, color: 'var(--text3)' }}>Enregistrement…</div>}
+              <div style={{ fontSize: 12, color: 'var(--text3)', display: 'flex', alignItems: 'center', gap: 4, marginTop: 2 }}>
                 {isGroupCycle
                   ? <><UsersThree size={11} /> Cycle d&apos;entraînement</>
                   : isTemplate ? <><ClipboardText size={11} /> {program?.is_template ? 'Template' : 'Brouillon'}</> : athlete?.name} · {sessions.length} séance{sessions.length !== 1 ? 's' : ''}
@@ -985,7 +985,7 @@ function ProgramEditorPage({ params }) {
                   color: program?.is_template ? 'var(--green)' : 'var(--text3)',
                   borderRadius: 'var(--r)', padding: '6px 10px', fontSize: 12, fontWeight: 700, cursor: 'pointer', flexShrink: 0, display: 'flex', alignItems: 'center', gap: 4,
                 }}>
-                <ClipboardText size={12} weight={program?.is_template ? 'fill' : 'regular'} /> {program?.is_template ? 'Template' : 'En faire un template'}
+                <ClipboardText size={12} weight={program?.is_template ? 'fill' : 'regular'} /> {program?.is_template ? 'Modèle' : 'En faire un modèle'}
               </button>
             )}
             <button onClick={deleteWholeProgram} title="Supprimer le programme"
@@ -1000,7 +1000,7 @@ function ProgramEditorPage({ params }) {
         <div style={{ margin: '12px 16px 0', background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 'var(--rl)', padding: 14 }}>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 20 }}>
             <div>
-              <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 4 }}>Durée</div>
+              <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 4 }}>Durée</div>
               <div style={{ display: 'flex', alignItems: 'baseline', gap: 4 }}>
                 <input type="number" min="0" placeholder="—" defaultValue={program?.duration_weeks ?? ''}
                   onBlur={e => saveScheduleHint('duration_weeks', e.target.value ? parseInt(e.target.value) : null)}
@@ -1009,7 +1009,7 @@ function ProgramEditorPage({ params }) {
               </div>
             </div>
             <div>
-              <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 4 }}>Niveau</div>
+              <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 4 }}>Niveau</div>
               <select value={program?.level || ''} onChange={e => saveScheduleHint('level', e.target.value || null)}
                 style={{ border: 'none', borderBottom: '1px dashed var(--border2)', background: 'transparent', fontSize: 14, fontWeight: 700, color: 'var(--text)', outline: 'none', padding: '2px 0' }}>
                 <option value="">—</option>
@@ -1017,13 +1017,13 @@ function ProgramEditorPage({ params }) {
               </select>
             </div>
             <div>
-              <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 4 }}>Objectif</div>
+              <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 4 }}>Objectif</div>
               <input placeholder="—" defaultValue={program?.goal || ''}
                 onBlur={e => saveScheduleHint('goal', e.target.value.trim() || null)}
                 style={{ width: 140, border: 'none', borderBottom: '1px dashed var(--border2)', background: 'transparent', fontSize: 14, fontWeight: 700, color: 'var(--text)', outline: 'none', padding: '2px 0' }} />
             </div>
             <div>
-              <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 4 }}>Matériel</div>
+              <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 4 }}>Matériel</div>
               <input placeholder="—" defaultValue={program?.equipment || ''}
                 onBlur={e => saveScheduleHint('equipment', e.target.value.trim() || null)}
                 style={{ width: 140, border: 'none', borderBottom: '1px dashed var(--border2)', background: 'transparent', fontSize: 14, fontWeight: 700, color: 'var(--text)', outline: 'none', padding: '2px 0' }} />
@@ -1031,25 +1031,25 @@ function ProgramEditorPage({ params }) {
           </div>
 
           {isTemplate && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 14, paddingTop: 12, borderTop: '1px solid var(--border)', fontSize: 11, color: 'var(--text3)', flexWrap: 'wrap' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 14, paddingTop: 12, borderTop: '1px solid var(--border)', fontSize: 12, color: 'var(--text3)', flexWrap: 'wrap' }}>
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><ClipboardText size={11} /> Phase précédente conseillée :</span>
               <select value={program?.previous_phase_program_id || ''}
                 onChange={e => saveScheduleHint('previous_phase_program_id', e.target.value || null)}
-                style={{ maxWidth: 200, padding: '2px 6px', border: '1px solid var(--border2)', borderRadius: 4, fontSize: 11, outline: 'none', background: 'var(--bg2)', color: 'var(--text)' }}>
+                style={{ maxWidth: 200, padding: '2px 6px', border: '1px solid var(--border2)', borderRadius: 4, fontSize: 12, outline: 'none', background: 'var(--bg2)', color: 'var(--text)' }}>
                 <option value="">Aucune</option>
                 {otherTemplates.map(t => <option key={t.id} value={t.id}>{t.title}</option>)}
               </select>
             </div>
           )}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: isTemplate ? 8 : 14, paddingTop: isTemplate ? 0 : 12, borderTop: isTemplate ? 'none' : '1px solid var(--border)', fontSize: 11, color: 'var(--text3)', flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: isTemplate ? 8 : 14, paddingTop: isTemplate ? 0 : 12, borderTop: isTemplate ? 'none' : '1px solid var(--border)', fontSize: 12, color: 'var(--text3)', flexWrap: 'wrap' }}>
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><CalendarBlank size={11} /> Rythme conseillé :</span>
             <input type="number" min="1" max="7" placeholder="X" value={program?.recommended_sessions_per_week ?? ''}
               onChange={e => saveScheduleHint('recommended_sessions_per_week', e.target.value ? parseInt(e.target.value) : null)}
-              style={{ width: 44, boxSizing: 'border-box', padding: '2px 4px', border: '1px solid var(--border2)', borderRadius: 4, fontSize: 11, outline: 'none', background: 'var(--bg2)', color: 'var(--text)', textAlign: 'center' }} />
+              style={{ width: 44, boxSizing: 'border-box', padding: '2px 4px', border: '1px solid var(--border2)', borderRadius: 4, fontSize: 12, outline: 'none', background: 'var(--bg2)', color: 'var(--text)', textAlign: 'center' }} />
             <span>séances/sem., mini</span>
             <input type="number" min="0" placeholder="48" value={program?.min_hours_between_sessions ?? ''}
               onChange={e => saveScheduleHint('min_hours_between_sessions', e.target.value ? parseInt(e.target.value) : null)}
-              style={{ width: 44, boxSizing: 'border-box', padding: '2px 4px', border: '1px solid var(--border2)', borderRadius: 4, fontSize: 11, outline: 'none', background: 'var(--bg2)', color: 'var(--text)', textAlign: 'center' }} />
+              style={{ width: 44, boxSizing: 'border-box', padding: '2px 4px', border: '1px solid var(--border2)', borderRadius: 4, fontSize: 12, outline: 'none', background: 'var(--bg2)', color: 'var(--text)', textAlign: 'center' }} />
             <span>h d&apos;écart</span>
           </div>
         </div>
@@ -1057,7 +1057,7 @@ function ProgramEditorPage({ params }) {
         {!isTemplate && program?.group_batch_id && (
           <div style={{ margin: '12px 16px 0', background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 'var(--rl)', padding: 14 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
-              <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px', flex: 1, display: 'flex', alignItems: 'center', gap: 4 }}>
+              <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px', flex: 1, display: 'flex', alignItems: 'center', gap: 4 }}>
                 <UsersThree size={12} /> Participants ({participants.length})
               </div>
               <button onClick={openAddParticipant} style={{ background: 'none', border: 'none', color: 'var(--green)', fontSize: 12, fontWeight: 700, cursor: 'pointer', padding: 0 }}>
@@ -1126,8 +1126,8 @@ function ProgramEditorPage({ params }) {
           <div style={{ margin: '12px 16px 0', background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 'var(--rl)', padding: 14, display: 'flex', flexDirection: 'column', gap: 12 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
               <div style={{ flex: 1 }}>
-                <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text)' }}>Disponible aux sportifs</div>
-                <div style={{ fontSize: 11, color: 'var(--text3)' }}>Visible dans la liste des programmes que les sportifs peuvent démarrer eux-mêmes.</div>
+                <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text)' }}>Disponible aux clients</div>
+                <div style={{ fontSize: 12, color: 'var(--text3)' }}>Visible dans la liste des programmes que les clients peuvent démarrer eux-mêmes.</div>
               </div>
               <button onClick={toggleProgramAvailable} disabled={togglingAvailable} role="switch" aria-checked={!!program?.available_to_clients}
                 style={{
@@ -1143,7 +1143,7 @@ function ProgramEditorPage({ params }) {
 
             <div style={{ borderTop: '1px solid var(--border)', paddingTop: 12, display: 'flex', flexDirection: 'column', gap: 10 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <div style={{ flex: 1, fontSize: 11, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px', display: 'flex', alignItems: 'center', gap: 4 }}>
+                <div style={{ flex: 1, fontSize: 12, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px', display: 'flex', alignItems: 'center', gap: 4 }}>
                   <UsersThree size={12} /> Client(s) {followers.length > 0 && `(${followers.length})`}
                 </div>
                 <button onClick={openAddFollower} style={{ background: 'none', border: 'none', color: 'var(--green)', fontSize: 12, fontWeight: 700, cursor: 'pointer', padding: 0 }}>
@@ -1159,14 +1159,14 @@ function ProgramEditorPage({ params }) {
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 6, paddingBottom: 4, borderBottom: '1px dashed var(--border)' }}>
                     {otherAthletesForFollower.length > 5 && (
                       <input autoFocus value={addFollowerSearch} onChange={e => setAddFollowerSearch(e.target.value)}
-                        placeholder="Rechercher un sportif…"
+                        placeholder="Rechercher un client…"
                         style={{ width: '100%', boxSizing: 'border-box', padding: '7px 10px', border: '1px solid var(--border2)', borderRadius: 'var(--r)', fontSize: 13, outline: 'none', background: 'var(--bg2)', color: 'var(--text)' }} />
                     )}
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 6, maxHeight: 200, overflowY: 'auto' }}>
                       {otherAthletesForFollower.length === 0 ? (
                         <div style={{ fontSize: 12, color: 'var(--text3)', fontStyle: 'italic' }}>Tous les clients ont déjà ce programme</div>
                       ) : filtered.length === 0 ? (
-                        <div style={{ fontSize: 12, color: 'var(--text3)', fontStyle: 'italic' }}>Aucun sportif ne correspond à cette recherche</div>
+                        <div style={{ fontSize: 12, color: 'var(--text3)', fontStyle: 'italic' }}>Aucun client ne correspond à cette recherche</div>
                       ) : filtered.map(a => (
                         <button key={a.id} onClick={() => addFollower(a.id)} disabled={addingFollowerId === a.id}
                           style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: 'var(--bg2)', border: '1px solid var(--border2)', borderRadius: 'var(--r)', padding: '8px 12px', fontSize: 13, fontWeight: 600, color: 'var(--text)', cursor: 'pointer', textAlign: 'left' }}>
@@ -1183,7 +1183,7 @@ function ProgramEditorPage({ params }) {
               })()}
 
               {followers.length === 0 ? (
-                <div style={{ fontSize: 12, color: 'var(--text3)', fontStyle: 'italic' }}>Aucun sportif n&apos;a encore ce programme.</div>
+                <div style={{ fontSize: 12, color: 'var(--text3)', fontStyle: 'italic' }}>Aucun client n&apos;a encore ce programme.</div>
               ) : (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                   {followers.map(f => (
@@ -1202,7 +1202,7 @@ function ProgramEditorPage({ params }) {
               {sessions.some(s => s.needs_sync) && (
                 <div style={{ background: 'var(--bg2)', border: '1px solid var(--border)', borderRadius: 'var(--r)', padding: 12, display: 'flex', flexDirection: 'column', gap: 10 }}>
                   <div style={{ fontSize: 13, color: 'var(--text2)' }}>
-                    Une séance a été modifiée après que des sportifs ont programmé ce programme :
+                    Une séance a été modifiée après que des clients ont programmé ce programme :
                     <ul style={{ margin: '6px 0 0', paddingLeft: 18 }}>
                       {sessions.filter(s => s.needs_sync).map(s => (
                         <li key={s.id} style={{ fontWeight: 600 }}>{s.title || 'Séance sans titre'}</li>
@@ -1218,7 +1218,7 @@ function ProgramEditorPage({ params }) {
                   <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, color: 'var(--text3)', cursor: 'pointer' }}>
                     <input type="checkbox" checked={notifyOnSync} onChange={e => setNotifyOnSync(e.target.checked)}
                       style={{ accentColor: 'var(--green)', width: 15, height: 15 }} />
-                    Envoyer une notification aux sportifs concernés
+                    Envoyer une notification aux clients concernés
                   </label>
                 </div>
               )}
@@ -1246,7 +1246,7 @@ function ProgramEditorPage({ params }) {
           <div style={{ margin: '12px 16px 0', background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 'var(--rl)', padding: 14, display: 'flex', alignItems: 'center', gap: 10 }}>
             <div style={{ flex: 1 }}>
               <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text)' }}>Visible par le client</div>
-              <div style={{ fontSize: 11, color: 'var(--text3)' }}>
+              <div style={{ fontSize: 12, color: 'var(--text3)' }}>
                 {program?.visible_client === false
                   ? 'Programme masqué : le client ne le voit pas. Vous pouvez toujours lancer ses séances.'
                   : "L'œil de chaque séance permet de masquer les séances de 1:1."}
@@ -1286,7 +1286,7 @@ function ProgramEditorPage({ params }) {
             display: 'flex', alignItems: 'center', gap: 14,
           }}>
             <span style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, fontWeight: 700, color: 'var(--text)' }}>
-              <span style={{ width: 20, height: 20, borderRadius: '50%', background: 'var(--green)', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, flexShrink: 0 }}>
+              <span style={{ width: 20, height: 20, borderRadius: '50%', background: 'var(--green)', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, flexShrink: 0 }}>
                 {selectedSessionIds.size}
               </span>
               séance{selectedSessionIds.size > 1 ? 's' : ''} sélectionnée{selectedSessionIds.size > 1 ? 's' : ''}
@@ -1381,13 +1381,13 @@ function ProgramEditorPage({ params }) {
         <div onClick={() => setWorkoutPickerFor(null)} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', zIndex: 900, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
           <div onClick={e => e.stopPropagation()} style={{ background: 'var(--bg)', borderRadius: 'var(--rl)', padding: 20, width: '100%', maxWidth: 420, maxHeight: '80svh', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 10 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <div style={{ flex: 1, fontFamily: 'var(--font-title)', color: 'var(--title)', fontWeight: 700, fontSize: 17, display: 'flex', alignItems: 'center', gap: 8 }}><Barbell size={16} /> Choisir un workout</div>
+              <div style={{ flex: 1, fontFamily: 'var(--font-title)', color: 'var(--title)', fontWeight: 700, fontSize: 17, display: 'flex', alignItems: 'center', gap: 8 }}><Barbell size={16} /> Choisir une séance type</div>
               <button onClick={() => setWorkoutPickerFor(null)} style={{ background: 'none', border: 'none', fontSize: 20, color: 'var(--text3)', cursor: 'pointer', padding: '2px 4px', lineHeight: 1 }}><X size={18} /></button>
             </div>
             {loadingWorkouts ? (
               <div style={{ fontSize: 13, color: 'var(--text3)' }}>Chargement…</div>
             ) : availableWorkouts.length === 0 ? (
-              <div style={{ fontSize: 13, color: 'var(--text3)', fontStyle: 'italic' }}>Aucun workout dans ta bibliothèque pour l&apos;instant.</div>
+              <div style={{ fontSize: 13, color: 'var(--text3)', fontStyle: 'italic' }}>Aucune séance type dans ta bibliothèque pour l&apos;instant.</div>
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                 {availableWorkouts.map(w => {

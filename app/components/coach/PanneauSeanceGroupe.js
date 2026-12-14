@@ -82,7 +82,7 @@ function ResultatsSeance({ groupId, sessionId }) {
   }
 
   const carte = { background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 'var(--rl)', padding: 12 }
-  const titreBloc = { fontSize: 11, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 8 }
+  const titreBloc = { fontSize: 12, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 8 }
   const dernier = runs[0] || {}
 
   return (
@@ -111,7 +111,7 @@ function ResultatsSeance({ groupId, sessionId }) {
       })}
 
       {runs.length > 1 && (
-        <div style={{ fontSize: 11, color: 'var(--text3)' }}>
+        <div style={{ fontSize: 12, color: 'var(--text3)' }}>
           Séance faite {runs.length} fois : les séries ci-dessous regroupent tous les passages.
         </div>
       )}

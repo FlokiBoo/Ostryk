@@ -18,7 +18,7 @@ function mesures(reps, kg, sec) {
 function Note({ label, children, couleur = 'var(--text2)' }) {
   return (
     <div style={{ fontSize: 12, color: couleur, lineHeight: 1.4, whiteSpace: 'pre-wrap' }}>
-      <span style={{ fontSize: 10, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.4px', color: 'var(--text3)', marginRight: 6 }}>{label}</span>
+      <span style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.4px', color: 'var(--text3)', marginRight: 6 }}>{label}</span>
       {children}
     </div>
   )
@@ -72,7 +72,7 @@ export default function SeanceRealisee({ sessionId, athleteId, onEdit, onClose }
           <div style={{ fontFamily: 'var(--font-title)', color: 'var(--title)', fontWeight: 700, fontSize: 16, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
             {session?.title || 'Séance'}
           </div>
-          <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--green)', display: 'flex', alignItems: 'center', gap: 4, marginTop: 2 }}>
+          <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--green)', display: 'flex', alignItems: 'center', gap: 4, marginTop: 2 }}>
             <CheckCircle size={13} weight="fill" /> Terminée{faiteLe ? ` · ${faiteLe}` : ''}
           </div>
         </div>
@@ -120,7 +120,7 @@ export default function SeanceRealisee({ sessionId, athleteId, onEdit, onClose }
             <div key={e.id} style={{ background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 'var(--r)', padding: '10px 12px', display: 'flex', flexDirection: 'column', gap: 6 }}>
               <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
                 <div style={{ flex: 1, fontWeight: 700, fontSize: 14, color: 'var(--text)' }}>{e.name}</div>
-                {prevu && <div style={{ fontSize: 11, color: 'var(--text3)', flexShrink: 0 }}>Prévu : {prevu}</div>}
+                {prevu && <div style={{ fontSize: 12, color: 'var(--text3)', flexShrink: 0 }}>Prévu : {prevu}</div>}
               </div>
 
               {sets.length > 0 && (
@@ -130,10 +130,10 @@ export default function SeanceRealisee({ sessionId, athleteId, onEdit, onClose }
                     const prescrit = resumeFait(s, mesuresDeLigne(e), true)
                     return (
                       <div key={s.id} style={{ display: 'flex', alignItems: 'baseline', gap: 8, fontSize: 13 }}>
-                        <span style={{ width: 52, fontSize: 11, fontWeight: 700, color: 'var(--green)', flexShrink: 0 }}>Série {i + 1}</span>
+                        <span style={{ width: 52, fontSize: 12, fontWeight: 700, color: 'var(--green)', flexShrink: 0 }}>Série {i + 1}</span>
                         <span style={{ fontWeight: 700, color: 'var(--text)' }}>{fait || '—'}</span>
-                        {prescrit && prescrit !== fait && <span style={{ fontSize: 11, color: 'var(--text3)' }}>prévu {prescrit}</span>}
-                        {s.entered_by_role === 'coach' && <span style={{ fontSize: 10, color: 'var(--text3)', marginLeft: 'auto' }}>saisie coach</span>}
+                        {prescrit && prescrit !== fait && <span style={{ fontSize: 12, color: 'var(--text3)' }}>prévu {prescrit}</span>}
+                        {s.entered_by_role === 'coach' && <span style={{ fontSize: 12, color: 'var(--text3)', marginLeft: 'auto' }}>saisie coach</span>}
                       </div>
                     )
                   })}
@@ -142,12 +142,12 @@ export default function SeanceRealisee({ sessionId, athleteId, onEdit, onClose }
 
               {resume && (
                 <div style={{ fontSize: 13, color: 'var(--text)' }}>
-                  <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--green)', marginRight: 8 }}>Réalisé</span>
+                  <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--green)', marginRight: 8 }}>Réalisé</span>
                   <strong>{resume}</strong>
                 </div>
               )}
 
-              {log.note && <Note label="Note du sportif" couleur="var(--text)">{log.note}</Note>}
+              {log.note && <Note label="Note du client" couleur="var(--text)">{log.note}</Note>}
               {e.instruction && <Note label="Consigne">{e.instruction}</Note>}
               {e.private_coach_note && <Note label="Note privée">{e.private_coach_note}</Note>}
               {rienSaisi && <div style={{ fontSize: 12, color: 'var(--text3)', fontStyle: 'italic' }}>Rien de saisi sur cet exercice.</div>}

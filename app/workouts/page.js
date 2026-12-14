@@ -75,7 +75,7 @@ export default function WorkoutsPage() {
   }
 
   const deleteWorkout = async (w) => {
-    if (!confirm(`Supprimer le workout "${w.title}" ?`)) return
+    if (!confirm(`Supprimer la séance type "${w.title}" ?`)) return
     const sessionIds = (w.program_sessions || []).map(s => s.id)
     if (sessionIds.length) {
       const { data: exos } = await supabase.from('program_exercises').select('id').in('program_session_id', sessionIds)
@@ -100,11 +100,11 @@ export default function WorkoutsPage() {
       <div className="coach-main" style={{ paddingBottom: 60 }}>
         <div style={{ background: 'var(--bg)', borderBottom: '1px solid var(--border)', padding: '14px 16px', position: 'sticky', top: 0, zIndex: 10, display: 'flex', alignItems: 'center', gap: 10 }}>
           <div style={{ flex: 1, fontFamily: 'var(--font-title)', color: 'var(--title)', fontWeight: 700, fontSize: 19, display: 'flex', alignItems: 'center', gap: 8 }}>
-            <Barbell size={20} /> Workouts
+            <Barbell size={20} /> Séances types
           </div>
           <button onClick={() => { setFormOpen(true); setNewTitle(''); setNewActivity('Musculation 🏋️') }}
             style={{ background: 'var(--green)', color: '#fff', border: 'none', borderRadius: 'var(--r)', padding: '8px 14px', fontSize: 13, fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6 }}>
-            <Plus size={14} weight="bold" /> Nouveau workout
+            <Plus size={14} weight="bold" /> Nouvelle séance type
           </button>
         </div>
 
@@ -114,14 +114,14 @@ export default function WorkoutsPage() {
 
         <div style={{ margin: '14px 16px 0', position: 'relative', maxWidth: 340 }}>
           <span style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', display: 'flex', color: 'var(--text3)' }}><MagnifyingGlass size={14} /></span>
-          <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Rechercher un workout…"
+          <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Rechercher une séance type…"
             style={{ width: '100%', boxSizing: 'border-box', padding: '9px 10px 9px 32px', border: '1px solid var(--border2)', borderRadius: 'var(--r)', fontSize: 13, outline: 'none', background: 'var(--bg)', color: 'var(--text)' }} />
         </div>
 
         {formOpen && (
           <div style={{ margin: '14px 16px 0', background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 'var(--rl)', padding: 14, display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'flex-end', maxWidth: 640 }}>
             <div style={{ flex: 1, minWidth: 180 }}>
-              <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 4 }}>Nom du workout</div>
+              <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 4 }}>Nom de la séance type</div>
               <input autoFocus value={newTitle} onChange={e => setNewTitle(e.target.value)} onKeyDown={e => e.key === 'Enter' && createWorkout()}
                 placeholder="Ex : Full Body 45min"
                 style={{ width: '100%', boxSizing: 'border-box', padding: '8px 10px', border: '1px solid var(--border2)', borderRadius: 'var(--r)', fontSize: 13, outline: 'none', background: 'var(--bg2)', color: 'var(--text)' }} />
@@ -136,7 +136,7 @@ export default function WorkoutsPage() {
           {loading ? (
             <div style={{ fontSize: 13, color: 'var(--text3)' }}>Chargement…</div>
           ) : filtered.length === 0 ? (
-            <div style={{ fontSize: 13, color: 'var(--text3)', fontStyle: 'italic' }}>Aucun workout pour l&apos;instant.</div>
+            <div style={{ fontSize: 13, color: 'var(--text3)', fontStyle: 'italic' }}>Aucune séance type pour l&apos;instant.</div>
           ) : filtered.map(w => {
             const sess = w.program_sessions?.[0]
             const exoCount = sess?.program_exercises?.length || 0

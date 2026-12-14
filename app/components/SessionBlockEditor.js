@@ -55,24 +55,24 @@ function extractYouTubeId(url) {
 
 const BLOCK_META = {
   warmup: {
-    title: 'WARMUP', badgeLabel: 'WARM UP', icon: Flame,
-    namePlaceholder: 'Enter a name (e.g. upper body warm-up)',
-    descriptionPlaceholder: 'Write the detailed description of the warm-up part',
+    title: 'ÉCHAUFFEMENT', badgeLabel: 'ÉCHAUF.', icon: Flame,
+    namePlaceholder: 'Nom (ex. échauffement haut du corps)',
+    descriptionPlaceholder: 'Décris l\'échauffement en détail',
   },
   cooldown: {
-    title: 'COOLDOWN', badgeLabel: 'COOL DOWN', icon: Snowflake,
-    namePlaceholder: 'Enter a name (e.g. upper body stretch)',
-    descriptionPlaceholder: 'Write the detailed description of the cool-down / stretching part',
+    title: 'RETOUR AU CALME', badgeLabel: 'CALME', icon: Snowflake,
+    namePlaceholder: 'Nom (ex. étirements haut du corps)',
+    descriptionPlaceholder: 'Décris le retour au calme / les étirements en détail',
   },
   exercise: {
-    title: 'EXERCISE', badgeLabel: 'EXERCISE', icon: Barbell,
-    namePlaceholder: 'Enter a name (e.g. push day)',
-    descriptionPlaceholder: 'Write the detailed description of this exercise block',
+    title: 'EXERCICES', badgeLabel: 'EXOS', icon: Barbell,
+    namePlaceholder: 'Nom (ex. poussée)',
+    descriptionPlaceholder: 'Décris ce bloc en détail',
   },
   circuit: {
     title: 'CIRCUIT', badgeLabel: 'CIRCUIT', icon: ArrowsClockwise,
-    namePlaceholder: 'Enter a name (e.g. push day)',
-    descriptionPlaceholder: 'Write the detailed description of this exercise block',
+    namePlaceholder: 'Nom (ex. poussée)',
+    descriptionPlaceholder: 'Décris ce bloc en détail',
   },
 }
 
@@ -128,7 +128,7 @@ function RestDivider({ seconds, onChange }) {
   return (
     <div style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 8, padding: '10px 2px', color: c.textMuted, fontSize: 13, fontWeight: 700 }}>
       <Timer size={16} />
-      <span>REST</span>
+      <span>REPOS</span>
       <button onClick={() => setOpen(v => !v)} style={{
         marginLeft: 'auto', background: c.disabledBg, borderRadius: 6, padding: '4px 12px', fontSize: 13, fontWeight: 600,
         color: c.text, border: 'none', cursor: 'pointer',
@@ -291,7 +291,7 @@ function insertCircuits(exerciseBlocks, circuits) {
 // Nom/description/notes d'un bloc warmup ou cooldown vivent à part (program_sessions.warmup_block /
 // .cooldown_block, voir handleSave) car ces blocs n'ont pas forcément d'exercice — flattenBlocksToExerciseRows
 // ignore tout bloc sans exercice, donc rien à raccrocher dans program_exercises pour eux. On les
-// réinjecte ici : sur un bloc déjà présent (créé via "Create from library") ou, s'il n'y en a pas
+// réinjecte ici : sur un bloc déjà présent (créé via "Créer depuis la bibliothèque") ou, s'il n'y en a pas
 // encore, en synthétisant un bloc vide à la bonne position (warmup en tête, cooldown en fin — comme
 // addWarmupBlock/addCooldownBlock).
 function applyBlockMeta(blocks, type, meta, position) {
@@ -2024,7 +2024,7 @@ export default function SessionBlockEditor({ sessionId, backHref, canManageCatal
           <button
             disabled={orderMode || activeBlockIndex === 0}
             onClick={() => setActiveBlockId(blocks[Math.max(0, activeBlockIndex - 1)]?.id)}
-            aria-label="Previous block"
+            aria-label="Bloc précédent"
             style={{
               position: 'fixed', left: 12, top: '50%', transform: 'translateY(-50%)', zIndex: 60,
               display: 'flex', alignItems: 'center', justifyContent: 'center', width: 44, height: 44, borderRadius: '50%',
@@ -2038,7 +2038,7 @@ export default function SessionBlockEditor({ sessionId, backHref, canManageCatal
           <button
             disabled={orderMode || activeBlockIndex >= blocks.length - 1}
             onClick={() => setActiveBlockId(blocks[Math.min(blocks.length - 1, activeBlockIndex + 1)]?.id)}
-            aria-label="Next block"
+            aria-label="Bloc suivant"
             style={{
               position: 'fixed', right: 12, top: '50%', transform: 'translateY(-50%)', zIndex: 60,
               display: 'flex', alignItems: 'center', justifyContent: 'center', width: 44, height: 44, borderRadius: '50%',
@@ -2112,7 +2112,7 @@ export default function SessionBlockEditor({ sessionId, backHref, canManageCatal
             boxShadow: modifsEnAttente ? '0 0 0 3px rgba(180, 83, 9, 0.35)' : 'none',
             padding: '10px 28px', fontSize: 14, fontWeight: 600, cursor: saving ? 'default' : 'pointer', opacity: saving ? 0.7 : 1,
           }}>
-            {saving ? 'Saving…' : 'Save'}
+            {saving ? 'Enregistrement…' : 'Enregistrer'}
           </button>
         </div>
 
@@ -2189,15 +2189,15 @@ export default function SessionBlockEditor({ sessionId, backHref, canManageCatal
             background: sessionType === 'recurrent' ? c.blueBorder : c.bg,
             color: sessionType === 'recurrent' ? c.blue : c.textMuted,
           }}>
-            {sessionType === 'recurrent' ? 'Recurring · every day' : 'Does not repeat'}
+            {sessionType === 'recurrent' ? 'Récurrente · chaque jour' : 'Pas de répétition'}
           </button>
           {sessionType === 'recurrent' && (
-            <label title="Number of times per day to validate the session — resets daily"
+            <label title="Nombre de validations possibles par jour — remis à zéro chaque jour"
               style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 13, color: c.textMuted }}>
               <input type="number" min="1" value={recurringTarget}
                 onChange={e => { setRecurringTarget(Math.max(1, parseInt(e.target.value) || 1)); setUnsavedChanges(true) }}
                 style={{ width: 44, boxSizing: 'border-box', padding: '6px 8px', border: `1px solid ${c.border}`, borderRadius: 6, fontSize: 13, textAlign: 'center', outline: 'none', background: c.bg, color: c.text }} />
-              x/day
+              x/jour
             </label>
           )}
           <button
@@ -2215,7 +2215,7 @@ export default function SessionBlockEditor({ sessionId, backHref, canManageCatal
           {isGroupProgram && (
             <button
               onClick={() => { setHiddenUntilRun(v => !v); setUnsavedChanges(true) }}
-              title="Cache le contenu de la séance aux athlètes du groupe jusqu'à son lancement en direct"
+              title="Cache le contenu de la séance aux clients du groupe jusqu'à son lancement en direct"
               style={{
                 display: 'inline-flex', alignItems: 'center', gap: 6, padding: '7px 12px', borderRadius: 6, fontSize: 13, fontWeight: 600, cursor: 'pointer',
                 border: `1px solid ${hiddenUntilRun ? c.blue : c.border}`,
@@ -2237,7 +2237,7 @@ export default function SessionBlockEditor({ sessionId, backHref, canManageCatal
               display: 'flex', alignItems: 'center', gap: 6, background: c.bg, border: `1px solid ${c.blue}`,
               borderRadius: 6, padding: '9px 16px', fontSize: 13, fontWeight: 600, color: c.blue, cursor: 'pointer',
             }}>
-              <Plus size={14} weight="bold" /> Add
+              <Plus size={14} weight="bold" /> Ajouter
             </button>
             {addMenuOpen && (
               <>
@@ -2254,23 +2254,23 @@ export default function SessionBlockEditor({ sessionId, backHref, canManageCatal
                   <button onClick={addWarmupBlock} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 12px', borderRadius: 6, fontSize: 14, color: c.text, background: 'none', border: 'none', cursor: 'pointer', textAlign: 'left' }}>
                     <span style={{ width: 32, height: 32, borderRadius: '50%', background: c.text, color: '#fff', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                       <Flame size={12} weight="fill" />
-                      <span style={{ fontSize: 5, fontWeight: 800, letterSpacing: '0.2px', lineHeight: 1 }}>WARM UP</span>
+                      <span style={{ fontSize: 5, fontWeight: 800, letterSpacing: '0.2px', lineHeight: 1 }}>ÉCHAUF.</span>
                     </span>
-                    Add the warm-up part
+                    Ajouter un échauffement
                   </button>
                   <button onClick={addCooldownBlock} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 12px', borderRadius: 6, fontSize: 14, color: c.text, background: 'none', border: 'none', cursor: 'pointer', textAlign: 'left' }}>
                     <span style={{ width: 32, height: 32, borderRadius: '50%', background: c.text, color: '#fff', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                       <Snowflake size={12} weight="fill" />
-                      <span style={{ fontSize: 5, fontWeight: 800, letterSpacing: '0.2px', lineHeight: 1 }}>COOL DOWN</span>
+                      <span style={{ fontSize: 5, fontWeight: 800, letterSpacing: '0.2px', lineHeight: 1 }}>CALME</span>
                     </span>
-                    Add the cool-down / stretching part
+                    Ajouter un retour au calme / étirements
                   </button>
                   <div style={{ height: 1, background: c.border, margin: '4px 0' }} />
                   <button onClick={addExerciseBlock} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 12px', borderRadius: 6, fontSize: 14, color: c.text, background: 'none', border: 'none', cursor: 'pointer', textAlign: 'left' }}>
                     <span style={{ width: 32, height: 32, borderRadius: 6, border: `1.5px solid ${c.border}`, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                       <Plus size={14} />
                     </span>
-                    Add exercise
+                    Ajouter un exercice
                   </button>
                   <button onClick={addCircuitBlock} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 12px', borderRadius: 6, fontSize: 14, color: c.text, background: 'none', border: 'none', cursor: 'pointer', textAlign: 'left' }}>
                     <span style={{ width: 32, height: 32, borderRadius: 6, border: `1.5px solid ${c.border}`, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
@@ -2293,7 +2293,7 @@ export default function SessionBlockEditor({ sessionId, backHref, canManageCatal
               color: blocks.length < 2 ? c.disabled : (orderMode ? c.blue : c.text),
             }}
           >
-            <ArrowsDownUp size={14} /> Order
+            <ArrowsDownUp size={14} /> Réordonner
           </button>
           <button
             onClick={openSessionTimerEditor}
@@ -2305,7 +2305,7 @@ export default function SessionBlockEditor({ sessionId, backHref, canManageCatal
               color: sessionTimerConfig ? c.blue : c.text,
             }}
           >
-            <Timer size={14} weight={sessionTimerConfig ? 'fill' : 'regular'} /> Timer
+            <Timer size={14} weight={sessionTimerConfig ? 'fill' : 'regular'} /> Minuteur
           </button>
         </div>
 
@@ -2420,7 +2420,7 @@ export default function SessionBlockEditor({ sessionId, backHref, canManageCatal
                             style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 12px', borderRadius: 6, fontSize: 14, color: c.text, background: 'none', border: 'none', cursor: 'pointer', textAlign: 'left' }}
                           >
                             <Timer size={14} color={activeBlock.timerConfig ? c.blue : c.textMuted} />
-                            {activeBlock.timerConfig ? 'Edit linked timer' : 'Create a linked timer'}
+                            {activeBlock.timerConfig ? 'Modifier le minuteur lié' : 'Créer un minuteur lié'}
                           </button>
                           <div style={{ height: 1, background: c.border, margin: '4px 0' }} />
                         </>
@@ -2429,13 +2429,13 @@ export default function SessionBlockEditor({ sessionId, backHref, canManageCatal
                         onClick={() => { duplicateBlock(activeBlockIndex); setBlockMenuOpen(false) }}
                         style={{ padding: '10px 12px', borderRadius: 6, fontSize: 14, color: c.text, background: 'none', border: 'none', cursor: 'pointer', textAlign: 'left' }}
                       >
-                        Duplicate this part
+                        Dupliquer ce bloc
                       </button>
                       <button
                         onClick={() => { removeBlock(activeBlockIndex); setBlockMenuOpen(false) }}
                         style={{ padding: '10px 12px', borderRadius: 6, fontSize: 14, color: '#DC2626', background: 'none', border: 'none', cursor: 'pointer', textAlign: 'left' }}
                       >
-                        Delete this part
+                        Supprimer ce bloc
                       </button>
                     </div>
                   </>
@@ -2469,7 +2469,7 @@ export default function SessionBlockEditor({ sessionId, backHref, canManageCatal
                     ({sections[activeBlock.type].videosLibres.map(v => v.nom).join(', ')}).
                     {sections[activeBlock.type].modifiee
                       ? ' Elles disparaîtront à l’enregistrement : cite ces mouvements avec # pour les garder en vidéo.'
-                      : ' Le sportif les voit toujours tant que tu ne modifies pas cette section.'}
+                      : ' Le client les voit toujours tant que tu ne modifies pas cette section.'}
                   </div>
                 )}
                 {canManageCatalog && (
@@ -2555,7 +2555,7 @@ export default function SessionBlockEditor({ sessionId, backHref, canManageCatal
                             {athleteId && (
                               <button
                                 onClick={() => openHistorique(ex)}
-                                title="Historique : résultats précédents du sportif sur cet exercice"
+                                title="Historique : résultats précédents du client sur cet exercice"
                                 style={{ display: 'flex', background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: c.textMuted }}
                               >
                                 <ClockCounterClockwise size={18} />
@@ -2579,19 +2579,19 @@ export default function SessionBlockEditor({ sessionId, backHref, canManageCatal
                                     onClick={() => { setFocusPickerExerciseId(ex.id); setExerciseMenuOpenId(null) }}
                                     style={{ padding: '10px 12px', borderRadius: 6, fontSize: 14, color: c.text, background: 'none', border: 'none', cursor: 'pointer', textAlign: 'left' }}
                                   >
-                                    Focus muscles
+                                    Muscles ciblés
                                   </button>
                                   <button
                                     onClick={() => openReplaceExercisePicker(ex.id)}
                                     style={{ padding: '10px 12px', borderRadius: 6, fontSize: 14, color: c.text, background: 'none', border: 'none', cursor: 'pointer', textAlign: 'left' }}
                                   >
-                                    Replace exercise
+                                    Remplacer l&apos;exercice
                                   </button>
                                   <button
                                     onClick={() => removeExerciseFromActiveBlock(ex.id)}
                                     style={{ padding: '10px 12px', borderRadius: 6, fontSize: 14, color: '#DC2626', background: 'none', border: 'none', cursor: 'pointer', textAlign: 'left' }}
                                   >
-                                    Delete exercise
+                                    Supprimer l&apos;exercice
                                   </button>
                                 </div>
                               </>
@@ -2621,7 +2621,7 @@ export default function SessionBlockEditor({ sessionId, backHref, canManageCatal
                                     })}
                                   </div>
                                   <button onClick={() => setFocusPickerExerciseId(null)} style={{ background: c.blue, color: '#fff', border: 'none', borderRadius: 6, padding: '7px 14px', fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>
-                                    Done
+                                    OK
                                   </button>
                                 </div>
                               </>
@@ -2647,7 +2647,7 @@ export default function SessionBlockEditor({ sessionId, backHref, canManageCatal
                                     style={{ ...input, marginBottom: 10 }}
                                   />
                                   <button onClick={confirmMaterielPicker} style={{ background: c.blue, color: '#fff', border: 'none', borderRadius: 6, padding: '7px 14px', fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>
-                                    Done
+                                    OK
                                   </button>
                                 </div>
                               </>
@@ -2695,7 +2695,7 @@ export default function SessionBlockEditor({ sessionId, backHref, canManageCatal
                       e.target.style.height = 'auto'
                       e.target.style.height = `${e.target.scrollHeight}px`
                     }}
-                    placeholder="Write the circuit"
+                    placeholder="Décris le circuit"
                     rows={10}
                     style={{
                       width: '100%', boxSizing: 'border-box', border: `1px solid ${c.border}`, borderRadius: 8,
@@ -2708,7 +2708,7 @@ export default function SessionBlockEditor({ sessionId, backHref, canManageCatal
                       Ce qu&apos;on note à la fin
                     </div>
                     <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                      {[{ key: null, label: 'Au choix du sportif' }, ...CIRCUIT_MODES].map(m => {
+                      {[{ key: null, label: 'Au choix du client' }, ...CIRCUIT_MODES].map(m => {
                         const actif = (activeBlock.circuitResultMode || null) === m.key
                         return (
                           <button key={m.key || 'libre'} type="button" onClick={() => majCircuit({ circuitResultMode: m.key })}
@@ -2939,7 +2939,7 @@ export default function SessionBlockEditor({ sessionId, backHref, canManageCatal
                                         onClick={() => openAdvancedSettings(ex)}
                                         style={{ display: 'block', border: 'none', background: 'none', padding: 0, color: c.blue, fontSize: 12, textDecoration: 'underline', cursor: 'pointer' }}
                                       >
-                                        Advanced settings
+                                        Réglages avancés
                                       </button>
                                     )}
                                     {athleteId && (
@@ -2997,14 +2997,14 @@ export default function SessionBlockEditor({ sessionId, backHref, canManageCatal
                                                 onClick={() => { copySetValueToNextSet(s.id, ex.id); setCopyMenuOpenKey(null) }}
                                                 style={{ textAlign: 'left', padding: '6px 8px', borderRadius: 6, fontSize: 13, fontWeight: 600, cursor: 'pointer', border: 'none', background: 'none', color: c.text }}
                                               >
-                                                Set suivant
+                                                Série suivante
                                               </button>
                                             )}
                                             <button
                                               onClick={() => { copySetValueToAllSets(s.id, ex.id); setCopyMenuOpenKey(null) }}
                                               style={{ textAlign: 'left', padding: '6px 8px', borderRadius: 6, fontSize: 13, fontWeight: 600, cursor: 'pointer', border: 'none', background: 'none', color: c.text }}
                                             >
-                                              Tous les sets
+                                              Toutes les séries
                                             </button>
                                           </div>
                                         </>
@@ -3027,7 +3027,7 @@ export default function SessionBlockEditor({ sessionId, backHref, canManageCatal
                       <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 20, height: 20, borderRadius: '50%', border: `1.5px solid ${c.blue}`, flexShrink: 0 }}>
                         <Plus size={11} weight="bold" />
                       </span>
-                      Add set
+                      Ajouter une série
                     </button>
                     <RestDivider seconds={activeBlock.restSeconds} onChange={updateBlockRest} />
                   </>
@@ -3052,7 +3052,7 @@ export default function SessionBlockEditor({ sessionId, backHref, canManageCatal
 
         {sessionType === 'explication' && (
           <div style={{ marginTop: 8 }}>
-            <label style={{ fontSize: 13, color: c.textMuted, marginBottom: 6, display: 'block' }}>Video link</label>
+            <label style={{ fontSize: 13, color: c.textMuted, marginBottom: 6, display: 'block' }}>Lien vidéo</label>
             <input
               value={explicationVideo}
               onChange={e => { setExplicationVideo(e.target.value); setUnsavedChanges(true) }}
@@ -3092,7 +3092,7 @@ export default function SessionBlockEditor({ sessionId, backHref, canManageCatal
                     Annuler
                   </button>
                   <button onClick={saveTimerEditor} style={{ border: `1px solid ${c.blue}`, color: c.blue, fontWeight: 600, fontSize: 14, borderRadius: 6, padding: '9px 20px', background: c.bg, cursor: 'pointer' }}>
-                    Ok
+                    OK
                   </button>
                 </div>
               </div>
@@ -3100,7 +3100,7 @@ export default function SessionBlockEditor({ sessionId, backHref, canManageCatal
           </>
         )}
 
-        {/* Modale "Create from library" pour warmup/cooldown : bibliothèque d'activations
+        {/* Modale "Créer depuis la bibliothèque" pour warmup/cooldown : bibliothèque d'activations
             pré-construites plutôt que la recherche mouvement par mouvement. */}
         {warmupLibraryOpen && (
           <>
@@ -3156,7 +3156,7 @@ export default function SessionBlockEditor({ sessionId, backHref, canManageCatal
               background: c.bg, borderRadius: 10, boxShadow: '0 20px 60px rgba(0,0,0,0.25)', overflow: 'hidden',
             }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '20px 24px', borderBottom: `1px solid ${c.border}` }}>
-                <span style={{ fontSize: 22, fontWeight: 700, color: c.text }}>{replacingExerciseId ? 'Replace exercise' : 'Exercises'}</span>
+                <span style={{ fontSize: 22, fontWeight: 700, color: c.text }}>{replacingExerciseId ? 'Remplacer l\'exercice' : 'Exercices'}</span>
                 <button onClick={closeExercisesModal} style={{ display: 'flex', background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: c.text }}>
                   <X size={20} />
                 </button>
@@ -3168,7 +3168,7 @@ export default function SessionBlockEditor({ sessionId, backHref, canManageCatal
                     fontSize: 13, fontWeight: 700, letterSpacing: '0.3px', textTransform: 'uppercase',
                     color: c.text, paddingBottom: 10, borderBottom: `2px solid ${c.text}`,
                   }}>
-                    Explore
+                    Explorer
                   </span>
                 </div>
                 <div style={{ display: 'flex', gap: 8 }}>
@@ -3178,7 +3178,7 @@ export default function SessionBlockEditor({ sessionId, backHref, canManageCatal
                       value={exerciseSearch}
                       onChange={e => setExerciseSearch(e.target.value)}
                       autoFocus
-                      placeholder="Search"
+                      placeholder="Rechercher"
                       style={{ ...input, width: 220, paddingLeft: 30 }}
                     />
                   </div>
@@ -3240,7 +3240,7 @@ export default function SessionBlockEditor({ sessionId, backHref, canManageCatal
                         <span style={{ fontSize: 11, fontWeight: 800, letterSpacing: '0.5px', color: c.textMuted }}>MUSCLES</span>
                         {selectedMuscles.length > 0 && (
                           <button onClick={() => setSelectedMuscles([])} style={{ border: 'none', background: 'none', color: c.blue, cursor: 'pointer', padding: 0, fontSize: 11, fontWeight: 600 }}>
-                            NONE
+                            AUCUN
                           </button>
                         )}
                       </div>
@@ -3268,7 +3268,7 @@ export default function SessionBlockEditor({ sessionId, backHref, canManageCatal
                         <span style={{ fontSize: 11, fontWeight: 800, letterSpacing: '0.5px', color: c.textMuted }}>ARTICULATIONS</span>
                         {selectedJoints.length > 0 && (
                           <button onClick={() => setSelectedJoints([])} style={{ border: 'none', background: 'none', color: c.blue, cursor: 'pointer', padding: 0, fontSize: 11, fontWeight: 600 }}>
-                            NONE
+                            AUCUN
                           </button>
                         )}
                       </div>
@@ -3355,7 +3355,7 @@ export default function SessionBlockEditor({ sessionId, backHref, canManageCatal
                   })}
                   {filteredExercises.length === 0 && (
                     <div style={{ padding: '40px 0', textAlign: 'center' }}>
-                      <div style={{ fontSize: 14, color: c.textMuted, marginBottom: canManageCatalog ? 14 : 0 }}>No exercise matches your filters.</div>
+                      <div style={{ fontSize: 14, color: c.textMuted, marginBottom: canManageCatalog ? 14 : 0 }}>Aucun exercice ne correspond à tes filtres.</div>
                       {canManageCatalog && (
                         <button onClick={openCreateMovement} style={{
                           border: `1px dashed ${c.blue}`, color: c.blue, background: 'none', borderRadius: 6,
@@ -3654,7 +3654,7 @@ export default function SessionBlockEditor({ sessionId, backHref, canManageCatal
                 {historiqueOuvert.entrees === null ? (
                   <span style={{ fontSize: 13, color: c.textMuted }}>Chargement…</span>
                 ) : historiqueOuvert.entrees.length === 0 ? (
-                  <span style={{ fontSize: 13, color: c.textMuted }}>Le sportif n&apos;a encore rien saisi sur cet exercice.</span>
+                  <span style={{ fontSize: 13, color: c.textMuted }}>Le client n&apos;a encore rien saisi sur cet exercice.</span>
                 ) : historiqueOuvert.entrees.slice(0, 15).map(h => (
                   <div key={h.id} style={{ border: `1px solid ${c.border}`, borderRadius: 8, padding: '10px 14px' }}>
                     <div style={{ fontSize: 12, color: c.textMuted, marginBottom: 6 }}>
@@ -3688,7 +3688,7 @@ export default function SessionBlockEditor({ sessionId, backHref, canManageCatal
               width: 520, maxWidth: 'calc(100vw - 32px)', background: c.bg, borderRadius: 10, boxShadow: '0 20px 60px rgba(0,0,0,0.25)',
             }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '20px 24px', borderBottom: `1px solid ${c.border}` }}>
-                <span style={{ fontSize: 22, fontWeight: 700, color: c.text }}>Number of sets</span>
+                <span style={{ fontSize: 22, fontWeight: 700, color: c.text }}>Nombre de séries</span>
                 <button onClick={closeExerciseConfig} style={{ display: 'flex', background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: c.text }}>
                   <X size={20} />
                 </button>
@@ -3712,13 +3712,13 @@ export default function SessionBlockEditor({ sessionId, backHref, canManageCatal
                   border: `1px solid ${c.border}`, color: c.text, fontWeight: 600, fontSize: 14, borderRadius: 6,
                   padding: '9px 20px', background: c.bg, cursor: 'pointer',
                 }}>
-                  Close
+                  Fermer
                 </button>
                 <button onClick={confirmSetsStep} style={{
                   border: `1px solid ${c.blue}`, color: c.blue, fontWeight: 600, fontSize: 14, borderRadius: 6,
                   padding: '9px 20px', background: c.bg, cursor: 'pointer',
                 }}>
-                  Next
+                  Suivant
                 </button>
               </div>
             </div>
@@ -3733,7 +3733,7 @@ export default function SessionBlockEditor({ sessionId, backHref, canManageCatal
               width: 520, maxWidth: 'calc(100vw - 32px)', background: c.bg, borderRadius: 10, boxShadow: '0 20px 60px rgba(0,0,0,0.25)',
             }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '20px 24px', borderBottom: `1px solid ${c.border}` }}>
-                <span style={{ fontSize: 22, fontWeight: 700, color: c.text }}>Rest time</span>
+                <span style={{ fontSize: 22, fontWeight: 700, color: c.text }}>Temps de repos</span>
                 <button onClick={closeExerciseConfig} style={{ display: 'flex', background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: c.text }}>
                   <X size={20} />
                 </button>
@@ -3789,13 +3789,13 @@ export default function SessionBlockEditor({ sessionId, backHref, canManageCatal
                   border: `1px solid ${c.border}`, color: c.text, fontWeight: 600, fontSize: 14, borderRadius: 6,
                   padding: '9px 20px', background: c.bg, cursor: 'pointer',
                 }}>
-                  Close
+                  Fermer
                 </button>
                 <button onClick={confirmRestStep} style={{
                   border: `1px solid ${c.blue}`, color: c.blue, fontWeight: 600, fontSize: 14, borderRadius: 6,
                   padding: '9px 20px', background: c.bg, cursor: 'pointer',
                 }}>
-                  Add
+                  Ajouter
                 </button>
               </div>
             </div>
@@ -3811,7 +3811,7 @@ export default function SessionBlockEditor({ sessionId, backHref, canManageCatal
               width: 560, maxWidth: 'calc(100vw - 32px)', background: c.bg, borderRadius: 10, boxShadow: '0 20px 60px rgba(0,0,0,0.25)',
             }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '20px 24px', borderBottom: `1px solid ${c.border}` }}>
-                <span style={{ fontSize: 22, fontWeight: 700, color: c.text }}>Notes</span>
+                <span style={{ fontSize: 22, fontWeight: 700, color: c.text }}>Note</span>
                 <button onClick={closeSetNotesModal} style={{ display: 'flex', background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: c.text }}>
                   <X size={20} />
                 </button>
@@ -3829,7 +3829,7 @@ export default function SessionBlockEditor({ sessionId, backHref, canManageCatal
                   <textarea
                     value={draftSetNote}
                     onChange={e => setDraftSetNote(e.target.value)}
-                    placeholder="Write a note"
+                    placeholder="Écris une note"
                     rows={4}
                     autoFocus
                     style={{ width: '100%', boxSizing: 'border-box', border: 'none', padding: '12px 14px', fontSize: 14, outline: 'none', resize: 'none', background: 'transparent', fontFamily: 'inherit', color: c.text }}
@@ -3843,7 +3843,7 @@ export default function SessionBlockEditor({ sessionId, backHref, canManageCatal
                     onChange={e => setApplyNoteToNextSets(e.target.checked)}
                     style={{ width: 18, height: 18, accentColor: c.blue }}
                   />
-                  Apply to the next sets
+                  Appliquer aux séries suivantes
                 </label>
               </div>
 
@@ -3852,19 +3852,19 @@ export default function SessionBlockEditor({ sessionId, backHref, canManageCatal
                   border: `1px solid ${c.border}`, color: c.text, fontWeight: 600, fontSize: 14, borderRadius: 6,
                   padding: '9px 20px', background: c.bg, cursor: 'pointer',
                 }}>
-                  Close
+                  Fermer
                 </button>
                 <button onClick={clearSetNotesModal} style={{
                   border: `1px solid ${c.border}`, color: c.text, fontWeight: 600, fontSize: 14, borderRadius: 6,
                   padding: '9px 20px', background: c.bg, cursor: 'pointer',
                 }}>
-                  Clear
+                  Effacer
                 </button>
                 <button onClick={confirmSetNotesModal} style={{
                   border: `1px solid ${c.blue}`, color: c.blue, fontWeight: 600, fontSize: 14, borderRadius: 6,
                   padding: '9px 20px', background: c.bg, cursor: 'pointer',
                 }}>
-                  Ok
+                  OK
                 </button>
               </div>
             </div>

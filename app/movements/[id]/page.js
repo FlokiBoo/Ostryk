@@ -310,7 +310,7 @@ export default function MovementDetailPage({ params }) {
                 Muscles principaux <span style={optionalStyle}>Optionnel</span>
               </label>
               <MusclesPicker selected={muscles} onChange={setMuscles} allMuscles={allMuscles} />
-              <div style={{ fontSize: 11, color: 'var(--text3)', marginTop: 5 }}>
+              <div style={{ fontSize: 12, color: 'var(--text3)', marginTop: 5 }}>
                 Clique sur un muscle existant ou tape pour en ajouter un nouveau
               </div>
             </div>

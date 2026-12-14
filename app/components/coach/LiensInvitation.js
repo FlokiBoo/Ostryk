@@ -37,7 +37,7 @@ export default function LiensInvitation({ token, prenom }) {
         return (
           <div key={cle} style={{ display: 'flex', flexDirection: 'column', gap: 6, paddingTop: 8, borderTop: '1px solid var(--border)' }}>
             <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text)' }}>{titre}</div>
-            <div style={{ fontSize: 11, color: 'var(--text3)' }}>{detail}</div>
+            <div style={{ fontSize: 12, color: 'var(--text3)' }}>{detail}</div>
             <div style={{ fontSize: 12, fontFamily: 'monospace', color: 'var(--text2)', background: 'var(--bg2)', borderRadius: 6, padding: '8px 10px', wordBreak: 'break-all' }}>
               {lien}
             </div>

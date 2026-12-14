@@ -89,24 +89,24 @@ export default function PlansPage() {
         {showCreate && (
           <div style={{ padding: '14px 24px', borderBottom: '1px solid var(--border)', background: '#F0FDF4', display: 'flex', gap: 10, alignItems: 'flex-end', flexWrap: 'wrap' }}>
             <div style={{ flex: 2, minWidth: 160 }}>
-              <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 4 }}>Nom *</div>
+              <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 4 }}>Nom *</div>
               <input ref={nameRef} value={newForm.name} onChange={e => setNewForm(f => ({ ...f, name: e.target.value }))}
                 onKeyDown={e => e.key === 'Enter' && create()}
                 placeholder="Ex: Prise de masse - Semaine 1" style={inputStyle} />
             </div>
             <div style={{ flex: 2, minWidth: 160 }}>
-              <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 4 }}>Sportif</div>
+              <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 4 }}>Client</div>
               <select value={newForm.athlete_id} onChange={e => setNewForm(f => ({ ...f, athlete_id: e.target.value }))} style={inputStyle}>
                 <option value="">— Aucun —</option>
                 {athletes.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
               </select>
             </div>
             <div style={{ flex: 1, minWidth: 100 }}>
-              <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 4 }}>Cible kcal</div>
+              <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 4 }}>Cible kcal</div>
               <input type="number" value={newForm.target_kcal} onChange={e => setNewForm(f => ({ ...f, target_kcal: e.target.value }))} style={inputStyle} />
             </div>
             <div style={{ flex: 1, minWidth: 100 }}>
-              <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 4 }}>Cible protéines</div>
+              <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 4 }}>Cible protéines</div>
               <input type="number" value={newForm.target_proteines} onChange={e => setNewForm(f => ({ ...f, target_proteines: e.target.value }))} style={inputStyle} />
             </div>
             <div style={{ display: 'flex', gap: 6, flexShrink: 0 }}>

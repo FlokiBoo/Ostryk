@@ -121,7 +121,7 @@ export default function WellnessBlock({ athleteId, date, mode, athleteName, hide
       {mode === 'coach' && (
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10, padding: '6px 8px', background: 'var(--bg2)', borderRadius: 'var(--r)' }}>
           <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--text3)', flexShrink: 0 }}>
-            {athleteName || 'Sportif'} :
+            {athleteName || 'Client'} :
           </span>
           <WellnessSummary data={row} suffix="" />
         </div>

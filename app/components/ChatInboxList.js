@@ -2,7 +2,7 @@
 
 export default function ChatInboxList({ threads, onSelect }) {
   if (!threads.length) {
-    return <div style={{ padding: 20, textAlign: 'center', fontSize: 12, color: 'var(--text3)' }}>Aucun sportif pour l'instant</div>
+    return <div style={{ padding: 20, textAlign: 'center', fontSize: 12, color: 'var(--text3)' }}>Aucun client pour l'instant</div>
   }
   return (
     <div style={{ flex: 1, overflowY: 'auto' }}>
@@ -19,7 +19,7 @@ export default function ChatInboxList({ threads, onSelect }) {
             </div>
           </div>
           {t.unreadCount > 0 && (
-            <div style={{ background: '#DC2626', color: '#fff', borderRadius: 10, minWidth: 18, height: 18, fontSize: 11, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0 5px', flexShrink: 0 }}>
+            <div style={{ background: '#DC2626', color: '#fff', borderRadius: 10, minWidth: 18, height: 18, fontSize: 12, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0 5px', flexShrink: 0 }}>
               {t.unreadCount}
             </div>
           )}

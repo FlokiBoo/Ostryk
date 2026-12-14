@@ -138,7 +138,7 @@ export default function MetricsPage() {
 
         <div style={{ background: 'var(--bg)', borderBottom: '1px solid var(--border)', padding: '14px 16px', position: 'sticky', top: 0, zIndex: 10, display: 'flex', alignItems: 'center', gap: 10 }}>
           <div style={{ flex: 1 }}>
-            <div style={{ fontFamily: 'var(--font-title)', color: 'var(--title)', fontWeight: 700, fontSize: 18, marginBottom: 2, display: 'flex', alignItems: 'center', gap: 8 }}><ChartLineUp size={17} /> Metrics</div>
+            <div style={{ fontFamily: 'var(--font-title)', color: 'var(--title)', fontWeight: 700, fontSize: 18, marginBottom: 2, display: 'flex', alignItems: 'center', gap: 8 }}><ChartLineUp size={17} /> Mesures</div>
             <div style={{ fontSize: 12, color: 'var(--text3)' }}>Catalogue de mouvements suivis, accessible à tous les clients</div>
           </div>
           <button onClick={() => { setCreating(v => !v); setNewName(''); setNewUnit('kg'); setNewCategory(selectedCategory === 'À classer' ? 'Lift' : selectedCategory); setNewSubcategory('') }} style={{ background: 'var(--bordeaux)', color: '#fff', border: 'none', borderRadius: 20, padding: '7px 14px', fontSize: 13, fontWeight: 700, cursor: 'pointer', flexShrink: 0 }}>
@@ -185,7 +185,7 @@ export default function MetricsPage() {
                   style={{ flex: 1, boxSizing: 'border-box', padding: '9px 12px', border: '1px solid var(--border2)', borderRadius: 'var(--r)', fontSize: 14, outline: 'none', background: 'var(--bg2)', color: 'var(--text)' }}
                 />
               </div>
-              <div style={{ fontSize: 11, color: 'var(--text3)', marginTop: 6 }}>
+              <div style={{ fontSize: 12, color: 'var(--text3)', marginTop: 6 }}>
                 Choisis un mouvement suggéré (issu de la bibliothèque) ou entre un nom libre, puis l'unité et la catégorie.
               </div>
               <button onClick={() => createMovement()} disabled={saving || !newName.trim()}
@@ -274,7 +274,7 @@ export default function MetricsPage() {
                     return (
                       <div key={m.id} style={{ borderTop: '1px solid var(--border)' }}>
                         <div onClick={() => !isEditingName && setExpandedId(isOpen ? null : m.id)} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '12px 14px', cursor: isEditingName ? 'default' : 'pointer' }}>
-                          <span style={{ fontSize: 11, color: 'var(--text3)', width: 14, flexShrink: 0 }}>{isOpen ? '▼' : '▶'}</span>
+                          <span style={{ fontSize: 12, color: 'var(--text3)', width: 14, flexShrink: 0 }}>{isOpen ? '▼' : '▶'}</span>
                           {isEditingName ? (
                             <input
                               autoFocus
@@ -303,13 +303,13 @@ export default function MetricsPage() {
                               onClick={e => e.stopPropagation()}
                               onChange={e => changeUnit(m.id, e.target.value)}
                               onBlur={() => setEditingUnitFor(null)}
-                              style={{ fontSize: 11, padding: '3px 6px', border: '1px solid var(--border2)', borderRadius: 6, background: 'var(--bg2)', color: 'var(--text)', flexShrink: 0 }}
+                              style={{ fontSize: 12, padding: '3px 6px', border: '1px solid var(--border2)', borderRadius: 6, background: 'var(--bg2)', color: 'var(--text)', flexShrink: 0 }}
                             >
                               {Object.entries(UNITS).map(([key, c]) => <option key={key} value={key}>{c.label}</option>)}
                             </select>
                           ) : (
                             <button onClick={e => { e.stopPropagation(); setEditingUnitFor(m.id) }}
-                              style={{ fontSize: 11, color: 'var(--text3)', background: 'var(--bg2)', border: '1px solid var(--border)', borderRadius: 20, padding: '2px 8px', cursor: 'pointer', flexShrink: 0 }}>
+                              style={{ fontSize: 12, color: 'var(--text3)', background: 'var(--bg2)', border: '1px solid var(--border)', borderRadius: 20, padding: '2px 8px', cursor: 'pointer', flexShrink: 0 }}>
                               {cfg.label}
                             </button>
                           )}

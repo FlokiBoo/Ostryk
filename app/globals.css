@@ -69,7 +69,9 @@ h1, h2, h3, h4, h5, h6 {
   --border2: #CBBBA0;
   --text: var(--noir-encre);
   --text2: #4A4038;
-  --text3: #8B8171;
+  /* Foncé depuis #8B8171 (3,6:1 sur --bg, sous le seuil WCAG AA de 4,5:1) : c'est la couleur des
+     sous-titres, dates et aides, souvent en petite taille. */
+  --text3: #675E50;
   --r: 8px;
   --rl: 12px;
 

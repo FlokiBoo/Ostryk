@@ -221,22 +221,22 @@ export default function MovementsPage() {
         {showCreate && (
           <div style={{ padding: '14px 24px', borderBottom: '1px solid var(--border)', background: '#F0FDF4', display: 'flex', gap: 10, alignItems: 'flex-end', flexWrap: 'wrap' }}>
             <div style={{ flex: 3, minWidth: 160 }}>
-              <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 4 }}>Nom *</div>
+              <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 4 }}>Nom *</div>
               <input ref={nameRef} value={newForm.name} onChange={e => setNewForm(f => ({ ...f, name: e.target.value }))}
                 onKeyDown={e => e.key === 'Enter' && create()}
                 placeholder="Ex: Squat, Hip Thrust…" style={inputStyle} />
             </div>
             <div style={{ flex: 2, minWidth: 130 }}>
-              <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 4 }}>Muscles principaux</div>
+              <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 4 }}>Muscles principaux</div>
               <input value={newForm.muscles} onChange={e => setNewForm(f => ({ ...f, muscles: e.target.value }))}
                 placeholder="Ex: Quadriceps, Fessiers" style={inputStyle} />
             </div>
             <div style={{ flex: 3, minWidth: 220 }}>
-              <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 4 }}>Matériel</div>
+              <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 4 }}>Matériel</div>
               <EquipmentPicker compact selected={newForm.equipment} onChange={equipment => setNewForm(f => ({ ...f, equipment }))} />
             </div>
             <div style={{ flex: 1, minWidth: 100 }}>
-              <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 4 }}>Lien YouTube</div>
+              <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 4 }}>Lien YouTube</div>
               <input value={newForm.youtube_url} onChange={e => setNewForm(f => ({ ...f, youtube_url: e.target.value }))}
                 placeholder="https://…" style={inputStyle} />
             </div>
@@ -279,7 +279,7 @@ export default function MovementsPage() {
               onClick={() => handleSort(col.key)}
               title="Cliquer pour trier"
               style={{
-                flex: col.flex, fontSize: 11, fontWeight: 700,
+                flex: col.flex, fontSize: 12, fontWeight: 700,
                 color: sort.key === col.key ? 'var(--green)' : 'var(--text3)',
                 textTransform: 'uppercase', letterSpacing: '0.4px',
                 cursor: 'pointer', userSelect: 'none', whiteSpace: 'nowrap',
@@ -340,14 +340,14 @@ export default function MovementsPage() {
                     <div style={{ fontWeight: 600, fontSize: 14, color: 'var(--text)', display: 'flex', alignItems: 'center', gap: 6 }}>
                       {m.name}
                       {m.coach_id === userId && (
-                        <span style={{ fontSize: 10, fontWeight: 700, color: 'var(--green)', background: 'var(--green-light)', borderRadius: 20, padding: '2px 8px', flexShrink: 0 }}>Perso</span>
+                        <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--green)', background: 'var(--green-light)', borderRadius: 20, padding: '2px 8px', flexShrink: 0 }}>Perso</span>
                       )}
                       {m.coach_id === null && hiddenIds.has(m.id) && (
-                        <span style={{ fontSize: 10, fontWeight: 700, color: 'var(--text3)', background: 'var(--bg2)', borderRadius: 20, padding: '2px 8px', flexShrink: 0 }}>Masqué</span>
+                        <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--text3)', background: 'var(--bg2)', borderRadius: 20, padding: '2px 8px', flexShrink: 0 }}>Masqué</span>
                       )}
                     </div>
                     {m.muscles && (
-                      <div style={{ fontSize: 11, color: 'var(--ostryk-text2)', marginTop: 2 }}>{m.muscles}</div>
+                      <div style={{ fontSize: 12, color: 'var(--ostryk-text2)', marginTop: 2 }}>{m.muscles}</div>
                     )}
                   </div>
                   <div style={{ flex: 2, paddingRight: 12, display: 'flex', flexWrap: 'wrap', gap: 4 }}>
@@ -364,7 +364,7 @@ export default function MovementsPage() {
                           style={{ fontSize: 12, color: 'var(--green)', fontWeight: 700, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
                           ▶ Vidéo
                         </a>
-                      : <span style={{ fontSize: 11, fontWeight: 700, color: '#7A5B2C', background: '#FBF3E7', border: '1px solid #A07A3F55', borderRadius: 20, padding: '3px 9px', whiteSpace: 'nowrap' }}>
+                      : <span style={{ fontSize: 12, fontWeight: 700, color: '#7A5B2C', background: '#FBF3E7', border: '1px solid #A07A3F55', borderRadius: 20, padding: '3px 9px', whiteSpace: 'nowrap' }}>
                           Vidéo à ajouter
                         </span>
                     }

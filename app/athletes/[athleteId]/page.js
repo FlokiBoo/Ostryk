@@ -107,7 +107,7 @@ async function chargerFiche(athleteId) {
       supabase.from('group_members').select('groups(name)').eq('athlete_id', athleteId),
     ])
 
-    if (!athlete) return { erreur: 'Sportif introuvable.' }
+    if (!athlete) return { erreur: 'Client introuvable.' }
 
     // Même filtre que l'ancien .neq('archived', true) en SQL, qui écartait aussi les NULL.
     const programs = (tousProgrammes || []).filter(p => p.archived === false)
@@ -168,11 +168,14 @@ async function chargerFiche(athleteId) {
       const parSemaine = p.athlete_days_of_week?.length || p.recommended_sessions_per_week || 3
       const passees = ss.filter(s => parSession.has(s.id)).length
       const restantes = ss.length - passees
+      // La semaine courante est plafonnée par la même durée que celle affichée : sans durée en base,
+      // la durée déduite du nombre de séances donnait « Semaine 2/1 » une fois toutes les séances faites.
+      const duree = p.duration_weeks || Math.max(1, Math.ceil(ss.length / parSemaine))
       return {
         id: p.id,
         titre: p.title || 'Programme',
-        duration_weeks: p.duration_weeks || Math.max(1, Math.ceil(ss.length / parSemaine)),
-        semaine_courante: Math.min(p.duration_weeks || 99, Math.max(1, Math.ceil((passees + 1) / parSemaine))),
+        duration_weeks: duree,
+        semaine_courante: Math.min(duree, Math.max(1, Math.ceil((passees + 1) / parSemaine))),
         athlete_days_of_week: p.athlete_days_of_week || [],
         faites: ss.filter(s => { const c = parSession.get(s.id); return c && !c.skipped }).length,
         total: ss.length,
@@ -207,7 +210,7 @@ async function chargerFiche(athleteId) {
       },
       athlete: {
         id: athlete.id,
-        nom: athlete.name || 'Sportif',
+        nom: athlete.name || 'Client',
         is_1to1_client: !!athlete.is_1to1_client,
         token: athlete.token || null,
         compteActive: !!athlete.auth_user_id,
@@ -270,7 +273,7 @@ export default function FicheSportifPage() {
     if (!brute) {
       return (
         <div style={{ padding: 24, color: 'var(--text2)' }}>
-          Séance introuvable pour ce sportif. <button onClick={retourFiche} style={{ background: 'none', border: 'none', color: 'var(--green)', fontWeight: 700, cursor: 'pointer', padding: 0 }}>Voir sa fiche</button>
+          Séance introuvable pour ce client. <button onClick={retourFiche} style={{ background: 'none', border: 'none', color: 'var(--green)', fontWeight: 700, cursor: 'pointer', padding: 0 }}>Voir sa fiche</button>
         </div>
       )
     }
@@ -573,7 +576,7 @@ function CoachingSeance({ athleteId, athleteNom, brute, setsInitiaux, historique
 
   const terminer = async ({ plaisir, difficulte, duree_min }) => {
     await viderFile()
-    if (fileRef.current.size && !confirm(`${fileRef.current.size} série(s) pas encore envoyée(s) (connexion). Elles seront renvoyées à la prochaine ouverture du coaching de ce sportif. Terminer quand même ?`)) return
+    if (fileRef.current.size && !confirm(`${fileRef.current.size} série(s) pas encore envoyée(s) (connexion). Elles seront renvoyées à la prochaine ouverture du coaching de ce client. Terminer quand même ?`)) return
     try {
       await enregistrerSeance({ pleasure: plaisir, difficulty: difficulte, duration_minutes: duree_min })
     } catch (err) { alert(err.message); return }

@@ -71,8 +71,8 @@ export default function LancerCoachingModal({ athletes = [], onFermer, onChoisir
         {faite ? <CheckCircle size={18} weight="fill" /> : <Play size={16} weight="fill" />}
       </span>
       <span style={{ flex: 1, minWidth: 0, fontSize: 14, fontWeight: prochaine ? 700 : 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{s.titre}</span>
-      {prochaine ? <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--bordeaux)', flexShrink: 0 }}>Prochaine</span> : null}
-      {s.recurrente ? <span style={{ fontSize: 11, color: 'var(--text3)', flexShrink: 0 }}>Récurrente</span> : null}
+      {prochaine ? <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--bordeaux)', flexShrink: 0 }}>Prochaine</span> : null}
+      {s.recurrente ? <span style={{ fontSize: 12, color: 'var(--text3)', flexShrink: 0 }}>Récurrente</span> : null}
     </button>
   )
 
@@ -130,7 +130,7 @@ export default function LancerCoachingModal({ athletes = [], onFermer, onChoisir
               <>
                 {programmes.filter(p => p.aFaire.length).map(p => (
                   <div key={p.id}>
-                    <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 8 }}>{p.titre}</div>
+                    <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 8 }}>{p.titre}</div>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                       {p.aFaire.map((s, i) => ligne(s, { prochaine: i === 0 && !s.recurrente }))}
                     </div>

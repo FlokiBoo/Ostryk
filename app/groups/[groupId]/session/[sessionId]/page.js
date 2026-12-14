@@ -210,7 +210,7 @@ function GroupCoachingSessionPage({ params }) {
         <button onClick={() => router.push(`/groups/${groupId}`)} style={{ background: 'none', border: 'none', fontSize: 22, color: 'var(--text2)', cursor: 'pointer', padding: '2px 4px', lineHeight: 1, flexShrink: 0 }}>←</button>
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ fontFamily: 'var(--font-title)', color: 'var(--title)', fontWeight: 700, fontSize: 17, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{session?.title || 'Séance'}</div>
-          <div style={{ fontSize: 11, color: 'var(--text3)' }}>
+          <div style={{ fontSize: 12, color: 'var(--text3)' }}>
             {group?.name} · {new Date(runDate + 'T00:00:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}
             {isPast && ' · modification'}
           </div>
@@ -228,7 +228,7 @@ function GroupCoachingSessionPage({ params }) {
 
         {/* Présence */}
         <div style={{ background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 'var(--rl)', padding: 14 }}>
-          <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 10 }}>
+          <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 10 }}>
             <UsersThree size={11} style={{ verticalAlign: -1, marginRight: 4 }} />Présents ({presentIds.size}/{members.length})
           </div>
           {members.length === 0 ? (
@@ -275,21 +275,21 @@ function GroupCoachingSessionPage({ params }) {
                   const sets = athleteSets[m.id]?.[exo.id] || []
                   return (
                     <div key={m.id}>
-                      <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--text2)', marginBottom: 4 }}>{m.name}</div>
+                      <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text2)', marginBottom: 4 }}>{m.name}</div>
                       <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                         {sets.map((s, i) => (
                           <div key={s.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '4px 8px', background: 'var(--bg2)', borderRadius: 'var(--r)' }}>
-                            <span style={{ fontSize: 10, color: 'var(--text3)', width: 14, flexShrink: 0 }}>{i + 1}</span>
+                            <span style={{ fontSize: 12, color: 'var(--text3)', width: 14, flexShrink: 0 }}>{i + 1}</span>
                             <CompactStepper value={s.reps_done} suffix=" reps" step={1}
                               onChange={v => updateSet(m.id, exo.id, s.id, 'reps_done', Math.max(0, Math.round(v)))} />
                             <CompactStepper value={s.kg_done} suffix=" kg" step={2.5} decimal
                               onChange={v => updateSet(m.id, exo.id, s.id, 'kg_done', Math.max(0, v))} />
-                            {prefilledSetIds.has(s.id) && <span style={{ fontSize: 10, color: 'var(--text3)', fontStyle: 'italic' }}>· pré-rempli</span>}
+                            {prefilledSetIds.has(s.id) && <span style={{ fontSize: 12, color: 'var(--text3)', fontStyle: 'italic' }}>· pré-rempli</span>}
                           </div>
                         ))}
                         <button type="button" onClick={() => addSet(m.id, exo.id)} style={{
                           alignSelf: 'flex-start', border: '1px dashed var(--green)', color: 'var(--green)', background: 'none',
-                          borderRadius: 'var(--r)', padding: '4px 10px', fontSize: 11, fontWeight: 600, cursor: 'pointer',
+                          borderRadius: 'var(--r)', padding: '4px 10px', fontSize: 12, fontWeight: 600, cursor: 'pointer',
                         }}>
                           + Ajouter une série
                         </button>
@@ -322,7 +322,7 @@ function GroupCoachingSessionPage({ params }) {
 
         {/* Fin de séance */}
         <div style={{ background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 'var(--rl)', padding: 14 }}>
-          <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 10 }}>
+          <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 10 }}>
             <FlagCheckered size={11} style={{ verticalAlign: -1, marginRight: 4 }} />Fin de séance (ton ressenti)
           </div>
           <div style={{ marginBottom: 10 }}>
@@ -340,7 +340,7 @@ function GroupCoachingSessionPage({ params }) {
             rows={3} style={{ ...inp, resize: 'vertical' }} />
         </div>
 
-        <div style={{ fontSize: 11, color: autoEtat === 'erreur' ? 'var(--red, #B91C1C)' : 'var(--text3)', textAlign: 'center' }}>
+        <div style={{ fontSize: 12, color: autoEtat === 'erreur' ? 'var(--red, #B91C1C)' : 'var(--text3)', textAlign: 'center' }}>
           {autoEtat === 'attente' ? 'Enregistrement…' : autoEtat === 'erreur' ? 'Échec de l\u2019enregistrement — vérifie ta connexion puis modifie un champ pour réessayer.' : autoEtat === 'ok' ? '✓ Enregistré automatiquement.' : 'Notes, présences et charges s\u2019enregistrent automatiquement.'}
         </div>
       </div>

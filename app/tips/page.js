@@ -136,9 +136,9 @@ export default function TipsPage() {
           position: 'sticky', top: 0, zIndex: 10
         }}>
           <div style={{ flex: 1 }}>
-            <div style={{ fontFamily: 'var(--font-title)', color: 'var(--title)', fontSize: 21, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 8 }}><Lightbulb size={19} /> Tips</div>
+            <div style={{ fontFamily: 'var(--font-title)', color: 'var(--title)', fontSize: 21, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 8 }}><Lightbulb size={19} /> Conseils</div>
             <div style={{ fontSize: 12, color: 'var(--text3)', marginTop: 1 }}>
-              Glossaire visible par tes sportifs sur chaque exercice
+              Glossaire visible par tes clients sur chaque exercice
             </div>
           </div>
           <button onClick={() => setShowCreate(v => !v)} style={{
@@ -229,10 +229,10 @@ export default function TipsPage() {
                       <div style={{ fontFamily: 'var(--font-title)', fontWeight: 700, fontSize: 15, marginBottom: (t.content || t.diagram) ? 4 : 0, display: 'flex', alignItems: 'center', gap: 6 }}>
                         {t.title}
                         {t.coach_id === userId && (
-                          <span style={{ fontSize: 10, fontWeight: 700, color: 'var(--green)', background: 'var(--green-light)', borderRadius: 20, padding: '2px 8px', flexShrink: 0, fontFamily: 'var(--font-ui)' }}>Perso</span>
+                          <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--green)', background: 'var(--green-light)', borderRadius: 20, padding: '2px 8px', flexShrink: 0, fontFamily: 'var(--font-ui)' }}>Perso</span>
                         )}
                         {t.coach_id === null && hiddenIds.has(t.id) && (
-                          <span style={{ fontSize: 10, fontWeight: 700, color: 'var(--text3)', background: 'var(--bg2)', borderRadius: 20, padding: '2px 8px', flexShrink: 0, fontFamily: 'var(--font-ui)' }}>Masqué</span>
+                          <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--text3)', background: 'var(--bg2)', borderRadius: 20, padding: '2px 8px', flexShrink: 0, fontFamily: 'var(--font-ui)' }}>Masqué</span>
                         )}
                       </div>
                       {t.content && <div style={{ fontSize: 13, color: '#5A5348', lineHeight: 1.6, whiteSpace: 'pre-wrap', marginBottom: t.diagram ? 10 : 0 }}>{t.content}</div>}

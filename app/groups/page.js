@@ -140,7 +140,7 @@ export default function GroupsPage() {
                 style={{ padding: '10px 12px', border: '1px solid var(--border2)', borderRadius: 'var(--r)', fontSize: 14, outline: 'none', background: 'var(--bg2)', color: 'var(--text)' }}
               />
               <div>
-                <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 6 }}>Membres (optionnel)</div>
+                <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 6 }}>Membres (optionnel)</div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 5, maxHeight: 260, overflowY: 'auto' }}>
                   {athletes.map(a => (
                     <label key={a.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '9px 12px', borderRadius: 'var(--r)', border: newMemberIds.includes(a.id) ? '1.5px solid var(--green)' : '1px solid var(--border)', background: newMemberIds.includes(a.id) ? 'var(--green-light)' : 'var(--bg2)', cursor: 'pointer' }}>
@@ -194,7 +194,7 @@ export default function GroupsPage() {
 
                 {isOpen && (
                   <div style={{ borderTop: '1px solid var(--border)', padding: '12px 16px', display: 'flex', flexDirection: 'column', gap: 8 }}>
-                    <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px' }}>Membres</div>
+                    <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px' }}>Membres</div>
                     {athletes.length === 0 ? (
                       <div style={{ fontSize: 13, color: 'var(--text3)', fontStyle: 'italic' }}>Aucun client</div>
                     ) : (
@@ -216,7 +216,7 @@ export default function GroupsPage() {
                               </label>
                               {isMember && (
                                 <button onClick={() => toggleLeader(g, a.id)} disabled={busy}
-                                  title={isLeader ? 'Retirer le statut leader' : 'Faire de ce sportif un leader'}
+                                  title={isLeader ? 'Retirer le statut leader' : 'Faire de ce client un leader'}
                                   style={{
                                     display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0, cursor: busy ? 'default' : 'pointer',
                                     background: isLeader ? '#FEF3C7' : 'var(--bg)', border: `1.5px solid ${isLeader ? '#F59E0B' : 'var(--border2)'}`,
