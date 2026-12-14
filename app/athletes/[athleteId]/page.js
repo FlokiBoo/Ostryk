@@ -7,6 +7,7 @@ import FicheSportifCoach from '@/app/components/coach/FicheSportifCoach'
 import TableauDeBordClient from '@/app/components/coach/TableauDeBordClient'
 import CreerProgrammeClient from '@/app/components/coach/CreerProgrammeClient'
 import LiensInvitation from '@/app/components/coach/LiensInvitation'
+import LancerCoachingModal from '@/app/components/coach/LancerCoachingModal'
 import Seance, { sessionProgressKey } from '@/app/components/athlete/Seance'
 import { sectionDeSeance } from '@/lib/sectionsTexte'
 import { historiqueParExercice } from '@/lib/historiqueExercice'
@@ -246,6 +247,7 @@ export default function FicheSportifPage() {
   const [erreur, setErreur] = useState(null)
   const [creationProgramme, setCreationProgramme] = useState(false)
   const [invitation, setInvitation] = useState(false)
+  const [choixCoaching, setChoixCoaching] = useState(false)
 
   const rafraichir = useCallback(async () => {
     const res = await chargerFiche(athleteId)
@@ -314,6 +316,7 @@ export default function FicheSportifPage() {
       )}
       onVoirHistorique={() => router.push(`/programs/${athleteId}`)}
       onCreerProgramme={() => setCreationProgramme(true)}
+      onLancerCoaching={() => setChoixCoaching(true)}
       onInviter={!data.athlete.compteActive && data.athlete.token ? () => setInvitation(true) : null}
       onOuvrirProgramme={(id) => router.push(`/programs/${athleteId}/${id}`)}
       tableauDeBord={<TableauDeBordClient athleteId={athleteId} seancesFaites={data.seancesSeptJours} />}
@@ -332,6 +335,13 @@ export default function FicheSportifPage() {
           <LiensInvitation token={data.athlete.token} prenom={data.athlete.nom.split(' ')[0]} />
         </div>
       </div>
+    ) : null}
+    {choixCoaching ? (
+      <LancerCoachingModal
+        clientFixe={{ id: athleteId, name: data.athlete.nom }}
+        onFermer={() => setChoixCoaching(false)}
+        onChoisir={(id, sessionId) => { setChoixCoaching(false); router.push(`/athletes/${id}?coaching=${sessionId}`) }}
+      />
     ) : null}
     {creationProgramme ? (
       <CreerProgrammeClient

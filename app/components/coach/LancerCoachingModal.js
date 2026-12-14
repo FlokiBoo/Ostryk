@@ -8,6 +8,7 @@ import { supabase } from '@/lib/supabase'
   "Lancer un coaching" depuis le tableau de bord : on cherche le client, puis on choisit la séance.
   onChoisir(athleteId, sessionId) — le tableau de bord ouvre alors l'écran de séance en mode coach
   sur la fiche du client (app/athletes/[athleteId]?coaching=<sessionId>).
+  clientFixe ({ id, name }) : ouvert depuis la fiche d'un client, on saute le choix du client.
 
   Séances proposées : celles de tous les programmes non archivés du client, les séances à faire
   d'abord (la prochaine de chaque programme mise en avant), les séances déjà faites repliées en
@@ -16,9 +17,9 @@ import { supabase } from '@/lib/supabase'
 
 const normaliser = (t) => (t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
 
-export default function LancerCoachingModal({ athletes = [], onFermer, onChoisir }) {
+export default function LancerCoachingModal({ athletes = [], clientFixe = null, onFermer, onChoisir }) {
   const [recherche, setRecherche] = useState('')
-  const [client, setClient] = useState(null)
+  const [client, setClient] = useState(clientFixe)
   const [programmes, setProgrammes] = useState(null) // [{ id, titre, aFaire: [...], faites: [...] }]
   const [voirFaites, setVoirFaites] = useState(false)
 
@@ -85,7 +86,7 @@ export default function LancerCoachingModal({ athletes = [], onFermer, onChoisir
         display: 'flex', flexDirection: 'column', overflow: 'hidden', boxShadow: '0 20px 60px rgba(0,0,0,0.25)',
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '16px 16px 12px', borderBottom: '1px solid var(--border)' }}>
-          {client ? (
+          {client && !clientFixe ? (
             <button type="button" aria-label="Changer de client" onClick={() => setClient(null)} style={{ display: 'flex', background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text2)', padding: 6 }}>
               <ArrowLeft size={18} />
             </button>

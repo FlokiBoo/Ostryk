@@ -581,6 +581,8 @@ export default function FicheSportifCoach({
   onVoirHistorique = () => {},
   onMessage = () => {},
   onCreerProgramme = null,
+  // Ouvre le choix de la séance à coacher (LancerCoachingModal), fourni par la page.
+  onLancerCoaching = null,
   // Client sans compte : bouton « Inviter » (liens personnels internet / Android), voir LiensInvitation.
   onInviter = null,
   // Ouvre l'éditeur d'un programme : onOuvrirProgramme(programmeId).
@@ -709,8 +711,11 @@ export default function FicheSportifCoach({
           </p>
         </div>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          {onLancerCoaching ? (
+            <Bouton principal onClick={onLancerCoaching}><Play size={17} weight="fill" />Lancer le coaching</Bouton>
+          ) : null}
           {onCreerProgramme ? (
-            <Bouton principal onClick={onCreerProgramme}><Plus size={17} weight="bold" />Créer un programme</Bouton>
+            <Bouton principal={!onLancerCoaching} onClick={onCreerProgramme}><Plus size={17} weight="bold" />Créer un programme</Bouton>
           ) : null}
           {onInviter ? (
             <Bouton onClick={onInviter}><LinkSimple size={17} weight="bold" />Inviter</Bouton>
