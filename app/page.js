@@ -8,9 +8,9 @@ import Link from 'next/link'
 import AthletesSidebar from '@/app/components/AthletesSidebar'
 import ChatHeaderButton from '@/app/components/ChatHeaderButton'
 import NotificationBell from '@/app/components/NotificationBell'
-import { getCoachId } from '@/lib/coach'
 import LancerCoachingModal from '@/app/components/coach/LancerCoachingModal'
 import ClientsSuivis from '@/app/components/coach/ClientsSuivis'
+import ATraiter from '@/app/components/coach/ATraiter'
 import MouvementsAFilmer from '@/app/components/coach/MouvementsAFilmer'
 import { registerPushNotifications } from '@/lib/pushRegistration'
 import { copieExercice } from '@/lib/copieExercice'
@@ -74,12 +74,9 @@ export default function Home() {
   const [athletes, setAthletes] = useState([])
   const [completedSessions, setCompletedSessions] = useState(null)
   const [loading, setLoading] = useState(true)
-  const [showForm, setShowForm] = useState(false)
   const [lancerCoachingOuvert, setLancerCoachingOuvert] = useState(false)
   const [showMissingMusclesModal, setShowMissingMusclesModal] = useState(false)
   const [copiedMissingMuscles, setCopiedMissingMuscles] = useState(false)
-  const [newName, setNewName] = useState('')
-  const [saving, setSaving] = useState(false)
   const [coachToken, setCoachToken] = useState(null)
   // Push sur le téléphone du coach (ex. un client 1:1 termine sa séance) : le token est rattaché à son
   // profil perso, seule fiche à laquelle l'envoi (lib/push.js) sait adresser. No-op hors app native.
@@ -247,18 +244,6 @@ export default function Home() {
     load()
   }, [router])
 
-  const createAthlete = async () => {
-    const name = newName.trim()
-    if (!name) return
-    setSaving(true)
-    const coachId = await getCoachId()
-    const { data } = await supabase.from('athletes').insert({ name, coach_id: coachId }).select().single()
-    if (data) setAthletes(prev => [...prev, data])
-    setNewName('')
-    setShowForm(false)
-    setSaving(false)
-  }
-
   const addCoachingEntry = async ({ athleteId, groupId, sessionId }) => {
     const payload = { coach_id: coachId, athlete_id: athleteId || null, group_id: groupId || null, program_session_id: sessionId, date: tomorrow() }
     const selectStr = 'id, athlete_id, group_id, athletes(id, name), groups(id, name), program_sessions(id, title, materiel, programs(title))'
@@ -345,9 +330,8 @@ export default function Home() {
             <button
               onClick={() => router.push(`/s/${coachToken}?coach=1`)}
               style={{
-                background: 'var(--green-light)', color: 'var(--green)',
-                border: '1.5px solid #B8EAD8', borderRadius: 20,
-                padding: '8px 14px', fontSize: 12, fontWeight: 700,
+                background: 'none', color: 'var(--text2)', border: 'none',
+                padding: '8px 6px', fontSize: 13, fontWeight: 600, fontFamily: 'inherit',
                 cursor: 'pointer', flexShrink: 0, display: 'flex', alignItems: 'center', gap: 5
               }}
             >
@@ -358,10 +342,6 @@ export default function Home() {
             background: 'var(--bordeaux)', color: '#fff', border: 'none', borderRadius: 20, padding: '8px 16px', fontSize: 13,
             fontWeight: 600, cursor: 'pointer', flexShrink: 0, display: 'flex', alignItems: 'center', gap: 6, fontFamily: 'inherit',
           }}><Play size={13} weight="fill" /> Lancer un coaching</button>
-          <button onClick={() => setShowForm(v => !v)} style={{
-            background: 'var(--green)', color: '#fff', border: 'none',
-            borderRadius: 20, padding: '8px 16px', fontSize: 13, fontWeight: 600, cursor: 'pointer', flexShrink: 0
-          }}>+ Client</button>
           </div>
         </div>
 
@@ -376,23 +356,8 @@ export default function Home() {
 
         <div style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 10 }}>
 
-          {/* Formulaire ajout */}
-          {showForm && (
-            <div style={{ background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 'var(--rl)', padding: 14, display: 'flex', gap: 8 }}>
-              <input
-                autoFocus
-                placeholder="Prénom Nom du client"
-                value={newName}
-                onChange={e => setNewName(e.target.value)}
-                onKeyDown={e => e.key === 'Enter' && createAthlete()}
-                style={{ flex: 1, padding: '10px 12px', border: '1px solid var(--border2)', borderRadius: 'var(--r)', fontSize: 14, outline: 'none', background: 'var(--bg2)' }}
-              />
-              <button onClick={createAthlete} disabled={saving} style={{
-                background: 'var(--green)', color: '#fff', border: 'none',
-                borderRadius: 'var(--r)', padding: '10px 16px', fontSize: 14, fontWeight: 600, cursor: 'pointer'
-              }}>{saving ? '…' : 'Créer'}</button>
-            </div>
-          )}
+          {/* « À traiter » d'abord ; l'ajout d'un client se fait depuis la page Clients. */}
+          {athletes.length > 0 && <ATraiter athletes={athletes} />}
 
           {/* Sélecteur de période */}
           <div style={{ display: 'flex', gap: 8, overflowX: 'auto' }}>
@@ -429,28 +394,6 @@ export default function Home() {
               </div>
             ))}
           </div>
-
-          {/* Mouvements sans muscles renseignés */}
-          {movementsMissingMuscles.length > 0 && (
-            <button onClick={() => setShowMissingMusclesModal(true)} style={{
-              display: 'flex', alignItems: 'center', gap: 10, textDecoration: 'none', textAlign: 'left', width: '100%',
-              background: '#FFFBEB', border: '1px solid #FDE68A', borderRadius: 'var(--rl)', padding: '12px 14px', cursor: 'pointer', fontFamily: 'inherit',
-            }}>
-              <span style={{ display: 'flex', flexShrink: 0, color: '#92400E' }}><Warning size={20} /></span>
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontSize: 13, fontWeight: 700, color: '#92400E' }}>
-                  {movementsMissingMuscles.length} mouvement{movementsMissingMuscles.length !== 1 ? 's' : ''} sans muscle renseigné
-                </div>
-                <div style={{ fontSize: 12, color: '#92400E', opacity: 0.85, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                  {movementsMissingMuscles.map(m => m.name).join(', ')}
-                </div>
-              </div>
-              <span style={{ fontSize: 12, fontWeight: 700, color: '#92400E', flexShrink: 0 }}>Voir →</span>
-            </button>
-          )}
-
-          {/* Mouvements sans vidéo, ou avec la vidéo d'une autre chaîne que celle du coach */}
-          {isAdmin && <MouvementsAFilmer />}
 
           {showMissingMusclesModal && (
             <div onClick={() => setShowMissingMusclesModal(false)} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', zIndex: 500, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
@@ -559,11 +502,11 @@ export default function Home() {
           )}
 
           {/* Activité de la période, groupée par client */}
-          {!athletes.length && !showForm ? (
+          {!athletes.length ? (
             <div style={{ textAlign: 'center', color: 'var(--text3)', padding: '60px 20px', border: '1px dashed var(--border2)', borderRadius: 'var(--rl)', background: 'var(--bg)' }}>
               <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 12 }}><Barbell size={36} /></div>
               <div style={{ fontWeight: 600, marginBottom: 6 }}>Aucun client</div>
-              <div style={{ fontSize: 13 }}>Clique sur « + Client » pour commencer</div>
+              <Link href="/athletes" style={{ fontSize: 13, color: 'var(--green)', fontWeight: 700 }}>Ajouter un client depuis la page Clients</Link>
             </div>
           ) : (
             <>
@@ -598,6 +541,28 @@ export default function Home() {
               )}
             </>
           )}
+
+          {/* Entretien de la bibliothèque : utile, mais jamais avant l'activité des clients. */}
+          {/* Mouvements sans muscles renseignés */}
+          {movementsMissingMuscles.length > 0 && (
+            <button onClick={() => setShowMissingMusclesModal(true)} style={{
+              display: 'flex', alignItems: 'center', gap: 10, textDecoration: 'none', textAlign: 'left', width: '100%',
+              background: '#FFFBEB', border: '1px solid #FDE68A', borderRadius: 'var(--rl)', padding: '12px 14px', cursor: 'pointer', fontFamily: 'inherit',
+            }}>
+              <span style={{ display: 'flex', flexShrink: 0, color: '#92400E' }}><Warning size={20} /></span>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ fontSize: 13, fontWeight: 700, color: '#92400E' }}>
+                  {movementsMissingMuscles.length} mouvement{movementsMissingMuscles.length !== 1 ? 's' : ''} sans muscle renseigné
+                </div>
+                <div style={{ fontSize: 12, color: '#92400E', opacity: 0.85, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  {movementsMissingMuscles.map(m => m.name).join(', ')}
+                </div>
+              </div>
+              <span style={{ fontSize: 12, fontWeight: 700, color: '#92400E', flexShrink: 0 }}>Voir →</span>
+            </button>
+          )}
+          {/* Mouvements sans vidéo, ou avec la vidéo d'une autre chaîne que celle du coach */}
+          {isAdmin && <MouvementsAFilmer />}
         </div>
       </div>
       {selected && <SessionDetailModal session={selected} onClose={() => setSelected(null)} />}
