@@ -1,6 +1,8 @@
 'use client'
 
 import { useState, useEffect, useRef } from 'react'
+import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { CalendarBlank, Trash } from '@phosphor-icons/react'
 import { supabase } from '@/lib/supabase'
 import { getCoachId } from '@/lib/coach'
@@ -12,7 +14,7 @@ function today() {
 }
 
 function emptyForm() {
-  return { name: '', athlete_id: '', target_kcal: '', target_proteines: '' }
+  return { name: '', target_kcal: '', target_proteines: '' }
 }
 
 const inputStyle = {
@@ -30,11 +32,13 @@ export default function PlansPage() {
   const [newForm, setNewForm] = useState(emptyForm())
   const [saving, setSaving] = useState(false)
   const nameRef = useRef(null)
+  const router = useRouter()
 
   async function load() {
-    const { data } = await supabase.from('nutrition_plans').select('*, athletes(name)').order('created_at', { ascending: false })
+    const { data } = await supabase.from('nutrition_plans').select('*').order('created_at', { ascending: false })
     setPlans(data || [])
-    const { data: aths } = await supabase.from('athletes').select('id, name').neq('archived', true).order('name')
+    // Un plan est assigné depuis son éditeur (athletes.nutrition_plan_id) ; ici on compte ses clients.
+    const { data: aths } = await supabase.from('athletes').select('id, name, nutrition_plan_id').neq('archived', true).not('nutrition_plan_id', 'is', null)
     setAthletes(aths || [])
   }
 
@@ -47,21 +51,18 @@ export default function PlansPage() {
     const coachId = await getCoachId()
     const { data, error } = await supabase.from('nutrition_plans').insert({
       name: newForm.name.trim(),
-      athlete_id: newForm.athlete_id || null,
       target_kcal: newForm.target_kcal ? Number(newForm.target_kcal) : null,
       target_proteines: newForm.target_proteines ? Number(newForm.target_proteines) : null,
       coach_id: coachId,
-    }).select('*, athletes(name)').single()
+    }).select('id').single()
     setSaving(false)
     if (error) { alert('Erreur : ' + error.message); return }
-    setPlans(prev => [data, ...prev])
-    setNewForm(emptyForm())
-    setShowCreate(false)
+    router.push(`/nutrition/plans/${data.id}`)
   }
 
   async function remove(id) {
     if (!window.confirm('Supprimer ce plan ?')) return
-    await supabase.from('nutrition_plans').delete().eq('id', id)
+    await supabase.from('nutrition_plans').delete().eq('id', id) // les clients assignés repassent sans plan (on delete set null)
     setPlans(prev => prev.filter(p => p.id !== id))
   }
 
@@ -93,13 +94,6 @@ export default function PlansPage() {
               <input ref={nameRef} value={newForm.name} onChange={e => setNewForm(f => ({ ...f, name: e.target.value }))}
                 onKeyDown={e => e.key === 'Enter' && create()}
                 placeholder="Ex: Prise de masse - Semaine 1" style={inputStyle} />
-            </div>
-            <div style={{ flex: 2, minWidth: 160 }}>
-              <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 4 }}>Client</div>
-              <select value={newForm.athlete_id} onChange={e => setNewForm(f => ({ ...f, athlete_id: e.target.value }))} style={inputStyle}>
-                <option value="">— Aucun —</option>
-                {athletes.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
-              </select>
             </div>
             <div style={{ flex: 1, minWidth: 100 }}>
               <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 4 }}>Cible kcal</div>
@@ -136,8 +130,8 @@ export default function PlansPage() {
             <div style={{ border: '1px solid var(--border)', borderRadius: 'var(--rl)', overflow: 'hidden', margin: '16px 0' }}>
               {filtered.map((p, i) => (
                 <div key={p.id} style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '12px 14px', borderTop: i > 0 ? '1px solid var(--border)' : 'none' }}>
-                  <div style={{ flex: 2, fontWeight: 700, fontSize: 13 }}>{p.name}</div>
-                  <div style={{ flex: 1, fontSize: 12, color: 'var(--text3)' }}>{p.athletes?.name || '—'}</div>
+                  <Link href={`/nutrition/plans/${p.id}`} style={{ flex: 2, fontWeight: 700, fontSize: 13, color: 'var(--text)' }}>{p.name}</Link>
+                  <div style={{ flex: 1, fontSize: 12, color: 'var(--text3)' }}>{(() => { const n = athletes.filter(a => a.nutrition_plan_id === p.id).length; return n ? `${n} client${n > 1 ? 's' : ''}` : 'Aucun client' })()}</div>
                   <div style={{ flex: 1, fontSize: 12, color: 'var(--text3)' }}>{p.target_kcal ?? '—'} kcal</div>
                   <div style={{ flex: 1, fontSize: 12, color: 'var(--text3)' }}>P {p.target_proteines ?? '—'}g</div>
                   <button onClick={() => remove(p.id)} style={{ background: 'none', border: 'none', color: '#991B1B', cursor: 'pointer', display: 'flex', flexShrink: 0 }}><Trash size={13} /></button>
