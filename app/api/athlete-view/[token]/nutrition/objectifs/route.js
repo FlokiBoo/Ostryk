@@ -24,8 +24,10 @@ const BORNES = { kcal: [800, 8000], proteines: [0, 600], glucides: [0, 1200], li
 
 export async function PUT(request, { params }) {
   const { token } = await params
-  const { athlete, reponse } = await accesAthlete(token)
+  const { athlete, role, reponse } = await accesAthlete(token)
   if (reponse) return reponse
+  // Objectifs réservés au coach (décision de Maxime du 15/12/2026 : tous les clients sont coachés).
+  if (role !== 'coach') return NextResponse.json({ error: 'Tes objectifs sont fixés par ton coach.' }, { status: 403 })
 
   const corps = await request.json().catch(() => ({}))
   const valeurs = {}
