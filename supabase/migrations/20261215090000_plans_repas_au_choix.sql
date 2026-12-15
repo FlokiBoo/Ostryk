@@ -17,6 +17,10 @@ alter table nutrition_plans
   add column if not exists source text not null default 'ostryk',
   add column if not exists updated_at timestamptz not null default now();
 
+-- Un plan appartient toujours à un coach : is_own_or_admin(null) est vrai pour l'admin, un plan
+-- sans coach lui serait ouvert en écriture (audit sécurité du 15/12/2026). Table vide en prod.
+alter table nutrition_plans alter column coach_id set not null;
+
 -- La seule policy existante passe par athlete_id : un plan sans sportif (le cas normal désormais)
 -- serait invisible pour son propre coach. Les policies permissives s'additionnent.
 do $$

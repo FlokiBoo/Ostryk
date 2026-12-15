@@ -6,6 +6,8 @@ import { REPAS_KEYS, depuisCiqual, valeursPourQuantite } from '@/lib/nutrition'
 
 export const dynamic = 'force-dynamic'
 
+const texte = (v, max = 200) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, max) : null)
+
 // Import d'un plan préparé hors de l'app (menus proposés par Claude à partir du prompt nutrition) :
 // { repas: [{ creneau, nom, consigne?, items: [{ ciqual_id? | aliment, grammes, mesure? }] }] }.
 // Les noms doivent correspondre EXACTEMENT à un libellé CIQUAL : une correspondance approchée
@@ -19,21 +21,22 @@ export async function POST(request, { params }) {
   const corps = await request.json().catch(() => null)
   const repas = Array.isArray(corps?.repas) ? corps.repas : null
   if (!repas?.length) return NextResponse.json({ error: 'Format attendu : { "repas": [ … ] }' }, { status: 400 })
+  if (repas.length > 60) return NextResponse.json({ error: '60 repas au plus par import.' }, { status: 400 })
 
   const inconnus = []
   const prets = []
   for (const [i, r] of repas.entries()) {
     if (!REPAS_KEYS.includes(r.creneau)) return NextResponse.json({ error: `Repas ${i + 1} : créneau invalide (${REPAS_KEYS.join(', ')}).` }, { status: 400 })
-    if (!String(r.nom || '').trim()) return NextResponse.json({ error: `Repas ${i + 1} : nom manquant.` }, { status: 400 })
+    if (!texte(r.nom)) return NextResponse.json({ error: `Repas ${i + 1} : nom manquant.` }, { status: 400 })
     const items = []
-    for (const it of r.items || []) {
+    for (const it of (Array.isArray(r.items) ? r.items : []).slice(0, 30)) {
       const grammes = Number(it.grammes ?? it.quantite_g)
       if (!(grammes > 0) || grammes > 5000) return NextResponse.json({ error: `Repas « ${r.nom} » : quantité invalide pour ${it.aliment || it.ciqual_id}.` }, { status: 400 })
-      const c = it.ciqual_id ? ciqualParId(it.ciqual_id) : ciqualParNomExact(it.aliment || '')
-      if (!c) { inconnus.push({ repas: r.nom, aliment: it.aliment || it.ciqual_id, suggestions: rechercherCiqual(it.aliment || '', 3).map(s => s.name) }); continue }
-      items.push({ ciqual_id: c.id, nom: c.name, quantite_g: grammes, mesure: it.mesure?.trim() || null, ...valeursPourQuantite(depuisCiqual(c).pour100, grammes) })
+      const c = it.ciqual_id ? ciqualParId(String(it.ciqual_id)) : ciqualParNomExact(texte(it.aliment) || '')
+      if (!c) { inconnus.push({ repas: r.nom, aliment: it.aliment || it.ciqual_id, suggestions: rechercherCiqual(texte(it.aliment) || '', 3).map(s => s.name) }); continue }
+      items.push({ ciqual_id: c.id, nom: c.name, quantite_g: grammes, mesure: texte(it.mesure), ...valeursPourQuantite(depuisCiqual(c).pour100, grammes) })
     }
-    prets.push({ creneau: r.creneau, nom: r.nom.trim(), consigne: r.consigne?.trim() || null, items })
+    prets.push({ creneau: r.creneau, nom: texte(r.nom), consigne: texte(r.consigne, 1000), items })
   }
   if (inconnus.length) return NextResponse.json({ error: 'Aliments introuvables dans CIQUAL : rien n’a été importé.', inconnus }, { status: 422 })
 

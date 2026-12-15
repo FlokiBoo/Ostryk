@@ -8,10 +8,13 @@ export const dynamic = 'force-dynamic'
 
 const COLONNES = 'id, repas_id, ordre, aliment_id, ciqual_id, nom, quantite_g, mesure, kcal, proteines, glucides, lipides'
 
-async function alimentSource(source, id) {
+const texte = (v, max = 200) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, max) : null)
+
+// Aliments de la bibliothèque : partagés (coach_id null) ou ceux du coach, comme la policy SELECT.
+async function alimentSource(source, id, coachId) {
   if (source === 'aliment') {
     const { data } = await supabaseAdmin.from('aliments').select('*').eq('id', id).maybeSingle()
-    return data ? depuisAliment(data) : null
+    return data && (!data.coach_id || data.coach_id === coachId) ? depuisAliment(data) : null
   }
   if (source === 'ciqual') {
     const c = ciqualParId(id)
@@ -29,19 +32,19 @@ async function repasDuPlan(repasId, planId) {
 // journal : le plan ne doit pas dépendre de chiffres envoyés par le navigateur.
 export async function POST(request, { params }) {
   const { planId } = await params
-  const { reponse } = await accesPlanCoach(planId)
+  const { reponse, user } = await accesPlanCoach(planId)
   if (reponse) return reponse
 
   const { repas_id, source, id, quantite_g, mesure } = await request.json().catch(() => ({}))
   const quantite = Number(quantite_g)
   if (!(quantite > 0) || quantite > 5000) return NextResponse.json({ error: 'quantité invalide' }, { status: 400 })
   if (!(await repasDuPlan(repas_id, planId))) return NextResponse.json({ error: 'repas introuvable' }, { status: 404 })
-  const aliment = await alimentSource(source, id)
+  const aliment = await alimentSource(source, id, user.id)
   if (!aliment) return NextResponse.json({ error: 'aliment introuvable' }, { status: 404 })
 
   const { count } = await supabaseAdmin.from('nutrition_plan_items').select('id', { count: 'exact', head: true }).eq('repas_id', repas_id)
   const { data, error } = await supabaseAdmin.from('nutrition_plan_items').insert({
-    repas_id, ordre: count || 0, quantite_g: quantite, mesure: mesure?.trim() || null,
+    repas_id, ordre: count || 0, quantite_g: quantite, mesure: texte(mesure),
     aliment_id: source === 'aliment' ? aliment.id : null,
     ciqual_id: source === 'ciqual' ? aliment.id : null,
     nom: aliment.marque ? `${aliment.nom} · ${aliment.marque}` : aliment.nom,
@@ -55,7 +58,7 @@ export async function POST(request, { params }) {
 // Changer la quantité (et la mesure) d'un aliment du plan : valeurs recalculées.
 export async function PATCH(request, { params }) {
   const { planId } = await params
-  const { reponse } = await accesPlanCoach(planId)
+  const { reponse, user } = await accesPlanCoach(planId)
   if (reponse) return reponse
 
   const { id, quantite_g, mesure } = await request.json().catch(() => ({}))
@@ -63,11 +66,11 @@ export async function PATCH(request, { params }) {
   if (!(quantite > 0) || quantite > 5000) return NextResponse.json({ error: 'quantité invalide' }, { status: 400 })
   const { data: item } = await supabaseAdmin.from('nutrition_plan_items').select(COLONNES).eq('id', id).maybeSingle()
   if (!item || !(await repasDuPlan(item.repas_id, planId))) return NextResponse.json({ error: 'aliment introuvable' }, { status: 404 })
-  const aliment = await alimentSource(item.aliment_id ? 'aliment' : 'ciqual', item.aliment_id || item.ciqual_id)
+  const aliment = await alimentSource(item.aliment_id ? 'aliment' : 'ciqual', item.aliment_id || item.ciqual_id, user.id)
   if (!aliment) return NextResponse.json({ error: 'source de l’aliment introuvable' }, { status: 404 })
 
   const { data, error } = await supabaseAdmin.from('nutrition_plan_items').update({
-    quantite_g: quantite, mesure: mesure === undefined ? item.mesure : (mesure?.trim() || null),
+    quantite_g: quantite, mesure: mesure === undefined ? item.mesure : texte(mesure),
     ...valeursPourQuantite(aliment.pour100, quantite),
   }).eq('id', id).select(COLONNES).single()
   if (error) return NextResponse.json({ error: error.message }, { status: 400 })
