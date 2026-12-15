@@ -17,7 +17,7 @@ export default function AthleteTabBar({ active, onChange, onAdd, addActive = fal
   const renderTab = (t) => {
     const isActive = active === t.key
     return (
-      <button key={t.key} onClick={() => onChange(t.key)} style={{
+      <button key={t.key} onClick={() => onChange(t.key)} aria-current={isActive ? 'page' : undefined} style={{
         flex: 1, background: 'none', border: 'none', cursor: 'pointer',
         display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2,
         padding: '10px 4px 8px', color: isActive ? 'var(--green)' : 'var(--text3)',
@@ -26,15 +26,15 @@ export default function AthleteTabBar({ active, onChange, onAdd, addActive = fal
           <t.Icon size={22} weight={isActive ? 'fill' : 'regular'} />
           {t.beta && (
             <span style={{
-              position: 'absolute', top: -6, right: -16, background: 'var(--bordeaux)', color: '#fff',
-              borderRadius: 4, fontSize: 7, fontWeight: 800, letterSpacing: 0.4, padding: '1px 3px', lineHeight: 1.2,
+              position: 'absolute', top: -8, right: -26, background: 'var(--bordeaux)', color: '#fff',
+              borderRadius: 4, fontSize: 9, fontWeight: 800, letterSpacing: 0.2, padding: '1px 3px', lineHeight: 1.2,
               border: '1px solid var(--bg)',
             }}>BÊTA</span>
           )}
           {t.key === 'profil' && unreadMessages > 0 && (
             <span style={{
               position: 'absolute', top: -4, right: -8, background: '#DC2626', color: '#fff',
-              borderRadius: 20, minWidth: 15, height: 15, fontSize: 10, fontWeight: 800,
+              borderRadius: 20, minWidth: 15, height: 15, fontSize: 11, fontWeight: 800,
               display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0 3px',
               border: '1.5px solid var(--bg)', lineHeight: 1,
             }}>
@@ -42,7 +42,7 @@ export default function AthleteTabBar({ active, onChange, onAdd, addActive = fal
             </span>
           )}
         </span>
-        <span style={{ fontSize: 10, fontWeight: isActive ? 800 : 600 }}>{t.label}</span>
+        <span style={{ fontSize: 11, fontWeight: isActive ? 800 : 600 }}>{t.label}</span>
       </button>
     )
   }

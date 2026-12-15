@@ -48,13 +48,15 @@ const T = {
   videFond: '#FFF8F0',
 }
 const TITRE = 'var(--font-title)'
+// Chiffres (tempo, charges, chrono…) : en Cinzel le 1 se lit comme un I.
+const CHIFFRES = 'var(--font-ui)'
 
 /* ------------------------------------------------------------------ */
 /* Lecture des données de la séance                                     */
 /* ------------------------------------------------------------------ */
 
 // Repris de l'ancien SessionPlayer (même champ `rest`, texte libre saisi par le coach).
-function parseRestSeconds(raw) {
+export function parseRestSeconds(raw) {
   if (!raw) return null
   const s = raw.toString().trim().toLowerCase().replace(/\s+/g, '').replace(',', '.')
   const range = s.match(/^(\d+(?:\.\d+)?)-(\d+(?:\.\d+)?)(min|m|sec|s)?$/)
@@ -258,8 +260,10 @@ function etatInitialBloc(bloc, exerciseSets) {
 const fmt = (v) => (v === null || v === undefined ? '' : (Math.round(v * 10) / 10).toString().replace('.', ','))
 const mmss = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 
-// Nom d'exercice dans une phrase : « tes séries de pompes », pas « de Pompes ».
-const dansPhrase = (nom) => (/^[A-ZÀ-Ý][a-zà-ÿ]/.test(nom) ? nom.charAt(0).toLowerCase() + nom.slice(1) : nom)
+// Nom d'exercice dans une phrase : « tes séries de pompes », pas « de Pompes ». Seulement quand
+// la seule majuscule est la première : sur un nom en Title Case (« Goblet Squat »), ça donnait
+// « goblet Squat » — on le laisse alors tel quel.
+const dansPhrase = (nom) => (/^[A-ZÀ-Ý][^A-ZÀ-Ý]*$/.test(nom) ? nom.charAt(0).toLowerCase() + nom.slice(1) : nom)
 
 // Mot pour un passage : une « série » pour un exercice seul, un « tour » pour une super série.
 const motTour = (bloc) => (bloc.enchaine ? 'tour' : 'série')
@@ -384,14 +388,14 @@ function ExplicationTempo({ tempo, onFermer }) {
   return (
     <FeuilleModale onFermer={onFermer}>
       <p style={{ fontFamily: TITRE, fontSize: 17, margin: '0 0 4px' }}>
-        Le tempo <span style={{ color: T.ocre }}>{tempo}</span>
+        Le tempo <span style={{ color: T.ocre, fontFamily: CHIFFRES, fontVariantNumeric: 'tabular-nums', fontWeight: 600 }}>{tempo}</span>
       </p>
       <p style={{ fontSize: 12, color: T.texteSec, margin: '0 0 14px' }}>Quatre chiffres, quatre phases du mouvement, en secondes.</p>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
         {tempo.split('').slice(0, 4).map((c, i) => (
           <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 10, background: T.blanc, borderRadius: 10, padding: '9px 12px' }}>
             <span style={{
-              width: 26, height: 26, borderRadius: 8, background: T.ocre, color: T.blanc, fontFamily: TITRE, fontSize: 14,
+              width: 26, height: 26, borderRadius: 8, background: T.ocre, color: T.blanc, fontFamily: CHIFFRES, fontVariantNumeric: 'tabular-nums', fontWeight: 600, fontSize: 14,
               display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none',
             }}>{c}</span>
             <div>
@@ -438,12 +442,12 @@ function Champ({ exercice, champ, valeur, prevu = null, suffixe, onPas, onSaisie
         onBlur={() => setBrouillon(null)}
         onKeyDown={e => { if (e.key === 'Enter') e.target.blur() }}
         style={{
-          flex: 1, minWidth: 0, width: '100%', border: 'none', background: 'none', fontFamily: TITRE, fontSize: 17,
+          flex: 1, minWidth: 0, width: '100%', border: 'none', background: 'none', fontFamily: CHIFFRES, fontVariantNumeric: 'tabular-nums', fontWeight: 600, fontSize: 18,
           textAlign: 'center', color: T.texte, outline: 'none', padding: 0,
         }}
       />
       <button type="button" aria-label={`Augmenter ${MESURES[champ]?.nom || 'la valeur'} sur ${exercice.nom}`} onClick={() => { setBrouillon(null); onPas(1) }} style={bouton}>+</button>
-      <span style={{ fontSize: 10, color: T.texteSec, padding: '0 7px 0 3px', whiteSpace: 'nowrap' }}>{suffixe}</span>
+      <span style={{ fontSize: 11, color: T.texteSec, padding: '0 7px 0 3px', whiteSpace: 'nowrap' }}>{suffixe}</span>
     </div>
     {prevu ? (
       <div style={{ fontSize: 11, lineHeight: 1.3, color: T.texteSec, textAlign: 'center', marginTop: 3, overflowWrap: 'anywhere' }}>
@@ -476,12 +480,12 @@ function CarteExercice({ exercice, valeur, prevus = {}, noteSerie = null, onPas,
   return (
     <div style={{ background: T.blanc, borderRadius: 12, padding: '6px 8px 8px 10px' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-        {exercice.code ? <span style={{ background: T.texteSec, color: T.blanc, borderRadius: 100, fontSize: 10, padding: '2px 7px', flex: 'none', marginRight: 2 }}>{exercice.code}</span> : null}
+        {exercice.code ? <span style={{ background: T.texteSec, color: T.blanc, borderRadius: 100, fontSize: 11, padding: '2px 7px', flex: 'none', marginRight: 2 }}>{exercice.code}</span> : null}
         <span title={exercice.nom} style={{ fontSize: 13, lineHeight: 1.3, flex: 1, minWidth: 0, overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' }}>{exercice.nom}</span>
         {exercice.tempo ? (
           <button type="button" aria-label={`Tempo ${exercice.tempo}, explication`} onClick={() => onTempo(exercice.tempo)} style={{
             background: T.sableClair, border: `1px solid ${T.ocre}33`, borderRadius: 6, height: 26, padding: '0 6px', flex: 'none',
-            fontFamily: TITRE, fontSize: 12, color: T.ocre, cursor: 'pointer',
+            fontFamily: CHIFFRES, fontVariantNumeric: 'tabular-nums', fontWeight: 600, fontSize: 12, color: T.ocre, cursor: 'pointer',
           }}>
             {exercice.tempo}
           </button>
@@ -580,16 +584,16 @@ function Repos({ secondes, chrono }) {
         width: '100%', marginTop: 12, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, background: T.blanc,
         color: T.vert, border: `1px solid ${T.bordure}`, borderRadius: 12, height: 46, fontSize: 13, cursor: 'pointer', fontFamily: 'inherit',
       }}>
-        ◷ Repos {secondes} secondes <span style={{ fontSize: 11, color: T.texteSec }}>· lancer</span>
+        ◷ Lancer le repos · {mmss(secondes)}
       </button>
     )
   }
   const pct = Math.round(((chrono.duree - chrono.restant) / chrono.duree) * 100)
-  const petit = { borderRadius: 100, fontSize: 11, height: 32, padding: '0 11px', cursor: 'pointer', fontFamily: 'inherit' }
+  const petit = { borderRadius: 100, fontSize: 13, height: 44, padding: '0 14px', cursor: 'pointer', fontFamily: 'inherit' }
   return (
     <div style={{ marginTop: 12, background: T.vert, borderRadius: 12, padding: '10px 12px', color: T.beige }} role="status" aria-live="polite">
       <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-        <span style={{ fontFamily: TITRE, fontSize: 22, minWidth: 56 }}>{mmss(chrono.restant)}</span>
+        <span style={{ fontFamily: CHIFFRES, fontVariantNumeric: 'tabular-nums', fontWeight: 600, fontSize: 32, minWidth: 80 }}>{mmss(chrono.restant)}</span>
         <span style={{ fontSize: 12, color: T.muted, flex: 1 }}>repos</span>
         <button type="button" onClick={() => chrono.ajouter(15)} style={{ ...petit, background: 'none', border: `1px solid ${T.muted}`, color: T.beige }}>+15 s</button>
         <button type="button" onClick={chrono.arreter} style={{ ...petit, background: T.beige, border: 'none', color: T.vert }}>Passer</button>
@@ -618,13 +622,13 @@ function Muscles({ muscles, largeur = 120, fond = T.blanc }) {
         <BodySVG active={muscles.principaux} secondary={muscles.secondaires} view="front" width={largeur} />
         <BodySVG active={muscles.principaux} secondary={muscles.secondaires} view="back" width={largeur} />
       </div>
-      <p style={{ fontSize: 10, color: T.texteSec, margin: '0 0 5px' }}>Principaux</p>
+      <p style={{ fontSize: 11, color: T.texteSec, margin: '0 0 5px' }}>Principaux</p>
       <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap', marginBottom: muscles.secondaires.length ? 9 : 0 }}>
         {muscles.principaux.map(m => pastille(m, true))}
       </div>
       {muscles.secondaires.length ? (
         <>
-          <p style={{ fontSize: 10, color: T.texteSec, margin: '0 0 5px' }}>Secondaires</p>
+          <p style={{ fontSize: 11, color: T.texteSec, margin: '0 0 5px' }}>Secondaires</p>
           <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap' }}>
             {muscles.secondaires.map(m => pastille(m, false))}
           </div>
@@ -650,15 +654,15 @@ function CarteStory({ refCarte, session, prenom, nbExercices, volume, citation, 
         <div style={{ display: 'flex', gap: 6, marginBottom: 12 }}>
           {[[volume, 'séries'], [nbExercices, `exercice${nbExercices > 1 ? 's' : ''}`]].map(([v, l]) => (
             <div key={l} style={{ flex: 1, background: T.blanc, borderRadius: 10, padding: '8px 6px', textAlign: 'center' }}>
-              <p style={{ fontFamily: TITRE, fontSize: 20, margin: 0 }}>{v}</p>
-              <p style={{ fontSize: 10, color: T.texteSec, margin: 0 }}>{l}</p>
+              <p style={{ fontFamily: CHIFFRES, fontVariantNumeric: 'tabular-nums', fontWeight: 600, fontSize: 20, margin: 0 }}>{v}</p>
+              <p style={{ fontSize: 11, color: T.texteSec, margin: 0 }}>{l}</p>
             </div>
           ))}
         </div>
         <div style={{ flex: 1, minHeight: 0, overflow: 'hidden' }}><Muscles muscles={muscles} largeur={128} /></div>
         <div style={{ background: T.vert, borderRadius: 12, padding: '12px 14px', margin: '12px 0 10px' }}>
           <p style={{ fontFamily: TITRE, fontSize: 13, lineHeight: 1.45, color: T.clair, margin: 0, textAlign: 'center' }}>«&nbsp;{citation.texte}&nbsp;»</p>
-          {citation.auteur ? <p style={{ fontSize: 10, color: T.muted, margin: '4px 0 0', textAlign: 'center' }}>{citation.auteur}</p> : null}
+          {citation.auteur ? <p style={{ fontSize: 11, color: T.muted, margin: '4px 0 0', textAlign: 'center' }}>{citation.auteur}</p> : null}
         </div>
         <p style={{ fontFamily: TITRE, fontSize: 13, letterSpacing: 3, color: T.bordeaux, margin: 0, textAlign: 'center' }}>OSTRYK</p>
       </div>
@@ -681,7 +685,7 @@ function Echelle({ titre, valeur, couleur, libelles, onChoisir }) {
           return (
             <button key={i} type="button" aria-label={`${titre} ${i} sur 10`} aria-pressed={valeur === i} onClick={() => onChoisir(valeur === i ? 0 : i)} style={{
               flex: 1, minWidth: 0, height: 44, borderRadius: 9, border: `1px solid ${on ? couleur : '#E3DACB'}`, background: on ? couleur : T.blanc,
-              color: on ? T.clair : T.texteSec, fontFamily: TITRE, fontSize: 13, padding: 0, cursor: 'pointer',
+              color: on ? T.clair : T.texteSec, fontFamily: CHIFFRES, fontVariantNumeric: 'tabular-nums', fontWeight: 600, fontSize: 14, padding: 0, cursor: 'pointer',
             }}>
               {i}
             </button>
@@ -767,7 +771,7 @@ function FinCoach({ session, athleteNom, nbExercices, volume, muscles, onTermine
             {[['Plaisir', plaisir || '—', T.bordeaux, true], ['Difficulté', difficulte || '—', T.vert, true], ['Volume', volume, T.texte, false]].map(([l, v, c, surDix]) => (
               <div key={l} style={{ flex: 1, background: T.blanc, borderRadius: 12, padding: 10 }}>
                 <p style={{ fontSize: 11, color: T.texteSec, margin: 0 }}>{l}</p>
-                <p style={{ fontFamily: TITRE, fontSize: 20, color: c, margin: '2px 0 0' }}>
+                <p style={{ fontFamily: CHIFFRES, fontVariantNumeric: 'tabular-nums', fontWeight: 600, fontSize: 20, color: c, margin: '2px 0 0' }}>
                   {v}{surDix ? <span style={{ fontSize: 12, color: T.texteSec }}>/10</span> : null}
                 </p>
               </div>
@@ -828,7 +832,7 @@ function FinClient({ session, nbExercices, volume, muscles, terminaison, onTermi
       <div style={{ display: 'flex', gap: 8, marginBottom: 12 }}>
         {[[volume, 'séries'], [nbExercices, `exercice${nbExercices > 1 ? 's' : ''}`]].map(([v, l]) => (
           <div key={l} style={{ flex: 1, background: T.blanc, borderRadius: 12, padding: 12, textAlign: 'center' }}>
-            <p style={{ fontFamily: TITRE, fontSize: 22, margin: 0 }}>{v}</p>
+            <p style={{ fontFamily: CHIFFRES, fontVariantNumeric: 'tabular-nums', fontWeight: 600, fontSize: 24, margin: 0 }}>{v}</p>
             <p style={{ fontSize: 11, color: T.texteSec, margin: '2px 0 0' }}>{l}</p>
           </div>
         ))}
@@ -851,17 +855,60 @@ function FinClient({ session, nbExercices, volume, muscles, terminaison, onTermi
   )
 }
 
-function Page({ titre, etapes, index, faits, fin, onNaviguer, onFermer, bandeauCoach = null, children }) {
+// Toute la séance en lecture seule (feuille ouverte depuis le player) : blocs dans l'ordre, super
+// séries nommées, prescription du coach. Toucher un bloc y emmène.
+function ApercuSeance({ titre, etapes, faits, onAller }) {
+  const ligne = (e, tours) => {
+    const p = e.prescriptions[0] || {}
+    const reps = p.repsTexte || (p.reps != null ? String(p.reps) : null)
+    const kg = p.textes?.kg || (p.kg != null ? `${fmt(p.kg)} kg` : null)
+    return [`${tours} × ${reps ? `${reps}${/^[\d\s-]+$/.test(reps) ? ` ${e.unite_reps}` : ''}` : '—'}`, kg, e.tempo ? `tempo ${e.tempo}` : null].filter(Boolean).join(' · ')
+  }
+  return (
+    <>
+      <p style={{ fontFamily: TITRE, fontSize: 17, color: T.bordeaux, margin: '0 0 12px' }}>{titre}</p>
+      {etapes.map((et, i) => (
+        <button key={et.id} type="button" onClick={() => onAller(i)} style={{
+          display: 'flex', gap: 10, width: '100%', textAlign: 'left', background: T.blanc, border: 'none', borderRadius: 12,
+          padding: '10px 12px', marginBottom: 8, cursor: 'pointer', fontFamily: 'inherit', color: T.texte, alignItems: 'flex-start',
+        }}>
+          <span style={{ width: 28, height: 28, borderRadius: '50%', flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center',
+            background: faits[et.id] ? T.vert : T.sable, color: faits[et.id] ? T.clair : T.texte, fontFamily: CHIFFRES, fontWeight: 600, fontSize: 13 }}>
+            {faits[et.id] ? '✓' : et.rond}
+          </span>
+          <span style={{ flex: 1, minWidth: 0 }}>
+            {et.type === 'bloc' ? (
+              <>
+                {et.bloc.enchaine ? <span style={{ display: 'block', fontSize: 11, fontWeight: 600, color: T.bordeaux, marginBottom: 2 }}>Super série · {et.bloc.tours} tours</span> : null}
+                {et.bloc.exercices.map(e => (
+                  <span key={e.id} style={{ display: 'block', marginBottom: 3 }}>
+                    <span style={{ display: 'block', fontSize: 14, fontWeight: 600 }}>{e.nom}</span>
+                    <span style={{ display: 'block', fontSize: 12, color: T.texteSec }}>{ligne(e, et.bloc.tours)}</span>
+                  </span>
+                ))}
+                {et.bloc.repos_sec ? <span style={{ display: 'block', fontSize: 12, color: T.texteSec }}>Repos {mmss(et.bloc.repos_sec)}</span> : null}
+              </>
+            ) : (
+              <span style={{ display: 'block', fontSize: 14, fontWeight: 600 }}>{et.libelle}</span>
+            )}
+          </span>
+        </button>
+      ))}
+    </>
+  )
+}
+
+function Page({ titre, etapes, index, faits, fin, onNaviguer, onFermer, bandeauCoach = null, onApercu = null, children }) {
   const minuteur = useMinuteur()
   return (
     <div style={{ background: T.beige, minHeight: '100svh', color: T.texte, paddingBottom: 'calc(18px + env(safe-area-inset-bottom, 0px))' }}>
       {bandeauCoach ? (
         <div style={{ background: T.vert, color: T.beige, padding: 'calc(10px + env(safe-area-inset-top, 0px)) 14px 10px', display: 'flex', alignItems: 'center', gap: 9 }}>
-          <span aria-hidden="true" style={{ width: 26, height: 26, borderRadius: '50%', background: T.bordeaux, color: T.clair, fontSize: 10, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>
+          <span aria-hidden="true" style={{ width: 26, height: 26, borderRadius: '50%', background: T.bordeaux, color: T.clair, fontSize: 11, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>
             {bandeauCoach.split(' ').map(m => m[0]).join('').slice(0, 2).toUpperCase()}
           </span>
           <span style={{ fontSize: 12, flex: 1 }}>Coaching · {bandeauCoach}</span>
-          <span style={{ background: T.beige, color: T.vert, borderRadius: 100, fontSize: 10, padding: '3px 9px' }}>Mode coach</span>
+          <span style={{ background: T.beige, color: T.vert, borderRadius: 100, fontSize: 11, padding: '3px 9px' }}>Mode coach</span>
         </div>
       ) : null}
       <div style={{ paddingTop: bandeauCoach ? 14 : 'calc(16px + env(safe-area-inset-top, 0px))' }}>
@@ -893,7 +940,7 @@ function Page({ titre, etapes, index, faits, fin, onNaviguer, onFermer, bandeauC
                 aria-label={`${et.libelle}${termine ? ', terminé' : ''}`} onClick={() => onNaviguer(i)} style={{
                   width: 44, height: 44, border: 'none', borderRadius: '50%', cursor: 'pointer',
                   background: actif ? T.bordeaux : termine ? T.vert : T.blanc,
-                  color: actif || termine ? T.clair : T.texte, fontFamily: TITRE, fontSize: 14,
+                  color: actif || termine ? T.clair : T.texte, fontFamily: CHIFFRES, fontVariantNumeric: 'tabular-nums', fontWeight: 600, fontSize: 15,
                 }}>
                 {et.rond}
               </button>
@@ -901,9 +948,16 @@ function Page({ titre, etapes, index, faits, fin, onNaviguer, onFermer, bandeauC
           })}
         </nav>
 
-        <p style={{ textAlign: 'center', fontSize: 11, color: T.texteSec, margin: '0 0 14px' }}>
+        <p style={{ textAlign: 'center', fontSize: 12, color: T.texteSec, margin: onApercu ? 0 : '0 0 14px' }}>
           {fin ? 'Séance terminée' : etapes[index]?.libelle}
         </p>
+        {onApercu && !fin ? (
+          <div style={{ textAlign: 'center', marginBottom: 6 }}>
+            <button type="button" onClick={onApercu} style={{ background: 'none', border: 'none', color: T.vert, fontSize: 13, textDecoration: 'underline', textUnderlineOffset: 3, minHeight: 44, padding: '0 12px', cursor: 'pointer', fontFamily: 'inherit' }}>
+              Voir toute la séance
+            </button>
+          </div>
+        ) : null}
 
         <div style={{ padding: '0 14px' }}>{children}</div>
       </div>
@@ -991,6 +1045,12 @@ function SeanceEcran({ session, athleteId, mouvementsSections = {}, exerciseSets
   const [historiqueOuvert, setHistoriqueOuvert] = useState(null) // exercice dont on relit les saisies passées
   const [remplacement, setRemplacement] = useState(null) // { exercice, texte, envoi }
   const [fin, setFin] = useState(null) // horodatage de fin de séance, null tant qu'elle continue
+  // Blocs restants quand le sportif touche « Terminer la séance » trop tôt : la séance est validée
+  // dès l'écran de fin, donc une fausse manip à 1 bloc sur 4 la marquait faite sans retour possible.
+  const [confirmationFin, setConfirmationFin] = useState(null) // { restants: n } | null
+  // Aperçu de toute la séance depuis le player : l'accueil ouvre maintenant directement le player
+  // (?start=1), l'ancien écran de préparation n'est plus sur le chemin.
+  const [apercu, setApercu] = useState(false)
   const [terminaison, setTerminaison] = useState(false)
 
   // Côté sportif, la séance est enregistrée dès l'écran « Séance terminée » : il le prend pour la
@@ -1117,10 +1177,22 @@ function SeanceEcran({ session, athleteId, mouvementsSections = {}, exerciseSets
   }
 
   const derniereEtape = index === etapes.length - 1
+  // `exceptId` : l'étape qu'on est en train de valider, comptée comme faite.
+  const terminer = (exceptId) => {
+    const restants = blocs.filter(b => b.id !== exceptId && !faits[b.id]).reduce((n, b) => n + b.exercices.length, 0)
+    if (restants > 0) setConfirmationFin({ restants })
+    else setFin(Date.now())
+  }
   const pageEtape = (contenu) => (
     <Page bandeauCoach={coach ? athleteNom : null} titre={session.title || 'Séance'} etapes={etapes} index={index} faits={faits}
-      onNaviguer={i => { chrono.arreter(); setIndex(i) }} onFermer={onQuitter}>
+      onNaviguer={i => { chrono.arreter(); setIndex(i) }} onFermer={onQuitter} onApercu={() => setApercu(true)}>
       {contenu}
+      {apercu ? (
+        <FeuilleModale onFermer={() => setApercu(false)}>
+          <ApercuSeance titre={session.title || 'Séance'} etapes={etapes} faits={faits}
+            onAller={i => { setApercu(false); chrono.arreter(); setIndex(i) }} />
+        </FeuilleModale>
+      ) : null}
       {tempo ? <ExplicationTempo tempo={tempo} onFermer={() => setTempo(null)} /> : null}
       {video ? <FenetreVideo video={video} onFermer={() => setVideo(null)} /> : null}
       {remplacement ? (() => {
@@ -1212,6 +1284,20 @@ function SeanceEcran({ session, athleteId, mouvementsSections = {}, exerciseSets
           </button>
         </FeuilleModale>
       ) : null}
+      {confirmationFin ? (
+        <FeuilleModale onFermer={() => setConfirmationFin(null)}>
+          <p style={{ fontFamily: TITRE, fontSize: 18, color: T.bordeaux, margin: '0 0 6px' }}>Terminer la séance ?</p>
+          <p style={{ fontSize: 14, color: T.texteCorps, margin: '0 0 16px', lineHeight: 1.45 }}>
+            Il te reste {confirmationFin.restants} exercice{confirmationFin.restants > 1 ? 's' : ''} non fait{confirmationFin.restants > 1 ? 's' : ''}. Ton coach verra la séance comme terminée.
+          </p>
+          <button type="button" onClick={() => setConfirmationFin(null)} style={{ width: '100%', background: T.bordeaux, color: T.clair, border: 'none', borderRadius: 12, height: 50, fontSize: 15, cursor: 'pointer', fontFamily: 'inherit' }}>
+            Continuer la séance
+          </button>
+          <button type="button" onClick={() => { setConfirmationFin(null); setFin(Date.now()) }} style={{ width: '100%', marginTop: 8, background: T.blanc, color: T.texte, border: `1px solid ${T.bordure}`, borderRadius: 12, height: 46, fontSize: 14, cursor: 'pointer', fontFamily: 'inherit' }}>
+            Terminer quand même
+          </button>
+        </FeuilleModale>
+      ) : null}
       <Toast message={toast} show={!!toast} onDone={() => setToast(null)} position="top" />
     </Page>
   )
@@ -1226,7 +1312,7 @@ function SeanceEcran({ session, athleteId, mouvementsSections = {}, exerciseSets
         onValider={valeur => {
           setFaits(f => ({ ...f, [etape.id]: valeur }))
           if (!valeur) return
-          if (derniereEtape) setFin(Date.now())
+          if (derniereEtape) terminer(etape.id)
           else setIndex(index + 1)
         }}
       />
@@ -1245,7 +1331,7 @@ function SeanceEcran({ session, athleteId, mouvementsSections = {}, exerciseSets
       width: '100%', textAlign: 'left', background: T.blanc, border: 'none', borderRadius: 12, padding: '9px 12px', marginBottom: 8,
       display: 'flex', alignItems: 'center', gap: 8, minHeight: 44, cursor: 'pointer', fontFamily: 'inherit',
     }}>
-      <span style={{ width: 18, height: 18, borderRadius: '50%', background: i < valides ? T.vert : T.muted, color: T.blanc, fontSize: 10, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>
+      <span style={{ width: 18, height: 18, borderRadius: '50%', background: i < valides ? T.vert : T.muted, color: T.blanc, fontSize: 11, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>
         {i < valides ? '✓' : ''}
       </span>
       <span style={{ fontSize: 12, color: T.texteSec, minWidth: 52 }}>{mot.charAt(0).toUpperCase() + mot.slice(1)} {i + 1}</span>
@@ -1325,7 +1411,10 @@ function SeanceEcran({ session, athleteId, mouvementsSections = {}, exerciseSets
           const liste = e.courant === e.liste.length - 1 ? [...e.liste, valeursTour(bloc, e.liste.length, e.liste[e.liste.length - 1])] : e.liste
           return { ...p, [bloc.id]: { liste, courant: e.courant + 1 } }
         })
-        chrono.arreter()
+        // Le repos part tout seul après chaque série : il fallait penser à toucher « Repos », et la
+        // plupart ne le faisaient pas (récup non respectées, notification de fin de repos inutile).
+        if (bloc.repos_sec > 0) chrono.lancer(bloc.repos_sec)
+        else chrono.arreter()
       }} style={{
         width: '100%', marginTop: 8, borderRadius: 12, cursor: 'pointer', fontFamily: 'inherit',
         ...(resteAPrevoir
@@ -1340,10 +1429,18 @@ function SeanceEcran({ session, athleteId, mouvementsSections = {}, exerciseSets
       </button>
 
       <button type="button" onClick={() => {
-        if (!enregistrerTour(bloc)) return
-        setFaits(f => ({ ...f, [bloc.id]: true }))
         chrono.arreter()
-        if (derniereEtape) setFin(Date.now())
+        // Séries encore prévues (bouton secondaire) : on passe sans écrire la série affichée, qui
+        // n'est que la prescription pré-remplie — l'enregistrer la comptait comme faite (historique
+        // et stats faussés quand le sportif saute un exercice). Sur la dernière série prévue, ce
+        // bouton est l'action principale et valide bien cette série.
+        if (resteAPrevoir) {
+          if (valides >= bloc.tours) setFaits(f => ({ ...f, [bloc.id]: true }))
+        } else {
+          if (!enregistrerTour(bloc)) return
+          setFaits(f => ({ ...f, [bloc.id]: true }))
+        }
+        if (derniereEtape) terminer(resteAPrevoir && valides < bloc.tours ? null : bloc.id)
         else setIndex(index + 1)
       }} style={{
         width: '100%', marginTop: 8, borderRadius: 12, cursor: 'pointer', fontFamily: 'inherit',
@@ -1351,7 +1448,7 @@ function SeanceEcran({ session, athleteId, mouvementsSections = {}, exerciseSets
           ? { background: T.blanc, color: T.texte, border: `1px solid ${T.bordure}`, height: 44, fontSize: 13 }
           : { background: T.bordeaux, color: T.clair, border: 'none', height: 50, fontSize: 14 }),
       }}>
-        {derniereEtape ? 'Terminer la séance' : 'Exercice suivant →'}
+        {derniereEtape ? 'Terminer la séance' : resteAPrevoir ? 'Passer à l’exercice suivant →' : 'Exercice suivant →'}
       </button>
     </>
   )

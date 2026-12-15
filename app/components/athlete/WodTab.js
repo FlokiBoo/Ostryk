@@ -9,6 +9,7 @@ import ChooseDaysModal from './ChooseDaysModal'
 import AccueilClient, { joursDeLaSemaine, isoLocal, parseJour, styleLibelleSection } from './AccueilClient'
 import { addDays } from '@/lib/programSchedule'
 import { SUBSCRIPTIONS_ENABLED } from '@/lib/subscriptionTiers'
+import { parseRestSeconds } from './Seance'
 
 // Un programme multi-séances que personne n'a daté (ni le coach via day_of_week, ni le sportif via
 // athlete_days_of_week) doit d'abord demander son rythme hebdomadaire — c'est ChooseDaysModal, plus
@@ -24,10 +25,15 @@ export function hasPendingDayPicker() {
 // Aucune durée réelle n'est connue avant d'avoir fait la séance (duration_minutes n'existe qu'en
 // feedback post-séance) — estimation grossière à partir du nombre de séries prescrites, juste pour
 // donner un ordre de grandeur sur la carte "Séance du jour".
+// Repos compris : l'ancienne formule (5 min + 1,5 min par série) donnait « ≈ 28 min » pour 16 séries
+// avec 45 à 90 s de repos, soit 40-45 min en vrai. ~45 s d'effort par série, repos du coach (60 s
+// par défaut), 5 min de mise en route, arrondi à 5 min.
 function estimateDurationMin(exercises) {
-  const base = 5
-  const perExo = (exercises || []).filter(e => e.name).reduce((sum, e) => sum + (parseInt(e.sets, 10) || 3) * 1.5, 0)
-  return Math.round(base + perExo)
+  const secondes = (exercises || []).filter(e => e.name).reduce((sum, e) => {
+    const series = parseInt(e.sets, 10) || 3
+    return sum + series * (45 + (parseRestSeconds(e.rest) ?? 60))
+  }, 0)
+  return Math.max(5, Math.round((5 + secondes / 60) / 5) * 5)
 }
 
 // Couleur de la séance sur l'accueil (force / endurance / mobilité) : l'app ne stocke pas de type
@@ -129,8 +135,10 @@ export default function WodTab({
   const [decalerTarget, setDecalerTarget] = useState(null)
   const [catalogue, setCatalogue] = useState([])
 
-  const openSession = (sessionId) => {
-    router.push(`/s/${token}?session=${sessionId}&focus=1${isCoachView ? '&coach=1' : ''}`)
+  // `demarrer` : « Commencer la séance » ouvre directement le player (start=1) au lieu de l'écran de
+  // préparation — 1 tap au lieu de 3 et un défilement. L'aperçu reste dans le player.
+  const openSession = (sessionId, { demarrer = false } = {}) => {
+    router.push(`/s/${token}?session=${sessionId}&focus=1${demarrer && !isCoachView ? '&start=1' : ''}${isCoachView ? '&coach=1' : ''}`)
   }
 
   // Un leader de groupe n'a pas accès à l'espace coach (/groups/...), confiné comme tout athlète à
@@ -332,7 +340,6 @@ export default function WodTab({
   const objectifs = showObjectivesRail
     ? (objectives || []).filter(o => !o.completed_at).map(o => ({ id: o.id, titre: o.text, date: o.target_date || null }))
     : []
-  const prenom = (athlete?.name || '').trim().split(/\s+/)[0] || null
   // Catalogue sans les programmes que le sportif suit déjà : sa copie garde le lien vers le modèle
   // (source_program_id). Un programme archivé redevient proposé, pour pouvoir le refaire.
   const dejaSuivis = new Set(programs.filter(p => !p.archived && p.source_program_id).map(p => p.source_program_id))
@@ -341,7 +348,8 @@ export default function WodTab({
   return (
     <>
       <AccueilClient
-        athlete={athlete ? { prenom, is_1to1_client: !!athlete.is_1to1_client } : null}
+        // Le « Bonjour » est passé dans l'en-tête de la page (app/s/[token]/page.js).
+        athlete={athlete ? { prenom: null, is_1to1_client: !!athlete.is_1to1_client } : null}
         objectifs={objectifs}
         semaine={semaine}
         programmes={catalogueDisponible.slice(0, 6).map(p => ({
@@ -349,7 +357,7 @@ export default function WodTab({
           titre: p.title,
           sousTitre: `${p.sessionCount} séance${p.sessionCount > 1 ? 's' : ''}`,
         }))}
-        onCommencerSeance={s => openSession(s.id)}
+        onCommencerSeance={s => openSession(s.id, { demarrer: true })}
         onOuvrirSeance={s => openSession(s.id)}
         onDecalerSeance={null}
         onAjouterObjectif={showObjectivesRail ? () => setShowObjectives(true) : null}
@@ -421,7 +429,7 @@ export default function WodTab({
                       </div>
                     </div>
                     {entry.skipped && (
-                      <span style={{ fontSize: 10, fontWeight: 700, color: '#625B50', border: '1px solid var(--ostryk-border)', borderRadius: 20, padding: '2px 7px', flexShrink: 0 }}>Non faite</span>
+                      <span style={{ fontSize: 11, fontWeight: 700, color: '#625B50', border: '1px solid var(--ostryk-border)', borderRadius: 20, padding: '2px 7px', flexShrink: 0 }}>Non faite</span>
                     )}
                     <CaretRight size={14} weight="bold" color="var(--vert-foret)" style={{ flexShrink: 0 }} />
                   </button>

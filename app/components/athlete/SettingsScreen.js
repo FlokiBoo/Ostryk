@@ -91,7 +91,7 @@ export default function SettingsScreen({ athlete, token, onClose, onSexUpdate, o
 
         <div style={{ background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 'var(--rl)', padding: 14, display: 'flex', flexDirection: 'column', gap: 12 }}>
           <div>
-            <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.3px', marginBottom: 4 }}>Sexe</div>
+            <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.3px', marginBottom: 4 }}>Sexe</div>
             <select value={athlete.sex || ''} onChange={e => saveSex(e.target.value)} style={selectFieldStyle}>
               <option value="" disabled>Choisir…</option>
               {SEX_OPTIONS.map(o => <option key={o.v} value={o.v}>{o.l}</option>)}
@@ -99,7 +99,7 @@ export default function SettingsScreen({ athlete, token, onClose, onSexUpdate, o
           </div>
 
           <div>
-            <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.3px', marginBottom: 4 }}>Base de comparaison pour les badges</div>
+            <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.3px', marginBottom: 4 }}>Base de comparaison pour les badges</div>
             <select value={athlete.badge_standard || ''} onChange={e => saveBadgeStandard(e.target.value)} style={selectFieldStyle}>
               {BADGE_STANDARD_OPTIONS.map(o => <option key={o.v} value={o.v}>{o.l}</option>)}
             </select>
