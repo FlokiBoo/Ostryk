@@ -55,6 +55,7 @@ décrivent les **changements** sans décrire l'état de départ.
 | `20261130090000_mesures_exercice.sql` | Mesures configurables : partie A ☑ 2026-11-30, partie B (APRÈS déploiement) ☐ | ◐ |
 | `20261204090000_espace_coach_prive.sql` | Espace coach privé — **resserre des droits** (retour : `…_retour.sql`) | ☑ 2026-12-04 (sans export préalable ; vérifié par verif_espace_coach_2026-12-04.sql) |
 | `20261215090000_plans_repas_au_choix.sql` | Nutrition : repas au choix, poids cible | ☐ |
+| `20261215120000_objectifs_reserves_coach.sql` | Objectifs, poids cible, plan : coach seul (trigger) | ☑ 2026-12-15 (vérifié : sportif refusé, coach OK, autres champs OK) |
 
 Tous ces fichiers sont **additifs** : ils ajoutent des colonnes nullables, des contraintes qui ne
 mordent que sur des valeurs hors bornes, et une policy qui élargit l'accès. Aucun ne supprime, ne
