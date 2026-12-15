@@ -4,7 +4,7 @@ import { useState, useEffect, use, Suspense } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import {
   Lightning, Target, CalendarBlank, ClipboardText, PencilSimple, UsersThree, PushPin, Package,
-  Trash, ArrowsClockwise, CheckCircle,
+  Trash, ArrowsClockwise, CheckCircle, UploadSimple,
 } from '@phosphor-icons/react'
 import { supabase } from '@/lib/supabase'
 import Link from 'next/link'
@@ -13,6 +13,7 @@ import { getCoachId } from '@/lib/coach'
 import { notifyAssigned } from '@/lib/notify'
 import ActivityTypeSelect from '@/app/components/ActivityTypeSelect'
 import { copieExercice } from '@/lib/copieExercice'
+import ImportProgramme from '@/app/components/coach/ImportProgramme'
 
 function today() {
   const n = new Date()
@@ -63,6 +64,7 @@ function ProgramsPageInner({ params }) {
   const [typesInit, setTypesInit] = useState(false)
   const [objectives, setObjectives] = useState([])
   const [showArchived, setShowArchived] = useState(false)
+  const [showImport, setShowImport] = useState(false)
 
   useEffect(() => {
     if (!assignModal) return
@@ -280,6 +282,9 @@ function ProgramsPageInner({ params }) {
             <button onClick={createFreeSession} disabled={creating} style={{ background: 'var(--bg2)', border: '1px solid var(--border2)', color: 'var(--text2)', borderRadius: 20, padding: '7px 14px', fontSize: 13, fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 5 }}>
               <Lightning size={13} /> Séance libre
             </button>
+            <button onClick={() => setShowImport(v => !v)} style={{ background: 'var(--bg2)', border: '1px solid var(--border2)', color: 'var(--text2)', borderRadius: 20, padding: '7px 14px', fontSize: 13, fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 5 }}>
+              <UploadSimple size={13} /> Importer
+            </button>
             <button onClick={() => setShowForm(v => !v)} style={{ background: 'var(--green)', color: '#fff', border: 'none', borderRadius: 20, padding: '7px 14px', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>
               {objectiveId ? '+ Micro-cycle' : '+ Programme'}
             </button>
@@ -318,6 +323,18 @@ function ProgramsPageInner({ params }) {
                 </div>
               )}
             </div>
+          )}
+
+          {showImport && (
+            <ImportProgramme
+              athleteId={athleteId}
+              programmes={programs.filter(p => !p.archived)}
+              onImporte={async () => {
+                const { data } = await supabase.from('programs').select('*, program_sessions(id)')
+                  .eq('athlete_id', athleteId).order('created_at', { ascending: false })
+                if (data) setPrograms(data)
+              }}
+            />
           )}
 
           {showForm && (
