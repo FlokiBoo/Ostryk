@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Barcode, Camera, CaretLeft, CaretRight, MagnifyingGlass, Plus, Trash, X } from '@phosphor-icons/react'
 import PlanRepas from './PlanRepas'
+import { coherenceAliment } from '@/lib/coherenceAliment'
 import { REPAS, jourLocal, repasDuMoment, totaux, valeursPourQuantite } from '@/lib/nutrition'
 
 // Onglet Nutrition du sportif : sa journée repas par repas, ses totaux face à ses objectifs (fixés
@@ -219,7 +220,8 @@ export default function NutritionTab({ token, demandeAjout = 0 }) {
 }
 
 function FeuilleAjout({ token, jour, repasInitial, onFermer, onAjoute }) {
-  // 'recherche' → 'quantite' ; ou 'recherche' → (scan inconnu) 'photos' → 'verification' → 'quantite'
+  // 'recherche' → 'quantite' ; ou 'recherche' → (scan inconnu) 'photos' → 'verification' → 'quantite' ;
+  // ou 'recherche' → (scan importé d'Open Food Facts) 'confirmation' → 'quantite', ou → 'photos' si le paquet dit autre chose
   const [etape, setEtape] = useState('recherche')
   const [repas, setRepas] = useState(repasInitial)
   const [aliment, setAliment] = useState(null)
@@ -242,8 +244,16 @@ function FeuilleAjout({ token, jour, repasInitial, onFermer, onAjoute }) {
           <EtapeRecherche
             token={token}
             onChoisir={choisir}
+            onAConfirmer={(a, code) => { setAliment(a); setCodeBarres(code); setMessage(null); setEtape('confirmation') }}
             onInconnu={(code) => { setCodeBarres(code); setMessage(code ? 'Produit inconnu. Prends-le en photo : il sera ajouté pour tout le monde.' : null); setEtape('photos') }}
             onMessage={setMessage}
+          />
+        ) : null}
+        {etape === 'confirmation' && aliment ? (
+          <EtapeConfirmation
+            aliment={aliment}
+            onOui={() => choisir(aliment)}
+            onNon={() => { setAliment(null); setMessage('Merci ! Prends l’étiquette en photo : tes valeurs remplaceront celles-ci, et ton coach vérifiera.'); setEtape('photos') }}
           />
         ) : null}
         {etape === 'photos' ? (
@@ -265,7 +275,7 @@ function FeuilleAjout({ token, jour, repasInitial, onFermer, onAjoute }) {
   )
 }
 
-function EtapeRecherche({ token, onChoisir, onInconnu, onMessage }) {
+function EtapeRecherche({ token, onChoisir, onAConfirmer, onInconnu, onMessage }) {
   const [q, setQ] = useState('')
   const [resultats, setResultats] = useState([])
   const [recherche, setRecherche] = useState(false)
@@ -295,7 +305,8 @@ function EtapeRecherche({ token, onChoisir, onInconnu, onMessage }) {
       const res = await fetch(`/api/athlete-view/${token}/nutrition/code-barres?code=${encodeURIComponent(code)}`)
       const j = await res.json()
       if (!res.ok) { onMessage(j.error || 'Code-barres invalide.'); return }
-      if (j.aliment) onChoisir(j.aliment)
+      if (j.aliment && j.aConfirmer) onAConfirmer(j.aliment, code.replace(/\D/g, ''))
+      else if (j.aliment) onChoisir(j.aliment)
       else onInconnu(code.replace(/\D/g, ''))
     } catch {
       onMessage('Pas de connexion. Réessaie dans un instant.')
@@ -416,6 +427,28 @@ const CHAMPS = [
   ['sucres_100g', 'dont sucres (g)'], ['lipides_100g', 'Lipides (g)'], ['fibres_100g', 'Fibres (g)'], ['sel_100g', 'Sel (g)'],
 ]
 
+// Produit tout juste importé d'Open Food Facts (base collaborative) : un coup d'œil au paquet avant
+// de s'en servir. « Non » mène aux photos, dont les valeurs remplacent celles d'OFF.
+function EtapeConfirmation({ aliment, onOui, onNon }) {
+  const v = aliment.pour100
+  return (
+    <>
+      <div>
+        <div style={{ fontFamily: 'var(--font-title)', color: 'var(--title)', fontWeight: 700, fontSize: 20 }}>{aliment.nom}</div>
+        {aliment.marque ? <div style={{ fontSize: 13, color: 'var(--text3)' }}>{aliment.marque}</div> : null}
+      </div>
+      <div style={{ fontSize: 14, color: 'var(--text2)', lineHeight: 1.45 }}>Ça correspond au tableau de ton paquet, pour 100 g ?</div>
+      <div style={{ ...carte, display: 'flex', justifyContent: 'space-between', textAlign: 'center' }}>
+        {[['kcal', v.kcal], ['Protéines', v.proteines], ['Glucides', v.glucides], ['Lipides', v.lipides]].map(([l, val]) => (
+          <div key={l}><div style={{ fontSize: 18, fontWeight: 800 }}>{fmt(val)}</div><div style={{ fontSize: 11, color: 'var(--text3)' }}>{l}</div></div>
+        ))}
+      </div>
+      <button onClick={onOui} style={boutonPlein}>Oui, c&apos;est bien ça</button>
+      <button onClick={onNon} style={boutonClair}><Camera size={18} /> Non, je prends l&apos;étiquette en photo</button>
+    </>
+  )
+}
+
 function EtapeVerification({ token, brouillon = {}, photos, codeBarres, onCree, onMessage }) {
   const [form, setForm] = useState(() => {
     const f = { nom: brouillon.nom || '', marque: brouillon.marque || '', portion_g: brouillon.portion_g ?? '' }
@@ -435,6 +468,7 @@ function EtapeVerification({ token, brouillon = {}, photos, codeBarres, onCree, 
       })
       const j = await res.json().catch(() => ({}))
       if (!res.ok) { onMessage(j.error || 'Création impossible.'); return }
+      if (j.dejaValide) onMessage('Ce produit a déjà été vérifié par ton coach : on garde ses valeurs.')
       onCree(j.aliment)
     } catch {
       onMessage('Pas de connexion. Réessaie dans un instant.')
@@ -442,6 +476,8 @@ function EtapeVerification({ token, brouillon = {}, photos, codeBarres, onCree, 
       setEnvoi(false)
     }
   }
+
+  const coherence = coherenceAliment({ kcal: form.kcal_100g, proteines: form.proteines_100g, glucides: form.glucides_100g, lipides: form.lipides_100g, fibres: form.fibres_100g })
 
   return (
     <>
@@ -464,6 +500,11 @@ function EtapeVerification({ token, brouillon = {}, photos, codeBarres, onCree, 
           <input value={form.portion_g} onChange={e => maj('portion_g', e.target.value)} inputMode="decimal" style={{ ...champ, marginTop: 4 }} />
         </label>
       </div>
+      {coherence.verifiable && !coherence.coherent ? (
+        <div style={{ background: '#FFF4E5', color: '#8A4B00', borderRadius: 'var(--r)', padding: '10px 12px', fontSize: 13 }}>
+          Les calories ({fmt(coherence.kcal)} kcal) ne collent pas avec les macros (≈ {fmt(coherence.kcalMacros)} kcal). Vérifie que ce sont bien des kcal (pas des kJ) et les valeurs pour 100 g, pas par portion.
+        </div>
+      ) : null}
       <button onClick={creer} disabled={envoi || !form.nom.trim()} style={{ ...boutonPlein, marginTop: 4, opacity: form.nom.trim() ? 1 : 0.5 }}>
         {envoi ? 'Création…' : 'Créer l’aliment'}
       </button>

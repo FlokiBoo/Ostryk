@@ -3,9 +3,12 @@
 import { useEffect, useState } from 'react'
 import { Check, Trash } from '@phosphor-icons/react'
 import { supabase } from '@/lib/supabase'
+import { coherenceLigne } from '@/lib/coherenceAliment'
 
 // Aliments créés par les sportifs depuis deux photos (onglet Nutrition), lues par Claude. Ils sont
 // déjà visibles de tous ; le coach compare ici les valeurs aux photos, corrige, puis valide.
+// S'y ajoutent les fiches Open Food Facts dont les kcal ne retombent pas sur les macros, et celles
+// qu'un client a corrigées après un scan (« ça ne correspond pas à mon paquet »).
 // Les valeurs déjà notées dans les journaux ne bougent pas : elles ont été figées à l'ajout.
 
 const BUCKET = 'nutrition-etiquettes'
@@ -71,7 +74,7 @@ export default function AlimentsAVerifier({ onValide, onSupprime }) {
   return (
     <div style={{ padding: '16px 24px 0' }}>
       <div style={{ fontSize: 14, fontWeight: 800, marginBottom: 4 }}>À vérifier · {liste.length}</div>
-      <div style={{ fontSize: 12, color: 'var(--text3)', marginBottom: 10 }}>Créés par tes clients à partir de photos. Compare aux étiquettes, corrige si besoin, puis valide.</div>
+      <div style={{ fontSize: 12, color: 'var(--text3)', marginBottom: 10 }}>Créés ou corrigés par tes clients, ou importés d’Open Food Facts avec des valeurs douteuses. Compare aux étiquettes, corrige si besoin, puis valide.</div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         {liste.map(a => (
           <div key={a.id} style={{ border: '1px solid #F5C98B', background: '#FFFAF2', borderRadius: 'var(--rl)', padding: 12, display: 'flex', gap: 12, flexWrap: 'wrap' }}>
@@ -97,8 +100,14 @@ export default function AlimentsAVerifier({ onValide, onSupprime }) {
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 <span style={{ flex: 1, fontSize: 12, color: 'var(--text3)' }}>
-                  {a.athletes?.name ? `Ajouté par ${a.athletes.name}` : 'Ajouté par un client'} · {new Date(a.created_at).toLocaleDateString('fr-FR')}
+                  {a.source === 'off' ? 'Importé d’Open Food Facts' : a.athletes?.name ? `Ajouté par ${a.athletes.name}` : 'Ajouté par un client'} · {new Date(a.created_at).toLocaleDateString('fr-FR')}
                   {a.code_barres ? ` · code ${a.code_barres}` : ''}
+                  {(() => {
+                    const c = coherenceLigne(a.form)
+                    return c.verifiable && !c.coherent
+                      ? <span style={{ display: 'block', color: '#8A4B00', fontWeight: 700 }}>Kcal incohérentes : {Math.round(c.kcal)} annoncées, ≈ {c.kcalMacros} d&apos;après les macros</span>
+                      : null
+                  })()}
                 </span>
                 <button onClick={() => supprimer(a)} disabled={envoi === a.id} title="Supprimer"
                   style={{ background: 'none', border: '1px solid #F1B8B8', color: '#DC2626', borderRadius: 6, padding: '6px 8px', cursor: 'pointer', display: 'flex' }}>

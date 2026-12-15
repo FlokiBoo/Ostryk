@@ -11,7 +11,8 @@ const nombre = v => {
   return Number.isFinite(n) && n >= 0 && n < 10000 ? Math.round(n * 100) / 100 : null
 }
 
-// Création d'un aliment par le sportif, après relecture de ce que Claude a lu sur ses photos.
+// Création d'un aliment par le sportif, après relecture de ce que Claude a lu sur ses photos
+// (ou correction d'une fiche Open Food Facts, voir plus bas).
 // Visible de tous tout de suite, mais 'a_verifier' jusqu'au passage du coach.
 export async function POST(request, { params }) {
   const { token } = await params
@@ -32,10 +33,9 @@ export async function POST(request, { params }) {
   // Les chemins viennent de la route d'analyse ; on n'accepte que ceux du dossier du sportif.
   const chemin = p => (typeof p === 'string' && p.startsWith(`${athlete.id}/`) ? p : null)
 
-  const { data, error } = await supabaseAdmin.from('aliments').insert({
+  const fiche = {
     name: nom,
     marque: (corps.marque || '').trim().slice(0, 80) || null,
-    code_barres: code,
     ...valeurs,
     sucres_100g: nombre(corps.sucres_100g),
     fibres_100g: nombre(corps.fibres_100g),
@@ -46,7 +46,26 @@ export async function POST(request, { params }) {
     cree_par_athlete_id: athlete.id,
     photo_nom_path: chemin(corps.photos?.nom),
     photo_valeurs_path: chemin(corps.photos?.valeurs),
-  }).select('*').single()
+  }
+
+  // Le sportif a scanné un produit importé d'Open Food Facts et dit que les valeurs ne collent pas
+  // à son paquet : ses valeurs remplacent celles d'OFF, et le coach repasse dessus. Jamais sur une
+  // fiche que le coach a déjà validée (verifie_at), ni sur une fiche créée par un coach.
+  if (code) {
+    const { data: existant } = await supabaseAdmin.from('aliments').select('*').eq('code_barres', code).maybeSingle()
+    if (existant) {
+      if (existant.source !== 'off' || existant.verifie_at || existant.coach_id) {
+        return NextResponse.json({ aliment: depuisAliment(existant), dejaValide: true })
+      }
+      const { data: corrige, error: errCorr } = await supabaseAdmin.from('aliments').update(fiche)
+        .eq('id', existant.id).eq('source', 'off').is('verifie_at', null).select('*').maybeSingle()
+      if (errCorr) return NextResponse.json({ error: errCorr.message }, { status: 400 })
+      if (corrige) return NextResponse.json({ aliment: depuisAliment(corrige), corrige: true })
+      return NextResponse.json({ aliment: depuisAliment(existant), dejaValide: true })
+    }
+  }
+
+  const { data, error } = await supabaseAdmin.from('aliments').insert({ ...fiche, code_barres: code }).select('*').single()
 
   if (error) {
     // Code-barres déjà connu (créé entre-temps par un autre sportif) : on renvoie l'existant.
