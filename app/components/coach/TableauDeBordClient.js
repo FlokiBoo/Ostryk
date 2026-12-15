@@ -5,6 +5,7 @@ import { supabase } from '@/lib/supabase'
 import CourbeDatee from '@/app/components/CourbeDatee'
 import { jourLocal, totaux } from '@/lib/nutrition'
 import { CHAMPS_MESURES, serie } from '@/lib/mesures'
+import { ECARTS_PCT, NIVEAUX_ACTIVITE, objectifsCoach } from '@/lib/calculApport'
 
 // Tableau de bord en tête de la fiche client (coach) : les 7 derniers jours de nutrition, les
 // séances faites sur la même période, la courbe de poids et les mensurations. Chaque point des
@@ -37,7 +38,7 @@ export default function TableauDeBordClient({ athleteId, seancesFaites = [] }) {
     const jours = septJours()
     Promise.all([
       supabase.from('nutrition_journal').select('jour, kcal, proteines, glucides, lipides').eq('athlete_id', athleteId).gte('jour', jours[0]),
-      supabase.from('athletes').select(OBJECTIFS.map(([k]) => k).join(', ')).eq('id', athleteId).single(),
+      supabase.from('athletes').select([...OBJECTIFS.map(([k]) => k), 'sex', 'birth_date', 'weight', 'height', 'poids_cible'].join(', ')).eq('id', athleteId).single(),
       supabase.from('mesures_corporelles').select('*').eq('athlete_id', athleteId).order('date'),
     ]).then(([{ data: entrees }, { data: ath }, { data: mesures, error: errMesures }]) => {
       if (!actif) return
@@ -47,6 +48,7 @@ export default function TableauDeBordClient({ athleteId, seancesFaites = [] }) {
           return { jour: j, note: liste.length > 0, ...totaux(liste) }
         }),
         objectifs: Object.fromEntries(OBJECTIFS.map(([k]) => [k, ath?.[k] ?? ''])),
+        profil: { sexe: ath?.sex, naissance: ath?.birth_date, poids: ath?.weight, taille: ath?.height, poidsCible: ath?.poids_cible },
         mesures: mesures || [],
         mesuresIndispo: !!errMesures,
       })
@@ -58,7 +60,7 @@ export default function TableauDeBordClient({ athleteId, seancesFaites = [] }) {
 
   return (
     <section aria-label="Tableau de bord du client" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 14, marginBottom: 16 }}>
-      <Nutrition athleteId={athleteId} jours={donnees.jours} objectifsInitiaux={donnees.objectifs} />
+      <Nutrition athleteId={athleteId} jours={donnees.jours} objectifsInitiaux={donnees.objectifs} profil={donnees.profil} />
       <Seances seances={seancesFaites} />
       <Poids mesures={donnees.mesures} indispo={donnees.mesuresIndispo} />
       <Mensurations mesures={donnees.mesures} />
@@ -66,7 +68,7 @@ export default function TableauDeBordClient({ athleteId, seancesFaites = [] }) {
   )
 }
 
-function Nutrition({ athleteId, jours, objectifsInitiaux }) {
+function Nutrition({ athleteId, jours, objectifsInitiaux, profil }) {
   const [objectifs, setObjectifs] = useState(objectifsInitiaux)
   const [edition, setEdition] = useState(false)
   const [sauve, setSauve] = useState(null)
@@ -107,6 +109,7 @@ function Nutrition({ athleteId, jours, objectifsInitiaux }) {
             ))}
           </div>
           <p style={{ fontSize: 12, color: T.texteSec, margin: '4px 0 0', minHeight: 14 }}>{sauve || 'Objectifs par jour, visibles par le client dans son onglet Nutrition.'}</p>
+          <CalculCoach athleteId={athleteId} profil={profil} onApplique={o => setObjectifs(o)} />
         </div>
       ) : null}
 
@@ -157,6 +160,66 @@ function Nutrition({ athleteId, jours, objectifsInitiaux }) {
           <p style={{ fontSize: 12, color: T.texteSec, margin: '10px 0 0' }}>Moyennes sur les {notes.length} jour{notes.length > 1 ? 's' : ''} noté{notes.length > 1 ? 's' : ''}.</p>
         </>
       )}
+    </div>
+  )
+}
+
+const age = naissance => {
+  if (!naissance) return null
+  const d = new Date(naissance), n = new Date()
+  return n.getFullYear() - d.getFullYear() - (n < new Date(n.getFullYear(), d.getMonth(), d.getDate()) ? 1 : 0)
+}
+
+// Règle de prescription de Maxime (lib/calculApport.js › objectifsCoach) : Harris et Benedict ×
+// activité, écart en %, P 2 g/kg et L 1,2 g/kg sur le poids cible si le client est en surpoids.
+function CalculCoach({ athleteId, profil, onApplique }) {
+  const [ouvert, setOuvert] = useState(false)
+  const [activite, setActivite] = useState('leger')
+  const [ecart, setEcart] = useState(0)
+  const [poidsCible, setPoidsCible] = useState(profil?.poidsCible ?? '')
+  const [etat, setEtat] = useState(null)
+  const a = age(profil?.naissance)
+  const manque = [!profil?.poids && 'poids', !profil?.taille && 'taille', a === null && 'date de naissance'].filter(Boolean)
+  const champ = { width: '100%', boxSizing: 'border-box', marginTop: 2, padding: '5px 6px', border: '1px solid #D9CFC1', borderRadius: 6, fontSize: 13, fontFamily: 'inherit' }
+
+  if (!ouvert) return <button onClick={() => setOuvert(true)} style={{ background: 'none', border: 'none', color: T.texteSec, fontSize: 12, textDecoration: 'underline', cursor: 'pointer', padding: 0, marginTop: 6 }}>Calculer avec la règle coach</button>
+  if (manque.length) return <p style={{ fontSize: 12, color: T.bordeaux, margin: '6px 0 0' }}>Il manque {manque.join(', ')} dans la fiche du client pour calculer.</p>
+
+  const cible = Number(String(poidsCible).replace(',', '.')) || null
+  const r = objectifsCoach({ sexe: profil.sexe === 'F' || profil.sexe === 'femme' ? 'F' : 'H', poids: Number(profil.poids), taille: Number(profil.taille), age: a, activite, ecartPct: ecart, poidsCible: cible })
+  const appliquer = async () => {
+    const valeurs = { objectif_kcal: r.kcal, objectif_proteines: r.proteines, objectif_glucides: r.glucides, objectif_lipides: r.lipides, poids_cible: cible }
+    setEtat('…')
+    const { error } = await supabase.from('athletes').update(valeurs).eq('id', athleteId)
+    setEtat(error ? 'Erreur : ' + error.message : 'Objectifs appliqués')
+    if (!error) onApplique({ objectif_kcal: r.kcal, objectif_proteines: r.proteines, objectif_glucides: r.glucides, objectif_lipides: r.lipides })
+  }
+  return (
+    <div style={{ marginTop: 10, padding: 10, background: T.fond, borderRadius: 8 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 6 }}>
+        <label style={{ fontSize: 12, fontWeight: 700, color: T.texteSec }}>Activité
+          <select value={activite} onChange={e => setActivite(e.target.value)} style={champ}>
+            {NIVEAUX_ACTIVITE.map(n => <option key={n.key} value={n.key}>{n.facteur} · {n.label.split(' (')[0]}</option>)}
+          </select>
+        </label>
+        <label style={{ fontSize: 12, fontWeight: 700, color: T.texteSec }}>Écart
+          <select value={ecart} onChange={e => setEcart(Number(e.target.value))} style={champ}>
+            {ECARTS_PCT.map(p => <option key={p} value={p}>{p > 0 ? `+${p}` : p} %</option>)}
+          </select>
+        </label>
+        <label style={{ fontSize: 12, fontWeight: 700, color: T.texteSec }}>Poids cible (kg)
+          <input value={poidsCible} onChange={e => setPoidsCible(e.target.value)} inputMode="decimal" placeholder={String(profil.poids)} style={champ} />
+        </label>
+      </div>
+      <p style={{ fontSize: 12, color: T.texte, margin: '8px 0 0', lineHeight: 1.5 }}>
+        Métabolisme {r.metabolisme} · maintien {r.maintien} → <strong>{r.kcal} kcal</strong> · P {r.proteines} g · L {r.lipides} g · G {r.glucides} g
+        <br /><span style={{ color: T.texteSec }}>P et L calculés sur {r.poidsCalcul} kg.</span>
+      </p>
+      {r.alerte ? <p style={{ fontSize: 12, color: T.bordeaux, margin: '4px 0 0', fontWeight: 700 }}>Moins de 100 g de glucides : à trancher à la main (écart plus doux ou poids cible).</p> : null}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 8 }}>
+        <button onClick={appliquer} style={{ background: T.vert, color: '#fff', border: 'none', borderRadius: 6, padding: '6px 12px', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>Appliquer ces objectifs</button>
+        <span style={{ fontSize: 12, color: T.texteSec }}>{etat}</span>
+      </div>
     </div>
   )
 }

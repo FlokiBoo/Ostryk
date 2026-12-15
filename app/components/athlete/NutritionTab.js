@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Barcode, Calculator, Camera, CaretLeft, CaretRight, MagnifyingGlass, Plus, Trash, X } from '@phosphor-icons/react'
 import CalculateurApport from './CalculateurApport'
+import PlanRepas from './PlanRepas'
 import { REPAS, jourLocal, repasDuMoment, totaux, valeursPourQuantite } from '@/lib/nutrition'
 
 // Onglet Nutrition du sportif : sa journée repas par repas, ses totaux face à ses objectifs (fixés
@@ -177,6 +178,8 @@ export default function NutritionTab({ token, demandeAjout = 0 }) {
           <Calculator size={16} /> {objectifs.kcal ? 'Modifier mes objectifs' : 'Calculer mon apport'}
         </button>
       </div>
+
+      <PlanRepas token={token} onMange={(jourMange, nouvelles) => { if (jourMange === jour) setEntrees(prev => [...prev, ...nouvelles]) }} />
 
       {erreur ? <div style={{ ...carte, color: 'var(--bordeaux)', fontSize: 13 }}>{erreur}</div> : null}
 
