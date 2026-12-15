@@ -2,6 +2,7 @@ import { supabaseAdmin } from '@/lib/supabase-admin'
 import { NextResponse } from 'next/server'
 import { accesAthlete } from '@/lib/athleteAcces'
 import { depuisAliment } from '@/lib/nutrition'
+import { coherenceLigne } from '@/lib/coherenceAliment'
 
 export const dynamic = 'force-dynamic'
 
@@ -9,7 +10,9 @@ const nombre = v => (v === null || v === undefined || v === '' || Number.isNaN(N
 
 // Produit scanné : d'abord chez nous (déjà scanné ou créé depuis des photos), sinon Open Food
 // Facts, dont le résultat est recopié dans `aliments` pour les scans suivants.
-// → { aliment } ou { trouve: false } (le sportif passe alors aux photos).
+// → { aliment, aConfirmer } ou { trouve: false } (le sportif passe alors aux photos).
+// aConfirmer : produit tout juste importé d'Open Food Facts, base remplie par des bénévoles. Le
+// sportif compare à son paquet ; s'il dit non, ses photos remplacent ces valeurs (route aliments).
 export async function GET(request, { params }) {
   const { token } = await params
   const { reponse } = await accesAthlete(token)
@@ -37,16 +40,15 @@ export async function GET(request, { params }) {
 
   const n = produit?.nutriments || {}
   const nom = (produit?.product_name_fr || produit?.product_name || '').trim()
-  // Une fiche sans nom ou sans aucune valeur ne sert à rien : mieux vaut passer aux photos.
-  if (!produit || !nom || [n['energy-kcal_100g'], n.proteins_100g, n.carbohydrates_100g, n.fat_100g].every(v => nombre(v) === null)) {
+  // Certaines fiches n'ont que les kJ.
+  const kcal = nombre(n['energy-kcal_100g']) ?? (nombre(n['energy-kj_100g']) === null ? null : nombre(n['energy-kj_100g'] / 4.184))
+  // Une fiche sans nom ou incomplète (kcal + P + G + L) ne sert à rien : les photos donneront mieux.
+  if (!produit || !nom || [kcal, n.proteins_100g, n.carbohydrates_100g, n.fat_100g].some(v => nombre(v) === null)) {
     return NextResponse.json({ trouve: false })
   }
 
-  const { data: cree, error } = await supabaseAdmin.from('aliments').insert({
-    name: nom,
-    marque: (produit.brands || '').split(',')[0].trim() || null,
-    code_barres: code,
-    kcal_100g: nombre(n['energy-kcal_100g']),
+  const valeurs = {
+    kcal_100g: kcal,
     proteines_100g: nombre(n.proteins_100g),
     glucides_100g: nombre(n.carbohydrates_100g),
     sucres_100g: nombre(n.sugars_100g),
@@ -54,8 +56,15 @@ export async function GET(request, { params }) {
     fibres_100g: nombre(n.fiber_100g),
     sel_100g: nombre(n.salt_100g),
     portion_g: nombre(produit.serving_quantity),
+  }
+  const { data: cree, error } = await supabaseAdmin.from('aliments').insert({
+    name: nom,
+    marque: (produit.brands || '').split(',')[0].trim() || null,
+    code_barres: code,
+    ...valeurs,
     source: 'off',
-    statut: 'verifie',
+    // Kcal qui ne retombent pas sur les macros : utilisable tout de suite, mais signalé au coach.
+    statut: coherenceLigne(valeurs).coherent ? 'verifie' : 'a_verifier',
   }).select('*').single()
 
   if (error) {
@@ -64,5 +73,5 @@ export async function GET(request, { params }) {
     if (existant) return NextResponse.json({ aliment: depuisAliment(existant) })
     return NextResponse.json({ error: error.message }, { status: 400 })
   }
-  return NextResponse.json({ aliment: depuisAliment(cree) })
+  return NextResponse.json({ aliment: depuisAliment(cree), aConfirmer: true })
 }
