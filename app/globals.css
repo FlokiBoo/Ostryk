@@ -79,8 +79,10 @@ h1, h2, h3, h4, h5, h6 {
      ci-dessus (utilisées telles quelles partout ailleurs, coach compris) : cartes en blanc pur et
      nuances de texte/bordure plus claires, propres à cette refonte. */
   --card-white: #FFFFFF;
-  --ostryk-text2: #8a8378;
-  --ostryk-text3: #B0A796;
+  /* Foncés le 15/12/2026 (audit UX) : #8a8378 (3,7:1 sur blanc) et #B0A796 (2,4:1) étaient sous le
+     seuil WCAG AA de 4,5:1 alors qu'ils servent à du texte de 11-13px (nom du programme, profil). */
+  --ostryk-text2: #625B50;
+  --ostryk-text3: #6B6357;
   --ostryk-border: #F0EBE2;
   --ostryk-border-input: #E3DACB;
   --ostryk-chip-border: #D8CFC0;

@@ -31,7 +31,7 @@ export default function TempoBadge({ tempo }) {
         onClick={() => setOpen(true)}
         style={{
           display: 'inline-flex', alignItems: 'center', gap: 5, marginTop: 6,
-          background: '#EFF6FF', border: '1px solid #BFDBFE', color: '#1D4ED8',
+          background: 'var(--green-light)', border: '1px solid var(--border)', color: 'var(--green)',
           borderRadius: 20, padding: '4px 10px', fontSize: 12, fontWeight: 700, cursor: 'pointer',
         }}
       >
@@ -55,7 +55,7 @@ export default function TempoBadge({ tempo }) {
                 {TEMPO_PHASES.map((phase, i) => (
                   <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                     <span style={{
-                      minWidth: 32, height: 32, borderRadius: '50%', background: '#EFF6FF', color: '#1D4ED8',
+                      minWidth: 32, height: 32, borderRadius: '50%', background: 'var(--green-light)', color: 'var(--green)',
                       display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 14, fontWeight: 800, flexShrink: 0,
                     }}>
                       {digits[i]}

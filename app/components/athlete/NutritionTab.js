@@ -76,7 +76,7 @@ async function lireCodeBarres(fichier) {
 }
 
 export function Badge() {
-  return <span style={{ flexShrink: 0, fontSize: 9, fontWeight: 800, letterSpacing: 0.6, color: '#fff', background: 'var(--bordeaux)', borderRadius: 4, padding: '2px 5px', lineHeight: 1.2 }}>BÊTA</span>
+  return <span style={{ flexShrink: 0, fontSize: 11, fontWeight: 800, letterSpacing: 0.6, color: '#fff', background: 'var(--bordeaux)', borderRadius: 4, padding: '2px 5px', lineHeight: 1.2 }}>BÊTA</span>
 }
 
 function Jauge({ label, valeur, objectif, unite, couleur }) {

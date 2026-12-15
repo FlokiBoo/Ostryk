@@ -127,7 +127,7 @@ function CarteObjectif({ objectif, onOuvrir }) {
         {/* Pas de flex: 1 : le J-x suit le titre au lieu d'être collé au bord droit de la carte,
             où il se confondait avec l'objectif suivant. */}
         <div style={{ flex: "0 1 auto", minWidth: 0 }}>
-          <p style={{ ...libelleSection, fontSize: 10, marginBottom: 5 }}>Objectif</p>
+          <p style={{ ...libelleSection, fontSize: 11, marginBottom: 5 }}>Objectif</p>
           <p
             style={{
               fontFamily: TITRE,
@@ -249,22 +249,24 @@ function CarteSeance({ date, seance, enAvant, onCommencer, onDecaler, onOuvrir }
 
   return (
     <div style={{ background: fond, borderRadius: 20, padding: "18px 16px", color: couleurTexte }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 10, flexWrap: "wrap" }}>
+      <div style={{ display: "flex", alignItems: "flex-start", gap: 8, marginBottom: 10 }}>
         <span
           aria-hidden="true"
           style={{
+            flex: "none",
+            marginTop: 5,
             width: 7,
             height: 7,
             borderRadius: "50%",
             background: jour ? T.beige : TYPE_COULEUR[seance.type] || T.bordeaux,
           }}
         />
-        <span style={{ ...libelleSection, fontSize: 10, color: couleurSec }}>
+        <span style={{ ...libelleSection, fontSize: 11, color: couleurSec, flex: 1, minWidth: 0 }}>
           {seance.programme || TYPE_LABEL[seance.type]}
           {seance.alternative ? " · au choix" : estAujourdhui(date) ? " · aujourd'hui" : ` · ${dateCourte(date)}`}
         </span>
         {seance.is_coached ? (
-          <span style={{ fontSize: 10, color: couleurSec }}>· avec ton coach</span>
+          <span style={{ fontSize: 11, color: couleurSec }}>· avec ton coach</span>
         ) : null}
         <span style={{ marginLeft: "auto", fontSize: 11, color: statut === "faite" ? T.vert : couleurSec }}>
           {statut === "faite" ? "✓ Faite" : statut === "manquee" ? "Pas encore faite" : ""}
@@ -434,6 +436,9 @@ export default function AccueilClient({
               overflowX: "auto",
               scrollSnapType: "x mandatory",
               padding: "0 18px",
+              // Sans ça, l'aimantation « start » cale la 1re carte sur le bord du rail, padding ignoré :
+              // elle apparaissait collée/coupée au bord gauche de l'écran.
+              scrollPaddingInline: 18,
               scrollbarWidth: "none",
             }}
           >
@@ -558,7 +563,7 @@ export default function AccueilClient({
               >
                 <span style={{ minHeight: 18 }}>
                   {estNouveau(p.listed_at) ? (
-                    <span style={{ background: T.clair, color: T.bordeaux, borderRadius: 100, fontSize: 10, padding: "2px 8px" }}>
+                    <span style={{ background: T.clair, color: T.bordeaux, borderRadius: 100, fontSize: 11, padding: "2px 8px" }}>
                       Nouveau
                     </span>
                   ) : null}

@@ -14,7 +14,7 @@ function calcAge(birthDate) {
   return Math.floor((Date.now() - new Date(birthDate).getTime()) / (365.25 * 86400000))
 }
 
-const statLabelStyle = { fontSize: 10, fontWeight: 700, color: 'var(--ostryk-text2)', textTransform: 'uppercase', letterSpacing: '0.3px', marginBottom: 4 }
+const statLabelStyle = { fontSize: 11, fontWeight: 700, color: 'var(--ostryk-text2)', textTransform: 'uppercase', letterSpacing: '0.3px', marginBottom: 4 }
 const editIconStyle = { fontSize: 12, color: 'var(--bordeaux)' }
 
 // Hub simplifié : identité + stats corporelles + raccourcis "MON ESPACE" + Réglages. Les radars

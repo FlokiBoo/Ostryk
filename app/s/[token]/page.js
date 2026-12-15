@@ -155,6 +155,8 @@ function AthleteView({ params }) {
   const [isGroupLeader, setIsGroupLeader] = useState(false)
   const targetSessionId = searchParams.get('session')
   const focusMode = searchParams.get('focus') === '1'
+  // Lancement direct du player depuis « Commencer la séance » (voir WodTab, openSession).
+  const startParam = searchParams.get('start') === '1'
   // 'pr' (ancien onglet Performances) redirige vers Stats, qui l'a absorbé : vieux liens, favoris.
   const rawTab = searchParams.get('tab') || 'wod'
   const activeTab = rawTab === 'pr' ? 'stats' : rawTab
@@ -203,6 +205,7 @@ function AthleteView({ params }) {
   // sur les séries en base (voir countValidatedSets), mais encore faut-il qu'il se remonte direct.
   const playerStartedKey = `coachpro_player_started_${token}`
   const [playerStarted, setPlayerStartedRaw] = useState(() => {
+    if (targetSessionId && startParam) return true
     try { return !!targetSessionId && localStorage.getItem(playerStartedKey) === targetSessionId } catch { return false }
   })
   const setPlayerStarted = (started) => {
@@ -215,7 +218,7 @@ function AthleteView({ params }) {
   const [playerStartedForSession, setPlayerStartedForSession] = useState(targetSessionId)
   if (targetSessionId !== playerStartedForSession) {
     setPlayerStartedForSession(targetSessionId)
-    setPlayerStarted(false)
+    setPlayerStarted(!!targetSessionId && startParam)
   }
   const [unreadMessages, setUnreadMessages] = useState(0)
   const [programs, setPrograms] = useState([])
@@ -487,12 +490,15 @@ function AthleteView({ params }) {
       flushRetryRef.current = Math.min(flushRetryRef.current + 1, 4)
       scheduleFlush(Math.min(2000 * 2 ** (flushRetryRef.current - 1), 30000))
     } else {
+      // « Synchronisé » seulement au retour du réseau, après un échec : à chaque série réussie, il
+      // doublait « Série enregistrée » et masquait le bas de l'écran pour rien.
+      const apresEchec = flushRetryRef.current > 0
       flushRetryRef.current = 0
       // Plus rien en attente : les alias n'ont plus personne à résoudre.
       if (!rest.length) { try { localStorage.removeItem(aliasKey) } catch { /* pas bloquant */ } }
       // Opérations arrivées pendant l'envoi : leur propre déclenchement a été ignoré (flush en cours).
       else scheduleFlush()
-      if (done > 0) setToast('Synchronisé')
+      if (done > 0 && apresEchec) setToast('Synchronisé')
     }
   }
 
@@ -561,17 +567,29 @@ function AthleteView({ params }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  // Échec du chargement initial : avant, `if (!res.ok) return` laissait « Chargement… » à l'écran
+  // pour toujours (réponse 500, réseau coupé), sans rien pour réessayer.
+  const [loadError, setLoadError] = useState(false)
+  const [loadAttempt, setLoadAttempt] = useState(0)
+
   useEffect(() => {
     async function load() {
       ensureDeviceCookie()
-      const res = await fetch(`/api/athlete-view/${token}`, { cache: 'no-store' })
+      setLoadError(false)
+      let res
+      try {
+        res = await fetch(`/api/athlete-view/${token}`, { cache: 'no-store' })
+      } catch {
+        setLoadError(true)
+        return
+      }
       if (res.status === 401) { router.push('/login'); return }
       if (res.status === 403) {
         const body = await res.json().catch(() => ({}))
         router.push(body.error === 'device_unverified' ? `/verify-device?token=${token}` : '/login')
         return
       }
-      if (!res.ok) return
+      if (!res.ok) { setLoadError(true); return }
       const { athlete: ath, programs: progs, completions: comps, exerciseLogs: logs, movieMap, musclesMap, focusGroupsMap, objectives: objs, noteBlocks: blocks, mouvementsSections: mvtSections, exerciseSets: exoSets, raceKnown: rk, trackedMovements: tms, isCoach: coachFlag, isGroupLeader: leaderFlag, circuitLogs: cLogs } = await res.json()
       setAthlete(ath)
       // Ancre "séance en cours" : la valeur du compte fait foi au chargement, c'est elle qui suit
@@ -685,7 +703,7 @@ function AthleteView({ params }) {
       }
     }
     load()
-  }, [token])
+  }, [token, loadAttempt])
 
   // Badge rouge "message non lu" sur l'onglet Profil de la barre de navigation, pour que le
   // sportif voie qu'il a un message du coach même sans avoir ouvert l'onglet.
@@ -1273,9 +1291,18 @@ function AthleteView({ params }) {
     setCircuitLogs(prev => ({ ...prev, [`${programSessionId}::${circuitId}`]: json.log }))
   }
 
-  if (!athlete) return (
-    <div style={{ padding: 40, textAlign: 'center', color: 'var(--text3)' }}>Chargement…</div>
+  if (!athlete && loadError) return (
+    <div style={{ maxWidth: 480, margin: '0 auto', minHeight: '100svh', background: 'var(--bg2)', padding: '80px 24px', textAlign: 'center' }}>
+      <div style={{ display: 'flex', justifyContent: 'center', color: 'var(--text3)', marginBottom: 12 }}><WifiSlash size={32} /></div>
+      <div style={{ fontFamily: 'var(--font-title)', color: 'var(--title)', fontSize: 18, fontWeight: 700, marginBottom: 6 }}>Impossible de charger ton espace</div>
+      <div style={{ fontSize: 14, color: 'var(--text2)', marginBottom: 20 }}>Vérifie ta connexion, puis réessaie.</div>
+      <button onClick={() => setLoadAttempt(n => n + 1)} style={{ background: 'var(--green)', color: '#fff', border: 'none', borderRadius: 'var(--ostryk-pill-radius)', height: 48, padding: '0 28px', fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>
+        Réessayer
+      </button>
+    </div>
   )
+
+  if (!athlete) return <ChargementEspace />
 
   if (focusMode && targetSessionId) {
     let focusSession = null, focusProgSessions = [], focusIsFreeSession = false
@@ -1448,7 +1475,12 @@ function AthleteView({ params }) {
       {/* Header */}
       <div style={{ background: 'var(--bg)', borderBottom: '1px solid var(--border)', padding: '14px 16px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <div style={{ fontFamily: 'var(--font-title)', color: 'var(--title)', fontWeight: 700, fontSize: 19, flex: 1 }}>{athlete.name}</div>
+          {/* Le sportif lisait son propre nom en titre de chaque onglet, puis « Bonjour Léa » en 12px
+              sur l'accueil : le titre dit maintenant où il est. Le coach qui prévisualise garde le nom. */}
+          <div style={{ fontFamily: 'var(--font-title)', color: 'var(--title)', fontWeight: 700, fontSize: 19, flex: 1 }}>
+            {isCoachView ? athlete.name : ({ stats: 'Stats', nutrition: 'Nutrition', profil: 'Profil', templates: 'Programmes' }[activeTab]
+              || `Bonjour ${(athlete.name || '').trim().split(/\s+/)[0]}`)}
+          </div>
           {!isCoachView && (
             <div style={{ display: 'flex', alignItems: 'center', gap: 2, flexShrink: 0 }}>
               <ChatHeaderButton athleteId={athlete.id} />
@@ -1720,7 +1752,7 @@ function CircuitLogger({ programSessionId, circuitId, log, onSave, resultMode = 
 
   return (
     <div style={{ marginTop: 10, paddingTop: 10, borderTop: '1px dashed #C7D2FE', display: 'flex', flexDirection: 'column', gap: 8 }}>
-      <div style={{ fontSize: 10, fontWeight: 700, color: '#4338CA', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Mon résultat</div>
+      <div style={{ fontSize: 11, fontWeight: 700, color: '#4338CA', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Mon résultat</div>
       {!resultMode && (
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
           {CIRCUIT_MODES.map(m => (
@@ -1794,18 +1826,18 @@ function RunResultLogger({ exo, exerciseLogs, onSaveLog, onSyncRaceMetric, targe
 
   return (
     <div style={{ marginTop: 10, paddingTop: 10, borderTop: '1px dashed var(--border)', display: 'flex', flexDirection: 'column', gap: 8 }}>
-      <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--green)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Ma séance</div>
+      <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--green)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Ma séance</div>
       <div style={{ display: 'flex', gap: 8 }}>
         {!distanceOnly && (
           <div style={{ flex: 1 }}>
-            <div style={{ fontSize: 10, color: 'var(--text3)', fontWeight: 600, marginBottom: 3 }}>Allure moyenne (min/km)</div>
+            <div style={{ fontSize: 11, color: 'var(--text3)', fontWeight: 600, marginBottom: 3 }}>Allure moyenne (min/km)</div>
             <input type="text" placeholder="ex: 5'30" defaultValue={log.avg_pace_done || ''}
               onBlur={e => { onSaveLog(exo.id, exo.name, 'avg_pace_done', e.target.value); syncFromLog('avg_pace_done', e.target.value) }}
               style={logInputStyle} />
           </div>
         )}
         <div style={{ flex: 1 }}>
-          <div style={{ fontSize: 10, color: 'var(--text3)', fontWeight: 600, marginBottom: 3 }}>Distance parcourue (km)</div>
+          <div style={{ fontSize: 11, color: 'var(--text3)', fontWeight: 600, marginBottom: 3 }}>Distance parcourue (km)</div>
           <input type="number" step="0.01" min="0" placeholder="ex: 6.5" defaultValue={log.distance_done ?? ''}
             onBlur={e => { const v = e.target.value ? parseFloat(e.target.value) : null; onSaveLog(exo.id, exo.name, 'distance_done', v); syncFromLog('distance_done', v) }}
             style={logInputStyle} />
@@ -1838,11 +1870,11 @@ function RunResultLogger({ exo, exerciseLogs, onSaveLog, onSyncRaceMetric, targe
 
       {onSaveTargetPace && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6, paddingTop: 8, borderTop: '1px dashed var(--border)' }}>
-          <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.5px', display: 'flex', alignItems: 'center', gap: 4 }}><Target size={11} /> Mes allures cibles</div>
+          <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.5px', display: 'flex', alignItems: 'center', gap: 4 }}><Target size={11} /> Mes allures cibles</div>
           <div style={{ display: 'flex', gap: 6 }}>
             {TARGET_RACE_KEYS.map(r => (
               <div key={r.key} style={{ flex: 1 }}>
-                <div style={{ fontSize: 10, color: 'var(--text3)', fontWeight: 600, marginBottom: 3 }}>{r.label}</div>
+                <div style={{ fontSize: 11, color: 'var(--text3)', fontWeight: 600, marginBottom: 3 }}>{r.label}</div>
                 <input type="text" placeholder="ex: 4'45" defaultValue={(targetPaces || {})[r.key] || ''}
                   onBlur={e => onSaveTargetPace(r.key, e.target.value)}
                   style={{ ...logInputStyle, fontSize: 12 }} />
@@ -1935,7 +1967,7 @@ function SessionCard({ session, idx, isOpen, isCompleted, isSkipped = false, onT
   const renderCircuit = (c) => (
     <div key={c.id} style={{ background: '#EEF2FF', border: '1px solid #C7D2FE', borderRadius: 'var(--r)', padding: '10px 12px' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
-        <div style={{ flex: 1, fontSize: 10, fontWeight: 800, color: '#4338CA', textTransform: 'uppercase', letterSpacing: '0.5px', display: 'flex', alignItems: 'center', gap: 4 }}><Repeat size={11} /> {c.name || 'Circuit'}</div>
+        <div style={{ flex: 1, fontSize: 11, fontWeight: 800, color: '#4338CA', textTransform: 'uppercase', letterSpacing: '0.5px', display: 'flex', alignItems: 'center', gap: 4 }}><Repeat size={11} /> {c.name || 'Circuit'}</div>
         {c.timer && (
           <button onClick={() => { unlockAudio(); unlockSpeech(); onLaunchTimer?.(c.timer, c.name || 'Circuit') }}
             style={{ background: '#4338CA', color: '#fff', border: 'none', borderRadius: 'var(--r)', padding: '4px 10px', fontSize: 12, fontWeight: 700, flexShrink: 0, cursor: 'pointer' }}>
@@ -2119,7 +2151,7 @@ function SessionCard({ session, idx, isOpen, isCompleted, isSkipped = false, onT
           )}
           {sections.echauffement && (
             <div>
-              <div style={{ fontSize: 10, fontWeight: 800, color: 'var(--green)', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 8, display: 'flex', alignItems: 'center', gap: 4 }}><Lightning size={11} /> {sections.echauffement.titre}</div>
+              <div style={{ fontSize: 11, fontWeight: 800, color: 'var(--green)', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 8, display: 'flex', alignItems: 'center', gap: 4 }}><Lightning size={11} /> {sections.echauffement.titre}</div>
               <SectionTexteVideo section={sections.echauffement} mouvements={mouvementsSections} onLireVideo={setVideoSection} />
             </div>
           )}
@@ -2163,6 +2195,11 @@ function SessionCard({ session, idx, isOpen, isCompleted, isSkipped = false, onT
                   saisie) : la logique interactive reste dans Seance.js. */}
               {exos.map((exo, ei) => (
                 <Fragment key={exo.id}>
+                  {/* Les exercices d'une super série partageaient juste un numéro (2, 2) sans rien
+                      pour dire qu'ils s'enchaînent. */}
+                  {exo.superset_group && exos[ei - 1]?.superset_group !== exo.superset_group && (
+                    <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--bordeaux)', margin: '4px 0 -4px 4px' }}>Super série · à enchaîner</div>
+                  )}
                   <div style={{
                     background: 'var(--card-white)', border: '1px solid var(--ostryk-border)',
                     borderRadius: 'var(--ostryk-card-radius)', padding: '10px 14px',
@@ -2186,7 +2223,7 @@ function SessionCard({ session, idx, isOpen, isCompleted, isSkipped = false, onT
                         {exo.reps && <Pill value={exo.reps} label="reps" />}
                         {exo.kg && <Pill value={`${exo.kg} kg`} />}
                   {resumeMesure(exo, 'hold_s') && <Pill value={resumeMesure(exo, 'hold_s')} label="sec" />}
-                        {exo.rest && <Pill value={exo.rest} label="récup" color="#EFF6FF" textColor="#1D4ED8" />}
+                        {exo.rest && <Pill value={exo.rest} label="récup" color="var(--green-light)" textColor="var(--green)" />}
                       </div>
                     )}
                     <TempoBadge tempo={exo.tempo} />
@@ -2351,7 +2388,7 @@ function SessionCard({ session, idx, isOpen, isCompleted, isSkipped = false, onT
                 exo.sets && (
                   <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: exo.instruction ? 6 : 0 }}>
                     <Pill value={exo.sets} label="action" />
-                    {exo.rest && <Pill value={exo.rest} label="repos" color="#EFF6FF" textColor="#1D4ED8" onClick={() => { unlockAudio(); unlockSpeech(); setShowTimer({ seconds: parseRestSeconds(exo.rest), label: 'RÉCUP' }) }} />}
+                    {exo.rest && <Pill value={exo.rest} label="repos" color="var(--green-light)" textColor="var(--green)" onClick={() => { unlockAudio(); unlockSpeech(); setShowTimer({ seconds: parseRestSeconds(exo.rest), label: 'RÉCUP' }) }} />}
                   </div>
                 )
               ) : (exo.sets || exo.reps || exo.kg || exo.rest) && (
@@ -2360,7 +2397,7 @@ function SessionCard({ session, idx, isOpen, isCompleted, isSkipped = false, onT
                   {exo.reps && <Pill value={exo.reps} label="reps" />}
                   {exo.kg && <Pill value={`${exo.kg} kg`} />}
                   {resumeMesure(exo, 'hold_s') && <Pill value={resumeMesure(exo, 'hold_s')} label="sec" />}
-                  {exo.rest && <Pill value={exo.rest} label="récup" color="#EFF6FF" textColor="#1D4ED8" onClick={() => { unlockAudio(); unlockSpeech(); setShowTimer({ seconds: parseRestSeconds(exo.rest), label: 'RÉCUP' }) }} />}
+                  {exo.rest && <Pill value={exo.rest} label="récup" color="var(--green-light)" textColor="var(--green)" onClick={() => { unlockAudio(); unlockSpeech(); setShowTimer({ seconds: parseRestSeconds(exo.rest), label: 'RÉCUP' }) }} />}
                 </div>
               )}
 
@@ -2370,7 +2407,7 @@ function SessionCard({ session, idx, isOpen, isCompleted, isSkipped = false, onT
               )}
               {onSaveLog && !isRunMovement(exo.name) && (
                 <div style={{ marginTop: 10, paddingTop: 10, borderTop: '1px dashed var(--border)', display: 'flex', flexDirection: 'column', gap: 8 }}>
-                  <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--green)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Ma séance</div>
+                  <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--green)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Ma séance</div>
                   {onAddExerciseSet && (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                       {(exerciseSets[exo.id] || []).map((s, sIdx) => {
@@ -2399,7 +2436,7 @@ function SessionCard({ session, idx, isOpen, isCompleted, isSkipped = false, onT
                             Série {s.set_index}
                           </div>
                           <div style={{ flex: 1 }}>
-                            <div style={{ fontSize: 10, color: 'var(--text3)', fontWeight: 600, marginBottom: 3 }}>Reps</div>
+                            <div style={{ fontSize: 11, color: 'var(--text3)', fontWeight: 600, marginBottom: 3 }}>Reps</div>
                             <input id={`log-set-reps-${s.id}`} type="text" placeholder={exo.reps || ''} defaultValue={s.reps_done || ''}
                               onChange={() => setSavedIds(p => ({ ...p, [exo.id]: false }))}
                               onBlur={e => onSaveExerciseSet(exo.id, s.id, 'reps_done', e.target.value)}
@@ -2407,7 +2444,7 @@ function SessionCard({ session, idx, isOpen, isCompleted, isSkipped = false, onT
                           </div>
                           {mesuresDeLigne(exo).includes('hold_s') && (
                             <div style={{ flex: 1 }}>
-                              <div style={{ fontSize: 10, color: 'var(--text3)', fontWeight: 600, marginBottom: 3 }}>Temps (sec)</div>
+                              <div style={{ fontSize: 11, color: 'var(--text3)', fontWeight: 600, marginBottom: 3 }}>Temps (sec)</div>
                               <input id={`log-set-sec-${s.id}`} type="text" inputMode="decimal" placeholder={resumeMesure(exo, 'hold_s') || ''} defaultValue={s.sec_done ?? ''}
                                 onChange={() => setSavedIds(p => ({ ...p, [exo.id]: false }))}
                                 onBlur={e => onSaveExerciseSet(exo.id, s.id, 'sec_done', e.target.value)}
@@ -2415,7 +2452,7 @@ function SessionCard({ session, idx, isOpen, isCompleted, isSkipped = false, onT
                             </div>
                           )}
                           <div style={{ flex: 1 }}>
-                            <div style={{ fontSize: 10, color: 'var(--text3)', fontWeight: 600, marginBottom: 3 }}>Charge (kg)</div>
+                            <div style={{ fontSize: 11, color: 'var(--text3)', fontWeight: 600, marginBottom: 3 }}>Charge (kg)</div>
                             <input id={`log-set-kg-${s.id}`} type="text" placeholder={exo.kg ? `${exo.kg} kg` : ''} defaultValue={s.kg_done ?? ''}
                               onChange={() => setSavedIds(p => ({ ...p, [exo.id]: false }))}
                               onBlur={e => onSaveExerciseSet(exo.id, s.id, 'kg_done', e.target.value)}
@@ -2444,7 +2481,7 @@ function SessionCard({ session, idx, isOpen, isCompleted, isSkipped = false, onT
                     return <MetricResultField movement={match} onSave={val => onSaveMetricResult(match, val)} />
                   })()}
                   <div>
-                    <div style={{ fontSize: 10, color: 'var(--text3)', fontWeight: 600, marginBottom: 3 }}>Note</div>
+                    <div style={{ fontSize: 11, color: 'var(--text3)', fontWeight: 600, marginBottom: 3 }}>Note</div>
                     <textarea id={`log-note-${exo.id}`} placeholder="Comment c'était ?"
                       defaultValue={exerciseLogs[exo.id]?.note || ''}
                       onChange={() => setSavedIds(p => ({ ...p, [exo.id]: false }))}
@@ -2474,7 +2511,7 @@ function SessionCard({ session, idx, isOpen, isCompleted, isSkipped = false, onT
 
           {sections.retourAuCalme && (
             <div>
-              <div style={{ fontSize: 10, fontWeight: 800, color: 'var(--green)', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 8 }}>{sections.retourAuCalme.titre}</div>
+              <div style={{ fontSize: 11, fontWeight: 800, color: 'var(--green)', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 8 }}>{sections.retourAuCalme.titre}</div>
               <SectionTexteVideo section={sections.retourAuCalme} mouvements={mouvementsSections} onLireVideo={setVideoSection} />
             </div>
           )}
@@ -2750,15 +2787,15 @@ function PaceDistanceCalc({ pace1, pace2, onClose }) {
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 6, marginBottom: 16 }}>
           <div>
             <input type="number" min="0" placeholder="h" value={h} onChange={e => setH(e.target.value)} style={fieldStyle} />
-            <div style={{ fontSize: 9, color: 'var(--text3)', textAlign: 'center', marginTop: 2 }}>h</div>
+            <div style={{ fontSize: 11, color: 'var(--text3)', textAlign: 'center', marginTop: 2 }}>h</div>
           </div>
           <div>
             <input type="number" min="0" max="59" placeholder="min" value={m} onChange={e => setM(e.target.value)} style={fieldStyle} />
-            <div style={{ fontSize: 9, color: 'var(--text3)', textAlign: 'center', marginTop: 2 }}>min</div>
+            <div style={{ fontSize: 11, color: 'var(--text3)', textAlign: 'center', marginTop: 2 }}>min</div>
           </div>
           <div>
             <input type="number" min="0" max="59" placeholder="s" value={s} onChange={e => setS(e.target.value)} style={fieldStyle} />
-            <div style={{ fontSize: 9, color: 'var(--text3)', textAlign: 'center', marginTop: 2 }}>s</div>
+            <div style={{ fontSize: 11, color: 'var(--text3)', textAlign: 'center', marginTop: 2 }}>s</div>
           </div>
         </div>
 
@@ -2797,7 +2834,7 @@ function Pill({ value, label, color, textColor, onClick }) {
       background: color || 'var(--green-light)', color: textColor || 'var(--green)', borderRadius: 20,
       padding: '3px 10px', fontSize: 13, fontWeight: 700, cursor: onClick ? 'pointer' : 'default',
     }}>
-      {onClick ? '⏱ ' : ''}{value}{label ? ` ${label}` : ''}
+      {onClick ? '⏱ ' : ''}{value}{label && !(label === 'reps' && !/^[\d\s\-–]+$/.test(String(value))) ? ` ${label}` : ''}
     </div>
   )
 }
@@ -2962,7 +2999,7 @@ function MetricResultField({ movement, onSave }) {
 
   return (
     <div style={{ background: 'var(--green-light)', border: '1px solid #B8EAD8', borderRadius: 'var(--r)', padding: '10px 12px' }}>
-      <div style={{ fontSize: 10, fontWeight: 800, color: 'var(--green)', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 6, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+      <div style={{ fontSize: 11, fontWeight: 800, color: 'var(--green)', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 6, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><ChartBar size={11} /> Résultat ({cfg.label})</span>
         {saved && <span>✓ Enregistré</span>}
       </div>
@@ -3215,6 +3252,28 @@ function FreeExerciseAdder({ sessionId, exos, onAdd, onToggleSuperset, activityM
           </div>
         </div>
       )}
+    </div>
+  )
+}
+
+// Squelette affiché pendant le chargement de l'espace : même silhouette que l'accueil (en-tête,
+// carte séance), pour que l'attente se lise comme de l'app et pas comme une page vide.
+function ChargementEspace() {
+  const bloc = (h, extra = {}) => ({ height: h, borderRadius: 10, background: 'var(--border)', ...extra })
+  return (
+    <div aria-busy="true" aria-label="Chargement de ton espace" style={{ maxWidth: 480, margin: '0 auto', minHeight: '100svh', background: 'var(--bg2)' }}>
+      <style>{`@keyframes ostryk-pulse{0%,100%{opacity:1}50%{opacity:.55}}@media (prefers-reduced-motion: reduce){.ostryk-squelette{animation:none!important}}`}</style>
+      <div className="ostryk-squelette" style={{ animation: 'ostryk-pulse 1.4s ease-in-out infinite' }}>
+        <div style={{ background: 'var(--bg)', borderBottom: '1px solid var(--border)', padding: '18px 16px' }}>
+          <div style={bloc(18, { width: 140 })} />
+        </div>
+        <div style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 14 }}>
+          <div style={bloc(14, { width: 110 })} />
+          <div style={bloc(56)} />
+          <div style={{ ...bloc(260, { borderRadius: 20 }), background: 'var(--border2)' }} />
+          <div style={bloc(64, { borderRadius: 16 })} />
+        </div>
+      </div>
     </div>
   )
 }

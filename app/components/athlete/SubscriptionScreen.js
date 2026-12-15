@@ -155,14 +155,14 @@ export default function SubscriptionScreen({ athlete, token, onClose }) {
               {featured && (
                 <span style={{
                   position: 'absolute', top: -10, right: 14, background: 'var(--bordeaux)', color: '#fff',
-                  borderRadius: 'var(--ostryk-pill-radius)', padding: '3px 10px', fontSize: 10, fontWeight: 800,
+                  borderRadius: 'var(--ostryk-pill-radius)', padding: '3px 10px', fontSize: 11, fontWeight: 800,
                   textTransform: 'uppercase', letterSpacing: '0.4px', display: 'inline-flex', alignItems: 'center', gap: 4,
                 }}>
                   <Sparkle size={10} weight="fill" /> {t.highlightLabel}
                 </span>
               )}
               {isCurrent && (
-                <span style={{ fontSize: 10, fontWeight: 800, color: 'var(--vert-foret)', textTransform: 'uppercase', letterSpacing: '0.4px' }}>
+                <span style={{ fontSize: 11, fontWeight: 800, color: 'var(--vert-foret)', textTransform: 'uppercase', letterSpacing: '0.4px' }}>
                   Ta formule actuelle
                 </span>
               )}
