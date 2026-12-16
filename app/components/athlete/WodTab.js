@@ -173,10 +173,6 @@ export default function WodTab({
   // Séance récurrente (session_type === 'recurrent') : vit hors du calendrier — elle ne compte pas
   // pour déterminer si un programme est "daté", elle est listée à part (voir recurringEntries plus
   // bas), et jamais "consommée" par la progression classique (reste proposable indéfiniment).
-  const recurringEntries = []
-  boardPrograms.forEach(prog => {
-    prog.sessions.filter(s => s.session_type === 'recurrent').forEach(s => recurringEntries.push({ session: s, program: prog }))
-  })
 
   const isValidated = (s) => completions.has(s.id) && !skippedSessions.has(s.id)
   // La séance que le sportif a ouverte en dernier reste la séance "en cours" tant qu'il ne l'a pas
@@ -195,8 +191,21 @@ export default function WodTab({
   // séance non faite, dans l'ordre de la liste du coach, et les deux suivantes en glissant la carte.
   // Les anciens jours (day_of_week, athlete_days_of_week, date d'un « Décaler ») sont ignorés —
   // cas réel : Audrey ne voyait plus la suite, sa prochaine séance était rangée sur un autre jour.
+  // Phases chaînées (« Phase précédente » du coach, previous_phase_program_id) : la suivante
+  // n'apparaît qu'une fois la précédente finie ou retirée de l'accueil. Test personas du 16 déc. :
+  // les 4 phases épinglées s'affichaient ensemble, Phase 4 en tête, et le client voyait 4 séances
+  // « aujourd'hui ». Les séances récurrentes ne comptent pas pour dire qu'une phase est finie.
+  const phaseEnAttente = (prog) => {
+    const prev = prog.previous_phase_program_id && boardPrograms.find(x => x.id === prog.previous_phase_program_id)
+    return !!prev && prev.sessions.some(s => s.session_type !== 'recurrent' && !isValidated(s))
+  }
+  const boardActifs = boardPrograms.filter(prog => !phaseEnAttente(prog))
+  const recurringEntries = []
+  boardActifs.forEach(prog => {
+    prog.sessions.filter(s => s.session_type === 'recurrent').forEach(s => recurringEntries.push({ session: s, program: prog }))
+  })
   const programEntries = []
-  boardPrograms.forEach(prog => {
+  boardActifs.forEach(prog => {
     const next = nextUncompletedOf(prog)
     if (next) programEntries.push({ session: next, program: prog, isRecurring: false, dayKey: null })
   })
