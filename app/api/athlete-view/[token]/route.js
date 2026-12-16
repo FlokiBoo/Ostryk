@@ -15,9 +15,6 @@ export async function GET(request, { params }) {
   const { token } = await params
   if (!token) return NextResponse.json({ error: 'token requis' }, { status: 400 })
 
-  const { data: athlete } = await supabaseAdmin.from('athletes').select('*').eq('token', token).single()
-  if (!athlete) return NextResponse.json({ error: 'introuvable' }, { status: 404 })
-
   // Auth obligatoire : soit le sportif lui-même, soit un coach
   const cookieStore = await cookies()
   const supabase = createServerClient(
@@ -25,11 +22,24 @@ export async function GET(request, { params }) {
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
     { cookies: { getAll() { return cookieStore.getAll() }, setAll(cookiesToSet) { cookiesToSet.forEach(({ name, value, options }) => cookieStore.set(name, value, options)) } } }
   )
-  const { data: { user } } = await supabase.auth.getUser()
+  const [{ data: athlete }, { data: { user } }] = await Promise.all([
+    supabaseAdmin.from('athletes').select('*').eq('token', token).maybeSingle(),
+    supabase.auth.getUser(),
+  ])
+  if (!athlete) return NextResponse.json({ error: 'introuvable' }, { status: 404 })
   if (!user) return NextResponse.json({ error: 'unauthorized' }, { status: 401 })
 
+  // Les requêtes indépendantes partent ensemble : l'accueil attendait 3,6 à 6 s (pics à 20 s) au
+  // test personas du 16 déc., en grande partie une douzaine d'allers-retours faits l'un après l'autre.
   const isOwner = athlete.auth_user_id === user.id
-  const { data: coach } = await supabaseAdmin.from('coaches').select('id, is_admin').eq('id', user.id).single()
+  const verifierAppareil = isOwner && !athlete.is_coach
+  const deviceId = cookieStore.get('cp_device')?.value
+  const [{ data: coach }, { data: device }] = await Promise.all([
+    supabaseAdmin.from('coaches').select('id, is_admin').eq('id', user.id).maybeSingle(),
+    verifierAppareil && deviceId
+      ? supabaseAdmin.from('athlete_devices').select('id').eq('athlete_id', athlete.id).eq('device_id', deviceId).maybeSingle()
+      : Promise.resolve({ data: null }),
+  ])
   const isCoach = !!coach && athlete.coach_id === user.id
   if (!isOwner && !isCoach) return NextResponse.json({ error: 'forbidden' }, { status: 403 })
 
@@ -39,16 +49,13 @@ export async function GET(request, { params }) {
   // compte coach — isOwner y est donc toujours vrai — mais il n'y a jamais d'appareil enregistré
   // pour ce profil interne, donc cette vérification (pensée pour de vrais sportifs) le bloquerait
   // systématiquement. On l'exempte.
-  if (isOwner && !athlete.is_coach) {
-    const deviceId = cookieStore.get('cp_device')?.value
-    const { data: device } = deviceId
-      ? await supabaseAdmin.from('athlete_devices').select('id').eq('athlete_id', athlete.id).eq('device_id', deviceId).maybeSingle()
-      : { data: null }
-    if (!device) return NextResponse.json({ error: 'device_unverified' }, { status: 403 })
-    await supabaseAdmin.from('athlete_devices').update({ last_seen_at: new Date().toISOString() }).eq('id', device.id)
-  }
+  if (verifierAppareil && !device) return NextResponse.json({ error: 'device_unverified' }, { status: 403 })
 
-  const [{ data: progs }, { data: comps }, { data: logs }, { data: objectives }, { data: noteBlocks }, { data: exoSets }, { data: trackedMovs }, { data: circuitLogsData }] = await Promise.all([
+  // Bibliothèque récupérée en entier (petit volume) plutôt que filtrée par .in('name', …), qui
+  // est sensible à la casse côté Postgres et raterait silencieusement un nom mal accordé.
+  // Bibliothèque commune + mouvements privés de son propre coach, pas ceux des autres coachs.
+  const bibliotheque = supabaseAdmin.from('movements').select('id, name, youtube_url, video_url, muscles, focus_groups')
+  const [{ data: progs }, { data: comps }, { data: logs }, { data: objectives }, { data: noteBlocks }, { data: exoSets }, { data: trackedMovs }, { data: circuitLogsData }, { data: leaderRows }, { data: coachDuSportif }, { data: movsBiblio }] = await Promise.all([
     supabaseAdmin.from('programs')
       .select('*, program_sessions(*, program_exercises(*))')
       .eq('athlete_id', athlete.id)
@@ -60,11 +67,16 @@ export async function GET(request, { params }) {
     supabaseAdmin.from('athlete_objectives').select('*').eq('athlete_id', athlete.id).order('created_at'),
     supabaseAdmin.from('athlete_note_blocks').select('*').eq('athlete_id', athlete.id).order('order_index'),
     supabaseAdmin.from('program_exercise_sets').select('*').eq('athlete_id', athlete.id).order('set_index'),
-    supabaseAdmin.from('tracked_movements').select('id, name, unit, tracked_movement_entries(value, athlete_id, date)'),
+    supabaseAdmin.from('tracked_movements').select('id, name, unit, tracked_movement_entries(value, athlete_id, date)').eq('tracked_movement_entries.athlete_id', athlete.id),
     supabaseAdmin.from('circuit_logs').select('*').eq('athlete_id', athlete.id),
+    supabaseAdmin.from('group_members').select('group_id').eq('athlete_id', athlete.id).eq('is_leader', true),
+    athlete.coach_id
+      ? supabaseAdmin.from('coaches').select('is_admin').eq('id', athlete.coach_id).maybeSingle()
+      : Promise.resolve({ data: null }),
+    athlete.coach_id ? bibliotheque.or(`coach_id.is.null,coach_id.eq.${athlete.coach_id}`) : bibliotheque.is('coach_id', null),
+    device ? supabaseAdmin.from('athlete_devices').update({ last_seen_at: new Date().toISOString() }).eq('id', device.id) : Promise.resolve(null),
   ])
 
-  const { data: leaderRows } = await supabaseAdmin.from('group_members').select('group_id').eq('athlete_id', athlete.id).eq('is_leader', true)
   const isGroupLeader = !!leaderRows?.length
 
   const raceMovements = (trackedMovs || []).map(m => ({
@@ -84,9 +96,6 @@ export async function GET(request, { params }) {
   const progsVisibles = isCoach ? (progs || []) : programmesPourClient(progs)
   // Client d'un coach invité : son coach le facture hors de l'app (pas encore de Stripe par coach),
   // donc ni quota gratuit ni écran d'offres — l'abonnement Stripe de la plateforme ne le concerne pas.
-  const { data: coachDuSportif } = athlete.coach_id
-    ? await supabaseAdmin.from('coaches').select('is_admin').eq('id', athlete.coach_id).maybeSingle()
-    : { data: null }
   const abonnementHorsApp = !!athlete.coach_id && !coachDuSportif?.is_admin
   const shouldGateFreeTier = SUBSCRIPTIONS_ENABLED && !isCoach && !abonnementHorsApp && athlete.subscription_status !== 'active'
   const gatedProgs = shouldGateFreeTier
@@ -134,14 +143,8 @@ export async function GET(request, { params }) {
   let movieMap = {}, musclesMap = {}, focusGroupsMap = {}
   let movs = []
   if (hasExercises || hasSections) {
-    // Bibliothèque récupérée en entier (petit volume) plutôt que filtrée par .in('name', …), qui
-    // est sensible à la casse côté Postgres et raterait silencieusement un nom mal accordé.
-    // Bibliothèque commune + mouvements privés de son propre coach, pas ceux des autres coachs.
-    const bibliotheque = supabaseAdmin.from('movements').select('id, name, youtube_url, video_url, muscles, focus_groups')
-    ;({ data: movs } = await (athlete.coach_id
-      ? bibliotheque.or(`coach_id.is.null,coach_id.eq.${athlete.coach_id}`)
-      : bibliotheque.is('coach_id', null)))
-    ;(movs || []).forEach(m => {
+    movs = movsBiblio || []
+    movs.forEach(m => {
       movieMap[m.name.trim().toLowerCase()] = m.youtube_url
       if (m.muscles) musclesMap[m.name.trim().toLowerCase()] = m.muscles
       if (m.focus_groups) focusGroupsMap[m.name.trim().toLowerCase()] = m.focus_groups
