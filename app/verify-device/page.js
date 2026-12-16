@@ -80,15 +80,15 @@ function VerifyDevicePage() {
     if (!code.trim()) return
     setVerifying(true)
     setError('')
-    const { error: err } = await supabase.auth.verifyOtp({ email, token: code.trim(), type: 'email' })
-    if (err) { setError('Code invalide ou expiré.'); setVerifying(false); return }
-
+    // Le code est vérifié par le serveur au moment d'enregistrer l'appareil (une seule
+    // utilisation : surtout ne pas l'envoyer aussi à verifyOtp ici).
     const deviceId = getDeviceId()
     const res = await fetch('/api/device/register', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ deviceId }),
+      body: JSON.stringify({ deviceId, code: code.trim() }),
     })
     setVerifying(false)
+    if (res.status === 401) { setError('Code invalide ou expiré.'); return }
     if (!res.ok) { setError('Erreur lors de l’enregistrement de l’appareil.'); return }
     router.push(token ? `/s/${token}` : '/')
   }

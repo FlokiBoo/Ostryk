@@ -82,7 +82,7 @@ export default function RejoindrePage() {
     setEnvoi(true)
     const res = await fetch(`/api/rejoindre/${token}`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({
-        email, password, prenom, nom,
+        email, password, prenom, nom, deviceId: android ? null : ensureDeviceCookie(),
         birth_date: naissance || null, height: taille || null, weight: poids || null, target_weight: poidsCible || null,
       }),
     })
@@ -98,12 +98,9 @@ export default function RejoindrePage() {
     if (android) { setEnvoi(false); setFini(true); return }
     const { error } = await supabase.auth.signInWithPassword({ email: email.trim().toLowerCase(), password })
     if (error) { router.push('/login'); return }
-    // Ce téléphone est validé d'office : le client vient d'ouvrir SON lien personnel et de choisir
-    // son mot de passe. Sans ça, il tombait aussitôt sur « Nouvel appareil détecté » et devait aller
-    // chercher un code par email avant de voir son espace.
-    await fetch('/api/device/register', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ deviceId: ensureDeviceCookie() }),
-    }).catch(() => {})
+    // Ce téléphone a été validé d'office par /api/rejoindre au moment de l'activation : le client
+    // vient d'ouvrir SON lien personnel et de choisir son mot de passe. Sans ça, il tombait aussitôt
+    // sur « Nouvel appareil détecté » et devait aller chercher un code par email.
     router.push(`/s/${token}`)
   }
 
