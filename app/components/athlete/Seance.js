@@ -227,7 +227,10 @@ function valeursTour(bloc, index, precedent) {
   const out = {}
   bloc.exercices.forEach(e => {
     const p = e.prescriptions[index]
-    out[e.id] = Object.fromEntries(e.mesures.map(c => [c, p ? p[c] ?? null : precedent?.[e.id]?.[c] ?? null]))
+    // Mesure par mesure : la prescription du coach si elle existe, sinon la valeur du tour
+    // précédent. Avant, une prescription de reps seule (« 8-12 ») vidait la charge : le tour 3
+    // repartait sans kg alors que le sportif en avait mis aux tours 1 et 2 (test personas).
+    out[e.id] = Object.fromEntries(e.mesures.map(c => [c, p?.[c] ?? precedent?.[e.id]?.[c] ?? null]))
   })
   return out
 }
@@ -1425,7 +1428,8 @@ function SeanceEcran({ session, athleteId, mouvementsSections = {}, exerciseSets
           ? `Enregistrer et passer ${mot === 'série' ? 'à la' : 'au'} ${mot} ${etat.courant + 2}`
           : resteAPrevoir || etat.courant + 1 < etat.liste.length
             ? `✓ J'ai fini ${mot === 'série' ? 'la' : 'le'} ${mot} ${etat.courant + 1} → ${mot} ${etat.courant + 2}`
-            : `+ Faire ${mot === 'série' ? 'une' : 'un'} ${mot} de plus`}
+            // Enregistre aussi le tour affiché avant d'en ouvrir un nouveau : le libellé le dit.
+            : `+ J'ai fini ${mot === 'série' ? 'la' : 'le'} ${mot} ${etat.courant + 1}, ${mot === 'série' ? 'une' : 'un'} de plus`}
       </button>
 
       <button type="button" onClick={() => {
@@ -1448,8 +1452,31 @@ function SeanceEcran({ session, athleteId, mouvementsSections = {}, exerciseSets
           ? { background: T.blanc, color: T.texte, border: `1px solid ${T.bordure}`, height: 44, fontSize: 13 }
           : { background: T.bordeaux, color: T.clair, border: 'none', height: 50, fontSize: 14 }),
       }}>
-        {derniereEtape ? 'Terminer la séance' : resteAPrevoir ? 'Passer à l’exercice suivant →' : 'Exercice suivant →'}
+        {resteAPrevoir
+          ? (derniereEtape ? 'Terminer la séance' : 'Passer à l’exercice suivant →')
+          // Dernier tour prévu : ce bouton ENREGISTRE le tour affiché. Il disait seulement
+          // « Exercice suivant », et un sportif pressé validait sans le savoir des valeurs
+          // pré-remplies qu'il n'avait pas faites (test personas, 16/12/2026).
+          : etat.courant < valides
+            ? `Enregistrer et ${derniereEtape ? 'terminer la séance' : 'passer à l’exercice suivant'}`
+            : `✓ J'ai fini ${mot === 'série' ? 'la' : 'le'} ${mot} ${etat.courant + 1} → ${derniereEtape ? 'terminer' : 'exercice suivant'}`}
       </button>
+
+      {!resteAPrevoir && etat.courant >= valides ? (
+        <button type="button" onClick={() => {
+          chrono.arreter()
+          // Sortie sans écrire le tour affiché : il n'est que pré-rempli. Le bloc n'est compté
+          // comme fait que si tous ses tours prévus l'ont déjà été.
+          if (valides >= bloc.tours) setFaits(f => ({ ...f, [bloc.id]: true }))
+          if (derniereEtape) terminer(valides >= bloc.tours ? bloc.id : null)
+          else setIndex(index + 1)
+        }} style={{
+          width: '100%', marginTop: 6, background: 'none', border: 'none', color: T.texteSec, fontSize: 12,
+          textDecoration: 'underline', cursor: 'pointer', fontFamily: 'inherit', minHeight: 40,
+        }}>
+          Je n’ai pas fait {mot === 'série' ? 'cette' : 'ce'} {mot} : passer sans l’enregistrer
+        </button>
+      ) : null}
     </>
   )
 }
