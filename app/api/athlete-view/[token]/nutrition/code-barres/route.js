@@ -55,7 +55,9 @@ export async function GET(request, { params }) {
     lipides_100g: nombre(n.fat_100g),
     fibres_100g: nombre(n.fiber_100g),
     sel_100g: nombre(n.salt_100g),
-    portion_g: nombre(produit.serving_quantity),
+    // serving_quantity manque souvent alors que serving_size dit « 15 g » : sans portion, l'écran
+    // de quantité n'a rien à proposer (test personas : 100 g de Nutella validés sans y penser).
+    portion_g: nombre(produit.serving_quantity) ?? nombre(String(produit.serving_size || '').match(/(\d+(?:[.,]\d+)?)\s*g\b/i)?.[1]?.replace(',', '.')),
   }
   const { data: cree, error } = await supabaseAdmin.from('aliments').insert({
     name: nom,
