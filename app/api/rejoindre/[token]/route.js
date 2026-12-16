@@ -1,5 +1,6 @@
 import { supabaseAdmin } from '@/lib/supabase-admin'
 import { NextResponse } from 'next/server'
+import { enregistrerAppareil } from '@/lib/appareils'
 import { sendEmail } from '@/lib/email'
 import { isPasswordValid, passwordPolicyMessage } from '@/lib/passwordPolicy'
 
@@ -39,7 +40,7 @@ export async function GET(request, { params }) {
 
 export async function POST(request, { params }) {
   const { token } = await params
-  const { email, password, prenom, nom, birth_date, height, weight, target_weight } = await request.json().catch(() => ({}))
+  const { email, password, prenom, nom, birth_date, height, weight, target_weight, deviceId } = await request.json().catch(() => ({}))
   const fiche = await ficheDuLien(token)
   if (!fiche) return NextResponse.json({ error: 'Lien invalide.' }, { status: 404 })
   if (fiche.auth_user_id) return NextResponse.json({ error: 'Ce compte est déjà activé : connecte-toi.', active: true }, { status: 409 })
@@ -89,6 +90,10 @@ export async function POST(request, { params }) {
     await supabaseAdmin.auth.admin.deleteUser(cree.user.id)
     return NextResponse.json({ error: erreurLien?.message || 'Ce compte vient d’être activé : connecte-toi.' }, { status: 409 })
   }
+
+  // Appareil de l'activation validé d'office, côté serveur : c'est la seule preuve qu'on a ici
+  // (lien personnel + compte créé à l'instant), /api/device/register exige désormais le code email.
+  if (typeof deviceId === 'string' && deviceId) await enregistrerAppareil({ id: fiche.id, max_devices: null }, deviceId).catch(() => {})
 
   const { data: coach } = await supabaseAdmin.from('coaches').select('email').eq('id', fiche.coach_id).maybeSingle()
   if (coach?.email) {
