@@ -192,14 +192,8 @@ export default function NutritionTab({ token, demandeAjout = 0 }) {
               <button aria-label={`Ajouter ${r.au}`} onClick={() => setAjout(r.key)} style={{ ...boutonPlein, padding: '6px 10px', fontSize: 13 }}><Plus size={14} weight="bold" /> Ajouter</button>
             </div>
             {liste.map(e => (
-              <div key={e.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 0', borderTop: '1px solid var(--border)' }}>
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontSize: 14, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{e.nom}</div>
-                  <div style={{ fontSize: 12, color: 'var(--text3)' }}>{fmt(e.quantite_g)} g · P {fmt(e.proteines)} · G {fmt(e.glucides)} · L {fmt(e.lipides)}</div>
-                </div>
-                <span style={{ fontSize: 13, fontWeight: 700 }}>{fmt(e.kcal)}</span>
-                <button aria-label={`Retirer ${e.nom}`} onClick={() => supprimer(e.id)} style={{ background: 'none', border: 'none', color: 'var(--text3)', cursor: 'pointer', padding: 4, display: 'flex' }}><Trash size={16} /></button>
-              </div>
+              <LigneEntree key={e.id} token={token} entree={e} onSupprimer={() => supprimer(e.id)}
+                onModifiee={maj => setEntrees(prev => prev.map(x => (x.id === maj.id ? maj : x)))} />
             ))}
           </div>
         )
@@ -214,6 +208,68 @@ export default function NutritionTab({ token, demandeAjout = 0 }) {
           onFermer={() => setAjout(null)}
           onAjoute={e => setEntrees(prev => [...prev, e])}
         />
+      ) : null}
+    </div>
+  )
+}
+
+// Une ligne du journal. Toucher la ligne ouvre la correction de quantité sur place (test
+// personas : une quantité notée ne se corrigeait qu'en retirant puis rajoutant l'aliment).
+function LigneEntree({ token, entree: e, onSupprimer, onModifiee }) {
+  const [edition, setEdition] = useState(false)
+  const [quantite, setQuantite] = useState('')
+  const [envoi, setEnvoi] = useState(false)
+  const [erreur, setErreur] = useState(null)
+  const q = Number(String(quantite).replace(',', '.')) || 0
+  const valide = q > 0 && q <= 5000
+
+  const ouvrir = () => { setQuantite(String(e.quantite_g ?? '')); setErreur(null); setEdition(true) }
+  const enregistrer = async () => {
+    if (!valide) return
+    if (q === Number(e.quantite_g)) { setEdition(false); return }
+    setEnvoi(true)
+    setErreur(null)
+    try {
+      const res = await fetch(`/api/athlete-view/${token}/nutrition/journal`, {
+        method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: e.id, quantite_g: q }),
+      })
+      const j = await res.json().catch(() => ({}))
+      if (!res.ok) { setErreur(j.error || 'Modification impossible.'); return }
+      onModifiee(j.entree)
+      setEdition(false)
+    } catch {
+      setErreur('Pas de connexion. Réessaie dans un instant.')
+    } finally {
+      setEnvoi(false)
+    }
+  }
+
+  return (
+    <div style={{ padding: '8px 0', borderTop: '1px solid var(--border)' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+        <button aria-label={`Modifier la quantité de ${e.nom}`} onClick={() => (edition ? setEdition(false) : ouvrir())}
+          style={{ flex: 1, minWidth: 0, background: 'none', border: 'none', padding: 0, textAlign: 'left', cursor: 'pointer', color: 'inherit', font: 'inherit' }}>
+          <div style={{ fontSize: 14, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{e.nom}</div>
+          <div style={{ fontSize: 12, color: 'var(--text3)' }}>
+            <span style={{ textDecoration: 'underline dotted', textUnderlineOffset: 3 }}>{fmt(e.quantite_g)} g</span> · P {fmt(e.proteines)} · G {fmt(e.glucides)} · L {fmt(e.lipides)}
+          </div>
+        </button>
+        <span style={{ fontSize: 13, fontWeight: 700 }}>{fmt(e.kcal)}</span>
+        <button aria-label={`Retirer ${e.nom}`} onClick={onSupprimer} style={{ background: 'none', border: 'none', color: 'var(--text3)', cursor: 'pointer', padding: 4, display: 'flex' }}><Trash size={16} /></button>
+      </div>
+      {edition ? (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 8 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <input aria-label="Nouvelle quantité en grammes" autoFocus value={quantite} onChange={ev => setQuantite(ev.target.value)}
+              onKeyDown={ev => { if (ev.key === 'Enter') enregistrer() }} inputMode="decimal"
+              style={{ ...champ, width: 90, fontSize: 18, fontWeight: 800 }} />
+            <span style={{ fontSize: 13, color: 'var(--text3)' }}>g</span>
+            <button onClick={enregistrer} disabled={envoi || !valide} style={{ ...boutonPlein, padding: '8px 12px', fontSize: 13, marginLeft: 'auto', opacity: valide ? 1 : 0.5 }}>{envoi ? '…' : 'Enregistrer'}</button>
+            <button onClick={() => setEdition(false)} style={{ ...boutonClair, padding: '8px 12px', fontSize: 13 }}>Annuler</button>
+          </div>
+          {erreur ? <div style={{ fontSize: 12, color: 'var(--bordeaux)' }}>{erreur}</div> : null}
+        </div>
       ) : null}
     </div>
   )
