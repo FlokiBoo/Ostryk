@@ -107,6 +107,14 @@ export function BodySVG({ active, secondary = [], view, width = 130 }) {
 
 // citation : imposée par le coach quand il partage le récapitulatif d'une séance coachée (Seance.js,
 // mode coach) ; sinon tirée au hasard.
+// Résumé « muscles travaillés » seulement si au moins la moitié des exercices de la séance sont
+// renseignés (bibliothèque ou focus du coach). Test personas du 16 déc. : une séance de jambes
+// importée d'Azeoo, dont 1 exercice sur 11 était dans la bibliothèque (Band Pull Apart), affichait
+// « Principaux : épaules, trapèzes ». Mieux vaut rien qu'un schéma faux.
+export function musclesAssezRenseignes(nbRenseignes, nbExercices) {
+  return nbExercices > 0 && nbRenseignes * 2 >= nbExercices
+}
+
 export default function CelebrationModal({ tonnage, muscles, records = [], citation: citationImposee = null, onClose }) {
   const hasBody = muscles.length > 0
   const [citation] = useState(() => citationImposee || randomCitation())

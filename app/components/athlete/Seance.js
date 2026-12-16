@@ -5,7 +5,7 @@ import { lirePrescription, MESURES, mesuresDeLigne, valeursSerie, valeurFaite, s
 import TexteRiche from '@/app/components/TexteRiche'
 import { cleExercice } from '@/lib/historiqueExercice'
 import Toast from '@/app/components/Toast'
-import { parseMusclesFromText, randomCitation, BodySVG } from '@/app/components/CelebrationModal'
+import { musclesAssezRenseignes, parseMusclesFromText, randomCitation, BodySVG } from '@/app/components/CelebrationModal'
 import { COLOR_BY_GROUP } from '@/app/components/MuscleAnatomyDiagram'
 import { shareCardImage } from '@/lib/shareCard'
 import { programmerFinRepos, annulerFinRepos } from '@/lib/reposNotification'
@@ -184,6 +184,8 @@ function construireBlocs(session) {
 
 function musclesDeLaSeance(session) {
   const exos = (session.exercises || []).filter(e => e.name)
+  const renseignes = exos.filter(e => e.movement_focus_groups || e.focus_muscles || e.movement_muscles).length
+  if (!musclesAssezRenseignes(renseignes, exos.length)) return { principaux: [], secondaires: [] }
   const principaux = [...new Set(exos.flatMap(e => [
     ...(e.movement_focus_groups ? e.movement_focus_groups.split(',') : []),
     ...(e.focus_muscles ? e.focus_muscles.split(',') : []),
@@ -1175,7 +1177,7 @@ function SeanceEcran({ session, athleteId, mouvementsSections = {}, exerciseSets
             if (onEnregistrer) await (enregistrement.current || onEnregistrer({ duree_min: null }))
             await onTerminer({ duree_min: null })
           }} />
-        <Toast message={toast} show={!!toast} onDone={() => setToast(null)} position="top" />
+        <Toast message={toast} show={!!toast} onDone={() => setToast(null)} position="sousEntete" />
       </Page>
     )
   }
@@ -1302,7 +1304,7 @@ function SeanceEcran({ session, athleteId, mouvementsSections = {}, exerciseSets
           </button>
         </FeuilleModale>
       ) : null}
-      <Toast message={toast} show={!!toast} onDone={() => setToast(null)} position="top" />
+      <Toast message={toast} show={!!toast} onDone={() => setToast(null)} position="sousEntete" />
     </Page>
   )
 
