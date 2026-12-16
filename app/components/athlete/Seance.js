@@ -274,12 +274,13 @@ const motTour = (bloc) => (bloc.enchaine ? 'tour' : 'série')
 function consigneBloc(bloc) {
   const noms = bloc.exercices.map(e => dansPhrase(e.nom))
   if (bloc.enchaine) {
-    const repos = bloc.repos_sec ? ` Repose-toi ${bloc.repos_sec} secondes, puis recommence.` : ''
+    // Un seul tour : rien à recommencer (test personas : « puis recommence » sur un bloc d'un tour).
+    const repos = bloc.repos_sec && bloc.tours > 1 ? ` Repose-toi ${bloc.repos_sec} secondes, puis recommence.` : ''
     const liste = `${noms.slice(0, -1).join(', puis ')}, puis ${noms[noms.length - 1]}`
     return `Enchaîne ${liste} sans pause : ça fait un tour. ${bloc.tours} tour${bloc.tours > 1 ? 's' : ''} au total.${repos}`
   }
   // Séries classiques : dans les données actuelles, un bloc non enchaîné n'a qu'un exercice.
-  const repos = bloc.repos_sec ? ` Repos ${bloc.repos_sec} secondes entre les séries.` : ''
+  const repos = bloc.repos_sec && bloc.tours > 1 ? ` Repos ${bloc.repos_sec} secondes entre les séries.` : ''
   if (noms.length === 1) return `Fais tes ${bloc.tours} série${bloc.tours > 1 ? 's' : ''} de ${noms[0]}.${repos}`
   return `Fais tes ${bloc.tours} séries de ${noms[0]} avant de passer à ${noms[1]}.${repos}`
 }
