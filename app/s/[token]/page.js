@@ -2196,8 +2196,9 @@ function SessionCard({ session, idx, isOpen, isCompleted, isSkipped = false, onT
               {exos.map((exo, ei) => (
                 <Fragment key={exo.id}>
                   {/* Les exercices d'une super série partageaient juste un numéro (2, 2) sans rien
-                      pour dire qu'ils s'enchaînent. */}
-                  {exo.superset_group && exos[ei - 1]?.superset_group !== exo.superset_group && (
+                      pour dire qu'ils s'enchaînent. Un groupe d'un seul exercice n'est pas une
+                      super série (test personas : affiché sur un running seul). */}
+                  {exo.superset_group && exos[ei - 1]?.superset_group !== exo.superset_group && exos[ei + 1]?.superset_group === exo.superset_group && (
                     <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--bordeaux)', margin: '4px 0 -4px 4px' }}>Super série · à enchaîner</div>
                   )}
                   <div style={{
