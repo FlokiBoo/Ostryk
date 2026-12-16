@@ -64,6 +64,46 @@ export async function POST(request, { params }) {
   return NextResponse.json({ entree: data })
 }
 
+// Changer la quantité d'une entrée déjà notée (avant : il fallait la retirer et la rajouter).
+// Même principe que POST : valeurs recalculées côté serveur depuis la source de l'aliment ; pour
+// une entrée sans source retrouvable, on garde ses valeurs par gramme (règle de trois).
+export async function PATCH(request, { params }) {
+  const { token } = await params
+  const { athlete, reponse } = await accesAthlete(token)
+  if (reponse) return reponse
+
+  const { id, quantite_g } = await request.json()
+  const quantite = Number(quantite_g)
+  if (!(quantite > 0) || quantite > 5000) return NextResponse.json({ error: 'quantité invalide' }, { status: 400 })
+
+  const { data: entree } = await supabaseAdmin.from('nutrition_journal')
+    .select('id, quantite_g, kcal, proteines, glucides, lipides, aliment_id, ciqual_id')
+    .eq('id', id).eq('athlete_id', athlete.id).maybeSingle()
+  if (!entree) return NextResponse.json({ error: 'entrée introuvable' }, { status: 404 })
+
+  let pour100 = null
+  if (entree.aliment_id) {
+    const { data } = await supabaseAdmin.from('aliments').select('*').eq('id', entree.aliment_id).maybeSingle()
+    if (data) pour100 = depuisAliment(data).pour100
+  } else if (entree.ciqual_id) {
+    const c = ciqualParId(entree.ciqual_id)
+    if (c) pour100 = depuisCiqual(c).pour100
+  }
+  if (!pour100) {
+    const avant = Number(entree.quantite_g)
+    if (!(avant > 0)) return NextResponse.json({ error: 'quantité d\'origine inconnue' }, { status: 400 })
+    const par100 = v => (v === null || v === undefined ? null : (Number(v) * 100) / avant)
+    pour100 = { kcal: par100(entree.kcal), proteines: par100(entree.proteines), glucides: par100(entree.glucides), lipides: par100(entree.lipides) }
+  }
+
+  const { data, error } = await supabaseAdmin.from('nutrition_journal')
+    .update({ quantite_g: quantite, ...valeursPourQuantite(pour100, quantite) })
+    .eq('id', entree.id).eq('athlete_id', athlete.id)
+    .select('id, repas, nom, quantite_g, kcal, proteines, glucides, lipides, aliment_id, ciqual_id, created_at').single()
+  if (error) return NextResponse.json({ error: error.message }, { status: 400 })
+  return NextResponse.json({ entree: data })
+}
+
 export async function DELETE(request, { params }) {
   const { token } = await params
   const { athlete, reponse } = await accesAthlete(token)
