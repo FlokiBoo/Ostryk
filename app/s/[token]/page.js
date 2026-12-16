@@ -4,7 +4,7 @@ import { useState, useEffect, useRef, use, Suspense, Fragment } from 'react'
 import { useSearchParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { supabase } from '@/lib/supabase'
-import CelebrationModal, { parseMusclesFromText } from '@/app/components/CelebrationModal'
+import CelebrationModal, { musclesAssezRenseignes, parseMusclesFromText } from '@/app/components/CelebrationModal'
 import MuscleAnatomyDiagram, { MUSCLE_GROUPS } from '@/app/components/MuscleAnatomyDiagram'
 import FocusBodyDiagram from '@/app/components/FocusBodyDiagram'
 import Toast from '@/app/components/Toast'
@@ -1026,6 +1026,9 @@ function AthleteView({ params }) {
       // même si le texte de la bibliothèque de mouvements ne mentionne pas ce muscle.
       const manualMuscles = exos.flatMap(e => e.focus_muscles ? e.focus_muscles.split(',') : [])
       muscles = [...new Set([...muscles, ...manualMuscles])]
+      // movement_muscles / movement_focus_groups : bibliothèque, déjà joints au chargement.
+      const renseignes = exos.filter(e => e.focus_muscles || e.movement_focus_groups || e.movement_muscles).length
+      if (!musclesAssezRenseignes(renseignes, exos.length)) muscles = []
       const celebrationPayload = { tonnage: Math.round(tonnage), muscles, records: sessionRecords }
       if (!opts.skipCelebration) setCelebration(celebrationPayload)
       setSessionRecords([])
