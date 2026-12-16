@@ -6,7 +6,7 @@ import { CaretLeft, Plus, Trash, Warning, UploadSimple } from '@phosphor-icons/r
 import { supabase } from '@/lib/supabase'
 import AthletesSidebar from '@/app/components/AthletesSidebar'
 import { REPAS, jourLocal } from '@/lib/nutrition'
-import { TOLERANCE_CRENEAU, ecartCreneau, journeeMoyenne, parCreneau } from '@/lib/planRepas'
+import { TOLERANCE_CRENEAU, TOLERANCE_OBJECTIF, ecartCreneau, ecartPlanObjectif, journeeMoyenne, parCreneau } from '@/lib/planRepas'
 
 // Éditeur d'un plan « repas au choix » : pour chaque créneau, plusieurs repas que le client choisit
 // librement. Les repas d'un même créneau doivent rester à ± 10 % en kcal et protéines (alerte sinon),
@@ -159,7 +159,7 @@ export default function PlanEditeur({ params }) {
   const lire = useCallback(() => Promise.all([
     supabase.from('nutrition_plans').select('*').eq('id', planId).maybeSingle(),
     supabase.from('nutrition_plan_repas').select('*, items:nutrition_plan_items(*)').eq('plan_id', planId).order('ordre'),
-    supabase.from('athletes').select('id, name, nutrition_plan_id, is_test').neq('archived', true).order('name'),
+    supabase.from('athletes').select('id, name, nutrition_plan_id, is_test, objectif_kcal').neq('archived', true).order('name'),
   ]), [planId])
 
   const appliquer = useCallback(([{ data: p, error }, { data: r }, { data: a }]) => {
@@ -244,12 +244,24 @@ export default function PlanEditeur({ params }) {
           <div style={carte}>
             <div style={etiquette}>Clients qui suivent ce plan</div>
             {assignes.length === 0 ? <div style={{ fontSize: 13, color: 'var(--text3)' }}>Aucun.</div> : null}
-            {assignes.map(a => (
-              <div key={a.id} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '4px 0' }}>
-                <span style={{ flex: 1, fontSize: 13, fontWeight: 600 }}>{a.name}{a.is_test ? ' (test)' : ''}</span>
-                <button onClick={() => assigner(a.id, null)} style={{ ...petitBouton, padding: '3px 8px' }}>Retirer</button>
-              </div>
-            ))}
+            {assignes.map(a => {
+              const ecart = ecartPlanObjectif(moyenne.kcal, a.objectif_kcal)
+              const alerte = ecart !== null && Math.abs(ecart) > TOLERANCE_OBJECTIF
+              return (
+                <div key={a.id} style={{ padding: '4px 0' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <span style={{ flex: 1, fontSize: 13, fontWeight: 600 }}>{a.name}{a.is_test ? ' (test)' : ''}</span>
+                    <button onClick={() => assigner(a.id, null)} style={{ ...petitBouton, padding: '3px 8px' }}>Retirer</button>
+                  </div>
+                  {alerte ? (
+                    <div style={{ fontSize: 12, color: '#9A5B00', marginTop: 2 }}>
+                      ⚠ Objectif fiche {fmt(a.objectif_kcal)} kcal, plan {moyenne.kcal} kcal (plan {Math.abs(Math.round(ecart * 100))}&nbsp;% {ecart > 0 ? 'au-dessus' : 'en dessous'}). Le client voit les deux chiffres.{' '}
+                      <Link href={`/athletes/${a.id}`} style={{ color: 'inherit' }}>Ouvrir sa fiche</Link>
+                    </div>
+                  ) : null}
+                </div>
+              )
+            })}
             <select value="" onChange={e => e.target.value && assigner(e.target.value, planId)} style={{ ...champ, marginTop: 8 }}>
               <option value="">+ Assigner à un client…</option>
               {disponibles.map(a => <option key={a.id} value={a.id}>{a.name}{a.is_test ? ' (test)' : ''}{a.nutrition_plan_id ? ' · a déjà un plan' : ''}</option>)}

@@ -6,6 +6,7 @@ import CourbeDatee from '@/app/components/CourbeDatee'
 import { jourLocal, totaux } from '@/lib/nutrition'
 import { CHAMPS_MESURES, serie } from '@/lib/mesures'
 import { ECARTS_PCT, NIVEAUX_ACTIVITE, objectifsCoach } from '@/lib/calculApport'
+import { TOLERANCE_OBJECTIF, ecartPlanObjectif, journeeMoyenne, parCreneau } from '@/lib/planRepas'
 
 // Tableau de bord en tête de la fiche client (coach) : les 7 derniers jours de nutrition, les
 // séances faites sur la même période, la courbe de poids et les mensurations. Chaque point des
@@ -38,11 +39,21 @@ export default function TableauDeBordClient({ athleteId, seancesFaites = [] }) {
     const jours = septJours()
     Promise.all([
       supabase.from('nutrition_journal').select('jour, kcal, proteines, glucides, lipides').eq('athlete_id', athleteId).gte('jour', jours[0]),
-      supabase.from('athletes').select([...OBJECTIFS.map(([k]) => k), 'sex', 'birth_date', 'weight', 'height', 'poids_cible'].join(', ')).eq('id', athleteId).single(),
+      supabase.from('athletes').select([...OBJECTIFS.map(([k]) => k), 'sex', 'birth_date', 'weight', 'height', 'poids_cible', 'nutrition_plan_id'].join(', ')).eq('id', athleteId).single(),
       supabase.from('mesures_corporelles').select('*').eq('athlete_id', athleteId).order('date'),
-    ]).then(([{ data: entrees }, { data: ath }, { data: mesures, error: errMesures }]) => {
+    ]).then(async ([{ data: entrees }, { data: ath }, { data: mesures, error: errMesures }]) => {
+      // Plan assigné : sa journée moyenne sert à signaler un objectif qui le contredit.
+      let plan = null
+      if (ath?.nutrition_plan_id) {
+        const [{ data: p }, { data: repas }] = await Promise.all([
+          supabase.from('nutrition_plans').select('id, name').eq('id', ath.nutrition_plan_id).maybeSingle(),
+          supabase.from('nutrition_plan_repas').select('id, creneau, ordre, items:nutrition_plan_items(kcal, proteines, glucides, lipides)').eq('plan_id', ath.nutrition_plan_id),
+        ])
+        if (p) plan = { ...p, moyenne: journeeMoyenne(parCreneau(repas || [])) }
+      }
       if (!actif) return
       setDonnees({
+        plan,
         jours: jours.map(j => {
           const liste = (entrees || []).filter(e => e.jour === j)
           return { jour: j, note: liste.length > 0, ...totaux(liste) }
@@ -60,7 +71,7 @@ export default function TableauDeBordClient({ athleteId, seancesFaites = [] }) {
 
   return (
     <section aria-label="Tableau de bord du client" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 14, marginBottom: 16 }}>
-      <Nutrition athleteId={athleteId} jours={donnees.jours} objectifsInitiaux={donnees.objectifs} profil={donnees.profil} />
+      <Nutrition athleteId={athleteId} jours={donnees.jours} objectifsInitiaux={donnees.objectifs} profil={donnees.profil} plan={donnees.plan} />
       <Seances seances={seancesFaites} />
       <Poids mesures={donnees.mesures} indispo={donnees.mesuresIndispo} />
       <Mensurations mesures={donnees.mesures} />
@@ -68,7 +79,7 @@ export default function TableauDeBordClient({ athleteId, seancesFaites = [] }) {
   )
 }
 
-function Nutrition({ athleteId, jours, objectifsInitiaux, profil }) {
+function Nutrition({ athleteId, jours, objectifsInitiaux, profil, plan }) {
   const [objectifs, setObjectifs] = useState(objectifsInitiaux)
   const [edition, setEdition] = useState(false)
   const [sauve, setSauve] = useState(null)
@@ -79,6 +90,7 @@ function Nutrition({ athleteId, jours, objectifsInitiaux, profil }) {
   const objKcal = Number(objectifs.objectif_kcal) || null
   const max = Math.max(1, objKcal || 0, ...jours.map(j => j.kcal)) * 1.1
   const hauteur = 120
+  const ecartPlan = plan ? ecartPlanObjectif(plan.moyenne.kcal, objKcal) : null
 
   const enregistrer = async (k, v) => {
     const valeur = v === '' ? null : Math.round(Number(String(v).replace(',', '.')))
@@ -97,6 +109,12 @@ function Nutrition({ athleteId, jours, objectifsInitiaux, profil }) {
           {edition ? 'Fermer' : 'Objectifs'}
         </button>
       </div>
+
+      {ecartPlan !== null && Math.abs(ecartPlan) > TOLERANCE_OBJECTIF ? (
+        <div role="alert" style={{ background: '#FFF4E0', border: '1px solid #F0C98A', borderRadius: 8, padding: '8px 10px', fontSize: 12, color: '#6B4300', lineHeight: 1.45, marginBottom: 12 }}>
+          <strong>Objectif et plan ne collent pas.</strong> Le plan « {plan.name} » fait {fmt(plan.moyenne.kcal)} kcal par jour en moyenne (P {fmt(plan.moyenne.proteines)} g), l&apos;objectif de la fiche est {fmt(objKcal)} kcal (plan {Math.abs(Math.round(ecartPlan * 100))}&nbsp;% {ecartPlan > 0 ? 'au-dessus' : 'en dessous'}). Le client voit les deux chiffres : ajuste l&apos;objectif ou le plan.
+        </div>
+      ) : null}
 
       {edition ? (
         <div style={{ marginBottom: 12 }}>
