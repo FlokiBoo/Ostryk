@@ -341,6 +341,7 @@ export default function FicheSportifPage() {
         clientFixe={{ id: athleteId, name: data.athlete.nom }}
         onFermer={() => setChoixCoaching(false)}
         onChoisir={(id, sessionId) => { setChoixCoaching(false); router.push(`/athletes/${id}?coaching=${sessionId}`) }}
+        onModifie={rafraichir}
       />
     ) : null}
     {creationProgramme ? (
