@@ -334,6 +334,7 @@ function FeuilleAjout({ token, jour, repasInitial, onFermer, onAjoute }) {
 function EtapeRecherche({ token, onChoisir, onAConfirmer, onInconnu, onMessage }) {
   const [q, setQ] = useState('')
   const [resultats, setResultats] = useState([])
+  const [equivalents, setEquivalents] = useState(false)
   const [recherche, setRecherche] = useState(false)
   const [scan, setScan] = useState(false)
   const [codeManuel, setCodeManuel] = useState('')
@@ -347,7 +348,7 @@ function EtapeRecherche({ token, onChoisir, onAConfirmer, onInconnu, onMessage }
       setRecherche(true)
       fetch(`/api/athlete-view/${token}/nutrition/recherche?q=${encodeURIComponent(texte)}`)
         .then(r => r.json())
-        .then(j => { if (actif) setResultats(j.resultats || []) })
+        .then(j => { if (actif) { setResultats(j.resultats || []); setEquivalents(!!j.equivalents) } })
         .catch(() => {})
         .finally(() => actif && setRecherche(false))
     }, 250)
@@ -398,6 +399,9 @@ function EtapeRecherche({ token, onChoisir, onAConfirmer, onInconnu, onMessage }
       </form>
 
       {recherche ? <div style={{ fontSize: 13, color: 'var(--text3)' }}>Recherche…</div> : null}
+      {q.trim().length >= 2 && !recherche && equivalents && resultats.length ? (
+        <div style={{ fontSize: 13, color: 'var(--text2)' }}>Pas de « {q.trim()} » dans la table. Équivalents les plus proches (ou scanne le paquet pour les valeurs exactes) :</div>
+      ) : null}
       {(q.trim().length >= 2 ? resultats : []).map(a => (
         <button key={`${a.source}-${a.id}`} onClick={() => onChoisir(a)} style={{ ...carte, padding: '10px 12px', textAlign: 'left', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 10, fontFamily: 'inherit', color: 'var(--text)' }}>
           <div style={{ flex: 1, minWidth: 0 }}>
@@ -569,7 +573,9 @@ function EtapeVerification({ token, brouillon = {}, photos, codeBarres, onCree, 
 }
 
 function EtapeQuantite({ token, jour, repas, aliment, onRetour, onAjoute, onMessage }) {
-  const [quantite, setQuantite] = useState(String(aliment.portion_g || 100))
+  // Sans portion connue, champ vide plutôt que 100 g : le sportif tape ce qu'il a mangé au lieu de
+  // valider une quantité au hasard (test personas : 539 kcal de Nutella notées tel quel).
+  const [quantite, setQuantite] = useState(aliment.portion_g ? String(aliment.portion_g) : '')
   const [envoi, setEnvoi] = useState(false)
   const q = Number(String(quantite).replace(',', '.')) || 0
   const v = valeursPourQuantite(aliment.pour100, q)
@@ -601,7 +607,7 @@ function EtapeQuantite({ token, jour, repas, aliment, onRetour, onAjoute, onMess
         {aliment.marque ? <div style={{ fontSize: 13, color: 'var(--text3)' }}>{aliment.marque}</div> : null}
       </div>
       <label style={{ fontSize: 12, fontWeight: 700, color: 'var(--text3)' }}>Quantité (g)
-        <input value={quantite} onChange={e => setQuantite(e.target.value)} inputMode="decimal" style={{ ...champ, marginTop: 4, fontSize: 22, fontWeight: 800 }} />
+        <input value={quantite} onChange={e => setQuantite(e.target.value)} inputMode="decimal" autoFocus={!aliment.portion_g} placeholder="Combien de grammes ?" style={{ ...champ, marginTop: 4, fontSize: 22, fontWeight: 800 }} />
       </label>
       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
         {choix.map(c => (

@@ -1,7 +1,7 @@
 import { supabaseAdmin } from '@/lib/supabase-admin'
 import { NextResponse } from 'next/server'
 import { accesAthlete } from '@/lib/athleteAcces'
-import { rechercherCiqual } from '@/lib/ciqualRecherche'
+import { equivalentsCiqual, rechercherCiqual } from '@/lib/ciqualRecherche'
 import { depuisAliment, depuisCiqual } from '@/lib/nutrition'
 
 export const dynamic = 'force-dynamic'
@@ -25,7 +25,11 @@ export async function GET(request, { params }) {
       .order('name').limit(8)
     : { data: [] }
 
+  const ciqual = rechercherCiqual(q, 10)
+  // Rien du tout (ni partagé ni CIQUAL) : équivalents proches pour quelques produits courants.
+  const equivalents = !(data || []).length && !ciqual.length ? equivalentsCiqual(q) : []
   return NextResponse.json({
-    resultats: [...(data || []).map(depuisAliment), ...rechercherCiqual(q, 10).map(depuisCiqual)],
+    resultats: [...(data || []).map(depuisAliment), ...ciqual.map(depuisCiqual), ...equivalents.map(depuisCiqual)],
+    equivalents: equivalents.length > 0,
   })
 }
