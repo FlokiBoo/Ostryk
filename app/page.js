@@ -130,6 +130,9 @@ export default function Home() {
         supabase
           .from('program_completions')
           .select('id, completed_at, athlete_id, pleasure, difficulty, duration_minutes, athletes(id, name), program_sessions(id, title, program_id, program_exercises(id, name, sets, reps, kg, instruction, private_coach_note))')
+          // Sans date = marquée faite hors appli : rien à montrer dans le fil (et en tri décroissant
+          // Postgres met les NULL en tête).
+          .not('completed_at', 'is', null)
           .order('completed_at', { ascending: false })
           .limit(40),
         supabase

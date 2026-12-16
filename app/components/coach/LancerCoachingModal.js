@@ -15,7 +15,8 @@ import { supabase } from '@/lib/supabase'
   dessous — on peut en rouvrir une pour corriger la saisie.
 
   Ménage sans lancer de coaching : « Faite » marque une séance faite hors appli (completion sans
-  séries), « Terminer » archive le cycle — même effet que « Archiver » de la page Programmes,
+  séries ni date : completed_at null, comme les anciennes validations, pour qu'elle fasse avancer
+  le programme sans compter dans les stats de la semaine — choix de Maxime), « Terminer » archive le cycle — même effet que « Archiver » de la page Programmes,
   réversible par « Désarchiver ». onModifie() prévient la fiche client qu'elle doit se recharger.
 */
 
@@ -86,7 +87,7 @@ export default function LancerCoachingModal({ athletes = [], clientFixe = null, 
   }
 
   const marquerFaite = (s) => action('faite:' + s.id, () => supabase.from('program_completions').upsert({
-    athlete_id: client.id, program_session_id: s.id, skipped: false, completed_at: new Date().toISOString(),
+    athlete_id: client.id, program_session_id: s.id, skipped: false, completed_at: null,
   }, { onConflict: 'athlete_id,program_session_id' })).then(ok => {
     if (ok) setMarquees(prev => ({ ...prev, [s.id]: { etaitManquee: s.manquee } }))
   })

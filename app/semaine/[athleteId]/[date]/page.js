@@ -94,6 +94,7 @@ export default function AthletePage({ params }) {
         const { data: comps } = await supabase.from('program_completions')
           .select('*, program_sessions(id, title, programs(title), program_exercises(id, name, sets, reps, kg, instruction, private_coach_note))')
           .in('program_session_id', sessionIds)
+          .not('completed_at', 'is', null)
           .order('completed_at', { ascending: false })
           .limit(3)
         completions = comps || []
