@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { ArrowLeft, CheckCircle, MagnifyingGlass, Play, X } from '@phosphor-icons/react'
+import { ArrowLeft, CheckCircle, FlagCheckered, MagnifyingGlass, Play, X } from '@phosphor-icons/react'
 import { supabase } from '@/lib/supabase'
 
 /*
@@ -13,15 +13,25 @@ import { supabase } from '@/lib/supabase'
   Séances proposées : celles de tous les programmes non archivés du client, les séances à faire
   d'abord (la prochaine de chaque programme mise en avant), les séances déjà faites repliées en
   dessous — on peut en rouvrir une pour corriger la saisie.
+
+  Ménage sans lancer de coaching : « Faite » marque une séance faite hors appli (completion sans
+  séries), « Terminer » archive le cycle — même effet que « Archiver » de la page Programmes,
+  réversible par « Désarchiver ». onModifie() prévient la fiche client qu'elle doit se recharger.
 */
 
 const normaliser = (t) => (t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
 
-export default function LancerCoachingModal({ athletes = [], clientFixe = null, onFermer, onChoisir }) {
+export default function LancerCoachingModal({ athletes = [], clientFixe = null, onFermer, onChoisir, onModifie }) {
   const [recherche, setRecherche] = useState('')
   const [client, setClient] = useState(clientFixe)
   const [programmes, setProgrammes] = useState(null) // [{ id, titre, aFaire: [...], faites: [...] }]
   const [voirFaites, setVoirFaites] = useState(false)
+  // Séances marquées faites depuis l'ouverture de la fenêtre, avec la completion « manquée » qu'elles
+  // remplacent : seules celles-là peuvent être annulées, une completion venant d'une vraie séance
+  // (ressenti, durée…) ne doit pas pouvoir être effacée d'un clic.
+  const [marquees, setMarquees] = useState({}) // { sessionId: { etaitManquee } }
+  const [enCours, setEnCours] = useState(null)
+  const [version, setVersion] = useState(0)
 
   const resultats = useMemo(() => {
     const q = normaliser(recherche.trim())
@@ -40,11 +50,12 @@ export default function LancerCoachingModal({ athletes = [], clientFixe = null, 
     ]).then(([{ data: progs }, { data: comps }]) => {
       if (!actif) return
       const faites = new Set((comps || []).filter(c => !c.skipped).map(c => c.program_session_id))
+      const manquees = new Set((comps || []).filter(c => c.skipped).map(c => c.program_session_id))
       setProgrammes((progs || []).map(p => {
         const seances = [...(p.program_sessions || [])]
           .filter(s => (s.program_exercises || []).length > 0)
           .sort((a, b) => (a.order_index ?? 0) - (b.order_index ?? 0))
-          .map(s => ({ id: s.id, titre: s.title || 'Séance', recurrente: s.session_type === 'recurrent' }))
+          .map(s => ({ id: s.id, titre: s.title || 'Séance', recurrente: s.session_type === 'recurrent', manquee: manquees.has(s.id) }))
         return {
           id: p.id,
           titre: p.title || 'Programme',
@@ -54,17 +65,58 @@ export default function LancerCoachingModal({ athletes = [], clientFixe = null, 
       }).filter(p => p.aFaire.length || p.faites.length))
     })
     return () => { actif = false }
-  }, [client])
+  }, [client, version])
 
   const choisirClient = (a) => {
     setProgrammes(null)
     setVoirFaites(false)
+    setMarquees({})
     setClient(a)
   }
 
+  const action = async (cle, fn) => {
+    setEnCours(cle)
+    try {
+      const { error } = await fn()
+      if (error) { alert('Erreur : ' + error.message); return false }
+      setVersion(v => v + 1)
+      onModifie?.()
+      return true
+    } finally { setEnCours(null) }
+  }
+
+  const marquerFaite = (s) => action('faite:' + s.id, () => supabase.from('program_completions').upsert({
+    athlete_id: client.id, program_session_id: s.id, skipped: false, completed_at: new Date().toISOString(),
+  }, { onConflict: 'athlete_id,program_session_id' })).then(ok => {
+    if (ok) setMarquees(prev => ({ ...prev, [s.id]: { etaitManquee: s.manquee } }))
+  })
+
+  const annulerFaite = (s) => action('faite:' + s.id, () => marquees[s.id]?.etaitManquee
+    ? supabase.from('program_completions').update({ skipped: true }).eq('athlete_id', client.id).eq('program_session_id', s.id)
+    : supabase.from('program_completions').delete().eq('athlete_id', client.id).eq('program_session_id', s.id)
+  ).then(ok => {
+    if (ok) setMarquees(prev => { const n = { ...prev }; delete n[s.id]; return n })
+  })
+
+  const terminerCycle = (p) => {
+    if (!confirm(`Marquer « ${p.titre} » comme terminé ?\n\nLe cycle n'apparaîtra plus dans « Lancer un coaching » ni dans l'espace du client. Rien n'est supprimé : « Désarchiver » dans Programmes le remet en cours.`)) return
+    action('cycle:' + p.id, () => supabase.from('programs').update({ archived: true }).eq('id', p.id))
+  }
+
+  const petitBouton = (enfant, { onClick, label, cle, couleur = 'var(--text2)' }) => (
+    <button type="button" onClick={onClick} aria-label={label} title={label} disabled={enCours !== null} style={{
+      display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0, minHeight: 36, padding: '0 10px', border: '1px solid var(--border)',
+      borderRadius: 10, background: 'var(--bg)', color: couleur, fontFamily: 'inherit', fontSize: 12, fontWeight: 700,
+      cursor: enCours !== null ? 'default' : 'pointer', opacity: enCours === cle ? 0.5 : 1,
+    }}>
+      {enfant}
+    </button>
+  )
+
   const ligne = (s, { prochaine = false, faite = false } = {}) => (
-    <button key={s.id} type="button" onClick={() => onChoisir(client.id, s.id)} style={{
-      display: 'flex', alignItems: 'center', gap: 10, width: '100%', textAlign: 'left', minHeight: 48, padding: '10px 12px',
+    <div key={s.id} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+    <button type="button" onClick={() => onChoisir(client.id, s.id)} style={{
+      display: 'flex', alignItems: 'center', gap: 10, flex: 1, minWidth: 0, textAlign: 'left', minHeight: 48, padding: '10px 12px',
       border: `1px solid ${prochaine ? 'var(--bordeaux)' : 'var(--border)'}`, borderRadius: 10, cursor: 'pointer', fontFamily: 'inherit',
       background: prochaine ? '#FBF3E7' : 'var(--bg)', color: 'var(--text)',
     }}>
@@ -75,6 +127,13 @@ export default function LancerCoachingModal({ athletes = [], clientFixe = null, 
       {prochaine ? <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--bordeaux)', flexShrink: 0 }}>Prochaine</span> : null}
       {s.recurrente ? <span style={{ fontSize: 12, color: 'var(--text3)', flexShrink: 0 }}>Récurrente</span> : null}
     </button>
+    {!faite && !s.recurrente ? petitBouton(<><CheckCircle size={15} />Faite</>, {
+      onClick: () => marquerFaite(s), label: `Marquer « ${s.titre} » comme faite`, cle: 'faite:' + s.id, couleur: 'var(--green)',
+    }) : null}
+    {faite && marquees[s.id] ? petitBouton('Annuler', {
+      onClick: () => annulerFaite(s), label: `Remettre « ${s.titre} » à faire`, cle: 'faite:' + s.id,
+    }) : null}
+    </div>
   )
 
   const nbFaites = (programmes || []).reduce((n, p) => n + p.faites.length, 0)
@@ -131,7 +190,12 @@ export default function LancerCoachingModal({ athletes = [], clientFixe = null, 
               <>
                 {programmes.filter(p => p.aFaire.length).map(p => (
                   <div key={p.id}>
-                    <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 8 }}>{p.titre}</div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
+                      <div style={{ flex: 1, minWidth: 0, fontSize: 12, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.4px' }}>{p.titre}</div>
+                      {petitBouton(<><FlagCheckered size={14} />Terminer</>, {
+                        onClick: () => terminerCycle(p), label: `Marquer le cycle « ${p.titre} » comme terminé`, cle: 'cycle:' + p.id,
+                      })}
+                    </div>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                       {p.aFaire.map((s, i) => ligne(s, { prochaine: i === 0 && !s.recurrente }))}
                     </div>
