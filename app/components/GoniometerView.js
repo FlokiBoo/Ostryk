@@ -223,12 +223,14 @@ export default function GoniometerView({ athleteId, onClose }) {
     setDafOui(false)
     setPaused(false)
     resetStability()
+    // Filtre aussi sur l'articulation : « Rotation externe/interne (Actif) » existe pour Épaule ET
+    // Hanche, le nom seul ramenait la valeur de l'autre articulation.
     supabase.from('joint_test_entries').select('*')
-      .eq('athlete_id', athleteId).eq('test_name', test.name)
+      .eq('athlete_id', athleteId).eq('joint', test.joint).eq('test_name', test.name)
       .order('date', { ascending: false }).order('created_at', { ascending: false })
       .limit(1).maybeSingle()
       .then(({ data }) => setPrevious(data || null))
-  }, [test?.name, athleteId])
+  }, [test?.joint, test?.name, athleteId])
 
   const requestPermission = () => {
     DeviceOrientationEvent.requestPermission().then(state => {
@@ -289,8 +291,9 @@ export default function GoniometerView({ athleteId, onClose }) {
       }
     }
 
+    // Même raison : sans l'articulation, la hanche mettait à jour la ligne épaule du jour.
     const { data: existingToday } = await supabase.from('joint_test_entries').select('*')
-      .eq('athlete_id', athleteId).eq('test_name', test.name).eq('date', today()).maybeSingle()
+      .eq('athlete_id', athleteId).eq('joint', test.joint).eq('test_name', test.name).eq('date', today()).maybeSingle()
 
     const payload = { [field]: value, daf: daf.trim() || null, daf_oui: dafOui, ...(photoPath ? { photo_path: photoPath } : {}) }
 
