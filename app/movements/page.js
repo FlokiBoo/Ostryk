@@ -6,7 +6,8 @@ import { VideoCamera, BookOpen, MagnifyingGlass, PencilSimple, Trash, Eye, EyeSl
 import { supabase } from '@/lib/supabase'
 import AthletesSidebar from '@/app/components/AthletesSidebar'
 import EquipmentPicker from '@/app/components/EquipmentPicker'
-import VignetteMuscles, { groupesDuMouvement } from '@/app/components/VignetteMuscles'
+import { groupesDuMouvement } from '@/app/components/VignetteMuscles'
+import VignettePosture, { aUneVignette } from '@/app/components/VignettePosture'
 
 function today() {
   const n = new Date()
@@ -338,9 +339,9 @@ export default function MovementsPage() {
                   onMouseLeave={e => e.currentTarget.style.background = idx % 2 === 0 ? 'var(--card-white)' : '#FBF9F5'}
                 >
                   <div style={{ flex: 4, paddingRight: 12, minWidth: 0, display: 'flex', alignItems: 'center', gap: 10 }}>
-                    {groupesDuMouvement(m.muscles, m.focus_groups).length > 0 && (
-                      <span style={{ flexShrink: 0, padding: '2px 5px', border: '1px solid var(--border)', borderRadius: 'var(--r)', background: '#fff' }}>
-                        <VignetteMuscles groupes={groupesDuMouvement(m.muscles, m.focus_groups)} hauteur={38} />
+                    {aUneVignette(m.name, groupesDuMouvement(m.muscles, m.focus_groups)) && (
+                      <span style={{ flexShrink: 0, padding: 1, border: '1px solid var(--border)', borderRadius: 'var(--r)', background: '#fff' }}>
+                        <VignettePosture nom={m.name} groupes={groupesDuMouvement(m.muscles, m.focus_groups)} taille={42} />
                       </span>
                     )}
                     <div style={{ minWidth: 0 }}>
