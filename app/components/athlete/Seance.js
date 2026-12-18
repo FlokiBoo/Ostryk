@@ -12,6 +12,8 @@ import { programmerFinRepos, annulerFinRepos } from '@/lib/reposNotification'
 import { MinuteurProvider, useMinuteur } from './MinuteurSeance'
 import SectionTexteVideo, { FenetreVideo } from '@/app/components/SectionTexteVideo'
 import { sectionDeSeance } from '@/lib/sectionsTexte'
+import { groupesDuMouvement } from '@/app/components/VignetteMuscles'
+import VignettePosture, { aUneVignette } from '@/app/components/VignettePosture'
 
 /*
   Écran de séance (maquette Seance.jsx) — étape 1 : mode client, blocs uniquement (échauffement,
@@ -175,6 +177,7 @@ function construireBlocs(session) {
           // Coach uniquement (lot A9) : l'API sportif ne l'envoie jamais.
           note_privee: e.private_coach_note || '',
           video_url: e.video_url || null,
+          groupes: groupesDuMouvement(e.movement_muscles, e.movement_focus_groups),
           prescriptions,
         }
       }),
@@ -466,6 +469,19 @@ function Champ({ exercice, champ, valeur, prevu = null, suffixe, onPas, onSaisie
 // une case par mesure prescrite. Le remplacement (coach) est replié derrière « ⋯ » : c'est ce qui
 // permet à un biset ou un triset de tenir sur l'écran sans défiler. La note du sportif est une par
 // exercice, pas par tour : la même s'affiche à chaque tour.
+// Vignette fixe (posture du mouvement, muscles travaillés en rouge) : elle aide à reconnaître le
+// mouvement d'un coup d'œil. Le clic mène à la vidéo YouTube du coach.
+function Vignette({ exercice, onVideo }) {
+  const cadre = { flex: 'none', marginRight: 4, padding: 1, border: `1px solid ${T.bordure}`, borderRadius: 9, background: '#fff' }
+  const image = <VignettePosture nom={exercice.nom} groupes={exercice.groupes} />
+  if (!exercice.video_url) return <span style={cadre}>{image}</span>
+  return (
+    <button type="button" aria-label={`Vidéo de ${exercice.nom}`} onClick={() => onVideo(exercice)} style={{ ...cadre, cursor: 'pointer' }}>
+      {image}
+    </button>
+  )
+}
+
 function CarteExercice({ exercice, valeur, prevus = {}, noteSerie = null, onPas, onSaisie, onTempo, onVideo, notePrivee = null, onNotePrivee = null, maNote = '', onMaNote = null, onHistorique = null, onRemplacer = null }) {
   const [noteOuverte, setNoteOuverte] = useState(false)
   const [saisieNote, setSaisieNote] = useState(false)
@@ -484,6 +500,7 @@ function CarteExercice({ exercice, valeur, prevus = {}, noteSerie = null, onPas,
   return (
     <div style={{ background: T.blanc, borderRadius: 12, padding: '6px 8px 8px 10px' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+        {exercice.groupes && aUneVignette(exercice.nom, exercice.groupes) ? <Vignette exercice={exercice} onVideo={onVideo} /> : null}
         {exercice.code ? <span style={{ background: T.texteSec, color: T.blanc, borderRadius: 100, fontSize: 11, padding: '2px 7px', flex: 'none', marginRight: 2 }}>{exercice.code}</span> : null}
         <span title={exercice.nom} style={{ fontSize: 13, lineHeight: 1.3, flex: 1, minWidth: 0, overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' }}>{exercice.nom}</span>
         {exercice.tempo ? (

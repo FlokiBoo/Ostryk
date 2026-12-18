@@ -6,6 +6,8 @@ import { VideoCamera, BookOpen, MagnifyingGlass, PencilSimple, Trash, Eye, EyeSl
 import { supabase } from '@/lib/supabase'
 import AthletesSidebar from '@/app/components/AthletesSidebar'
 import EquipmentPicker from '@/app/components/EquipmentPicker'
+import { groupesDuMouvement } from '@/app/components/VignetteMuscles'
+import VignettePosture, { aUneVignette } from '@/app/components/VignettePosture'
 
 function today() {
   const n = new Date()
@@ -336,19 +338,26 @@ export default function MovementsPage() {
                   onMouseEnter={e => e.currentTarget.style.background = 'var(--bg2)'}
                   onMouseLeave={e => e.currentTarget.style.background = idx % 2 === 0 ? 'var(--card-white)' : '#FBF9F5'}
                 >
-                  <div style={{ flex: 4, paddingRight: 12, minWidth: 0 }}>
-                    <div style={{ fontWeight: 600, fontSize: 14, color: 'var(--text)', display: 'flex', alignItems: 'center', gap: 6 }}>
-                      {m.name}
-                      {m.coach_id === userId && (
-                        <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--green)', background: 'var(--green-light)', borderRadius: 20, padding: '2px 8px', flexShrink: 0 }}>Perso</span>
-                      )}
-                      {m.coach_id === null && hiddenIds.has(m.id) && (
-                        <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--text3)', background: 'var(--bg2)', borderRadius: 20, padding: '2px 8px', flexShrink: 0 }}>Masqué</span>
+                  <div style={{ flex: 4, paddingRight: 12, minWidth: 0, display: 'flex', alignItems: 'center', gap: 10 }}>
+                    {aUneVignette(m.name, groupesDuMouvement(m.muscles, m.focus_groups)) && (
+                      <span style={{ flexShrink: 0, padding: 1, border: '1px solid var(--border)', borderRadius: 'var(--r)', background: '#fff' }}>
+                        <VignettePosture nom={m.name} groupes={groupesDuMouvement(m.muscles, m.focus_groups)} taille={42} />
+                      </span>
+                    )}
+                    <div style={{ minWidth: 0 }}>
+                      <div style={{ fontWeight: 600, fontSize: 14, color: 'var(--text)', display: 'flex', alignItems: 'center', gap: 6 }}>
+                        {m.name}
+                        {m.coach_id === userId && (
+                          <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--green)', background: 'var(--green-light)', borderRadius: 20, padding: '2px 8px', flexShrink: 0 }}>Perso</span>
+                        )}
+                        {m.coach_id === null && hiddenIds.has(m.id) && (
+                          <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--text3)', background: 'var(--bg2)', borderRadius: 20, padding: '2px 8px', flexShrink: 0 }}>Masqué</span>
+                        )}
+                      </div>
+                      {m.muscles && (
+                        <div style={{ fontSize: 12, color: 'var(--ostryk-text2)', marginTop: 2 }}>{m.muscles}</div>
                       )}
                     </div>
-                    {m.muscles && (
-                      <div style={{ fontSize: 12, color: 'var(--ostryk-text2)', marginTop: 2 }}>{m.muscles}</div>
-                    )}
                   </div>
                   <div style={{ flex: 2, paddingRight: 12, display: 'flex', flexWrap: 'wrap', gap: 4 }}>
                     {(m.equipment || []).map(e => (
