@@ -590,7 +590,7 @@ function AthleteView({ params }) {
         return
       }
       if (!res.ok) { setLoadError(true); return }
-      const { athlete: ath, programs: progs, completions: comps, exerciseLogs: logs, movieMap, musclesMap, focusGroupsMap, animationMap, objectives: objs, noteBlocks: blocks, mouvementsSections: mvtSections, exerciseSets: exoSets, raceKnown: rk, trackedMovements: tms, isCoach: coachFlag, isGroupLeader: leaderFlag, circuitLogs: cLogs } = await res.json()
+      const { athlete: ath, programs: progs, completions: comps, exerciseLogs: logs, movieMap, musclesMap, focusGroupsMap, objectives: objs, noteBlocks: blocks, mouvementsSections: mvtSections, exerciseSets: exoSets, raceKnown: rk, trackedMovements: tms, isCoach: coachFlag, isGroupLeader: leaderFlag, circuitLogs: cLogs } = await res.json()
       setAthlete(ath)
       // Ancre "séance en cours" : la valeur du compte fait foi au chargement, c'est elle qui suit
       // le sportif d'un appareil à l'autre. Exception, l'URL gagne s'il est justement en train
@@ -657,7 +657,7 @@ function AthleteView({ params }) {
           .map(s => ({
             ...s,
             exercises: [...(s.program_exercises || [])].sort((a, b) => a.order_index - b.order_index)
-              .map(e => ({ ...e, video_url: (movieMap || {})[e.name?.trim().toLowerCase()] ?? e.video_url, movement_muscles: (musclesMap || {})[e.name?.trim().toLowerCase()] || null, movement_focus_groups: (focusGroupsMap || {})[e.name?.trim().toLowerCase()] || null, animation_url: (animationMap || {})[e.name?.trim().toLowerCase()] || null }))
+              .map(e => ({ ...e, video_url: (movieMap || {})[e.name?.trim().toLowerCase()] ?? e.video_url, movement_muscles: (musclesMap || {})[e.name?.trim().toLowerCase()] || null, movement_focus_groups: (focusGroupsMap || {})[e.name?.trim().toLowerCase()] || null }))
           }))
       }))
       setPrograms(progList)

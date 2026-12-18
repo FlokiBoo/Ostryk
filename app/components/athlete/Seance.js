@@ -12,7 +12,7 @@ import { programmerFinRepos, annulerFinRepos } from '@/lib/reposNotification'
 import { MinuteurProvider, useMinuteur } from './MinuteurSeance'
 import SectionTexteVideo, { FenetreVideo } from '@/app/components/SectionTexteVideo'
 import { sectionDeSeance } from '@/lib/sectionsTexte'
-import { ATTRIBUTION_ANIMATIONS } from '@/lib/animationsMouvements'
+import VignetteMuscles, { groupesDuMouvement } from '@/app/components/VignetteMuscles'
 
 /*
   Écran de séance (maquette Seance.jsx) — étape 1 : mode client, blocs uniquement (échauffement,
@@ -176,7 +176,7 @@ function construireBlocs(session) {
           // Coach uniquement (lot A9) : l'API sportif ne l'envoie jamais.
           note_privee: e.private_coach_note || '',
           video_url: e.video_url || null,
-          animation_url: e.animation_url || null,
+          groupes: groupesDuMouvement(e.movement_muscles, e.movement_focus_groups),
           prescriptions,
         }
       }),
@@ -468,19 +468,14 @@ function Champ({ exercice, champ, valeur, prevu = null, suffixe, onPas, onSaisie
 // une case par mesure prescrite. Le remplacement (coach) est replié derrière « ⋯ » : c'est ce qui
 // permet à un biset ou un triset de tenir sur l'écran sans défiler. La note du sportif est une par
 // exercice, pas par tour : la même s'affiche à chaque tour.
-// Vignette animée (muscles sollicités en rouge) : elle aide à reconnaître le mouvement d'un coup
-// d'œil. Le clic mène à la vidéo YouTube du coach, pas à l'animation en grand.
-function MiniatureAnimee({ exercice, onVideo }) {
-  const image = (
-    // eslint-disable-next-line @next/next/no-img-element -- GIF animé servi par un CDN externe, next/image le figerait
-    <img src={exercice.animation_url} alt="" loading="lazy" width={48} height={48}
-      style={{ display: 'block', width: 48, height: 48, objectFit: 'cover', borderRadius: 8, background: '#fff' }} />
-  )
-  const cadre = { flex: 'none', marginRight: 4, padding: 0, border: `1px solid ${T.bordure}`, borderRadius: 9, background: '#fff', overflow: 'hidden' }
-  if (!exercice.video_url) return <span style={cadre}>{image}</span>
+// Vignette fixe (muscles travaillés en rouge) : elle aide à reconnaître le mouvement d'un coup
+// d'œil. Le clic mène à la vidéo YouTube du coach.
+function Vignette({ exercice, onVideo }) {
+  const cadre = { flex: 'none', marginRight: 4, padding: '2px 5px', border: `1px solid ${T.bordure}`, borderRadius: 9, background: '#fff' }
+  if (!exercice.video_url) return <span style={cadre}><VignetteMuscles groupes={exercice.groupes} /></span>
   return (
     <button type="button" aria-label={`Vidéo de ${exercice.nom}`} onClick={() => onVideo(exercice)} style={{ ...cadre, cursor: 'pointer' }}>
-      {image}
+      <VignetteMuscles groupes={exercice.groupes} />
     </button>
   )
 }
@@ -503,7 +498,7 @@ function CarteExercice({ exercice, valeur, prevus = {}, noteSerie = null, onPas,
   return (
     <div style={{ background: T.blanc, borderRadius: 12, padding: '6px 8px 8px 10px' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-        {exercice.animation_url ? <MiniatureAnimee exercice={exercice} onVideo={onVideo} /> : null}
+        {exercice.groupes?.length ? <Vignette exercice={exercice} onVideo={onVideo} /> : null}
         {exercice.code ? <span style={{ background: T.texteSec, color: T.blanc, borderRadius: 100, fontSize: 11, padding: '2px 7px', flex: 'none', marginRight: 2 }}>{exercice.code}</span> : null}
         <span title={exercice.nom} style={{ fontSize: 13, lineHeight: 1.3, flex: 1, minWidth: 0, overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' }}>{exercice.nom}</span>
         {exercice.tempo ? (
@@ -1422,9 +1417,6 @@ function SeanceEcran({ session, athleteId, mouvementsSections = {}, exerciseSets
             />
           ))}
         </div>
-        {bloc.exercices.some(e => e.animation_url) ? (
-          <p style={{ margin: '6px 0 0', fontSize: 10, color: T.texteSec, textAlign: 'right' }}>Animations {ATTRIBUTION_ANIMATIONS}</p>
-        ) : null}
       </div>
 
       {etat.liste.slice(etat.courant + 1).map((tt, j) => ligneTour(tt, etat.courant + 1 + j))}

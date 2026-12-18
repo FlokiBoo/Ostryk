@@ -7,7 +7,6 @@ import { sectionDeSeance } from '@/lib/sectionsTexte'
 import { SUBSCRIPTIONS_ENABLED } from '@/lib/subscriptionTiers'
 import { ordreSeances } from '@/lib/programSchedule'
 import { programmesPourClient } from '@/lib/visibiliteClient'
-import { urlAnimation } from '@/lib/animationsMouvements'
 
 export const dynamic = 'force-dynamic'
 export const revalidate = 0
@@ -141,14 +140,12 @@ export async function GET(request, { params }) {
 
   const hasExercises = (finalProgs || []).some(p => (p.program_sessions || []).some(s => (s.program_exercises || []).some(e => e.name)))
   const hasSections = (finalProgs || []).some(p => (p.program_sessions || []).some(s => s.warmup_content || s.cooldown_content))
-  let movieMap = {}, musclesMap = {}, focusGroupsMap = {}, animationMap = {}
+  let movieMap = {}, musclesMap = {}, focusGroupsMap = {}
   let movs = []
   if (hasExercises || hasSections) {
     movs = movsBiblio || []
     movs.forEach(m => {
       movieMap[m.name.trim().toLowerCase()] = m.youtube_url
-      const animation = urlAnimation(m.id)
-      if (animation) animationMap[m.name.trim().toLowerCase()] = animation
       if (m.muscles) musclesMap[m.name.trim().toLowerCase()] = m.muscles
       if (m.focus_groups) focusGroupsMap[m.name.trim().toLowerCase()] = m.focus_groups
     })
@@ -191,7 +188,7 @@ export async function GET(request, { params }) {
 
   return NextResponse.json(
     {
-      athlete: responseAthlete, programs: programsWithSections, mouvementsSections, completions: comps || [], exerciseLogs: logs || [], movieMap, musclesMap, focusGroupsMap, animationMap,
+      athlete: responseAthlete, programs: programsWithSections, mouvementsSections, completions: comps || [], exerciseLogs: logs || [], movieMap, musclesMap, focusGroupsMap,
       objectives: objectives || [], noteBlocks: noteBlocks || [], exerciseSets: exoSets || [],
       raceKnown, trackedMovements, isCoach, isGroupLeader, circuitLogs: circuitLogsData || [],
     },

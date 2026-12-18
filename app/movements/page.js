@@ -6,7 +6,7 @@ import { VideoCamera, BookOpen, MagnifyingGlass, PencilSimple, Trash, Eye, EyeSl
 import { supabase } from '@/lib/supabase'
 import AthletesSidebar from '@/app/components/AthletesSidebar'
 import EquipmentPicker from '@/app/components/EquipmentPicker'
-import { urlAnimation, ATTRIBUTION_ANIMATIONS } from '@/lib/animationsMouvements'
+import VignetteMuscles, { groupesDuMouvement } from '@/app/components/VignetteMuscles'
 
 function today() {
   const n = new Date()
@@ -338,10 +338,10 @@ export default function MovementsPage() {
                   onMouseLeave={e => e.currentTarget.style.background = idx % 2 === 0 ? 'var(--card-white)' : '#FBF9F5'}
                 >
                   <div style={{ flex: 4, paddingRight: 12, minWidth: 0, display: 'flex', alignItems: 'center', gap: 10 }}>
-                    {urlAnimation(m.id) && (
-                      // eslint-disable-next-line @next/next/no-img-element -- GIF animé servi par un CDN externe, next/image le figerait
-                      <img src={urlAnimation(m.id)} alt="" loading="lazy" width={40} height={40} title={ATTRIBUTION_ANIMATIONS}
-                        style={{ width: 40, height: 40, objectFit: 'cover', borderRadius: 'var(--r)', border: '1px solid var(--border)', background: '#fff', flexShrink: 0 }} />
+                    {groupesDuMouvement(m.muscles, m.focus_groups).length > 0 && (
+                      <span style={{ flexShrink: 0, padding: '2px 5px', border: '1px solid var(--border)', borderRadius: 'var(--r)', background: '#fff' }}>
+                        <VignetteMuscles groupes={groupesDuMouvement(m.muscles, m.focus_groups)} hauteur={38} />
+                      </span>
                     )}
                     <div style={{ minWidth: 0 }}>
                       <div style={{ fontWeight: 600, fontSize: 14, color: 'var(--text)', display: 'flex', alignItems: 'center', gap: 6 }}>
