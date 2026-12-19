@@ -13,7 +13,7 @@ import { DndContext, DragOverlay, useDraggable, useDroppable, PointerSensor, use
 import { getCoachId } from '@/lib/coach'
 import { cloneTemplateToAthlete } from '@/lib/programTemplates'
 import ActivityTypeSelect from '@/app/components/ActivityTypeSelect'
-import { notifyAssigned, notifyProgramAvailable } from '@/lib/notify'
+import { demanderNotification } from '@/lib/notificationsClient'
 import SessionBlockEditor from '@/app/components/SessionBlockEditor'
 import SeanceRealisee from '@/app/components/coach/SeanceRealisee'
 import { copieExercice } from '@/lib/copieExercice'
@@ -299,7 +299,6 @@ function ProgramEditorPage({ params }) {
   // sportifs" et à la liste de destinataires quand le coach lance la synchro.
   const [followers, setFollowers] = useState([])
   const [syncing, setSyncing] = useState(false)
-  const [notifyOnSync, setNotifyOnSync] = useState(false)
   const [removingFollowerId, setRemovingFollowerId] = useState(null)
   const [showAddFollower, setShowAddFollower] = useState(false)
   const [otherAthletesForFollower, setOtherAthletesForFollower] = useState([])
@@ -544,8 +543,8 @@ function ProgramEditorPage({ params }) {
     }
     setSessions(prev => prev.map(s => s.needs_sync ? { ...s, needs_sync: false } : s))
 
-    if (notifyOnSync && followers.length > 0) {
-      await notifyAssigned({ athleteIds: followers.map(f => f.athlete_id), kind: 'program_updated', title: program?.title || 'Programme' })
+    if (followers.length > 0) {
+      demanderNotification({ athleteIds: followers.map(f => f.athlete_id), kind: 'program_updated', title: program?.title || 'Programme' })
     }
     setSyncing(false)
   }
@@ -558,6 +557,11 @@ function ProgramEditorPage({ params }) {
     if (error) {
       setProgram(p => ({ ...p, visible_client: !next }))
       alert('Erreur : ' + error.message)
+      return
+    }
+    // Passer un programme client en visible = le mettre en ligne : on propose de prévenir le client.
+    if (next && !isTemplate && program.athlete_id) {
+      demanderNotification({ athleteIds: [program.athlete_id], kind: 'program', title: program.title })
     }
   }
 
@@ -570,6 +574,11 @@ function ProgramEditorPage({ params }) {
     if (error) {
       setSessions(prev => prev.map(s => s.id === id ? { ...s, visible_client: !next } : s))
       alert('Erreur : ' + error.message)
+      return
+    }
+    // Séance d'un programme client rendue visible (et programme lui-même visible) = mise en ligne.
+    if (next && !isTemplate && program?.athlete_id && program.visible_client !== false) {
+      demanderNotification({ athleteIds: [program.athlete_id], kind: 'session', title: seance.title?.trim() || program.title })
     }
   }
 
@@ -585,7 +594,7 @@ function ProgramEditorPage({ params }) {
       alert('Erreur : ' + error.message)
       return
     }
-    if (next) notifyProgramAvailable(programId)
+    if (next) demanderNotification({ tous: true, kind: 'program_available', title: program.title, programId })
   }
 
   // Retire la copie d'un sportif suiveur de ce template (même nettoyage en cascade que
@@ -629,7 +638,7 @@ function ProgramEditorPage({ params }) {
     if (copy) {
       setFollowers(prev => [...prev, { id: copy.id, athlete_id: targetId, athletes: { name: otherAthletesForFollower.find(a => a.id === targetId)?.name } }])
       setOtherAthletesForFollower(prev => prev.filter(a => a.id !== targetId))
-      notifyAssigned({ athleteIds: [targetId], kind: 'program', title: program.title })
+      demanderNotification({ athleteIds: [targetId], kind: 'program', title: program.title })
     }
     setAddingFollowerId(null)
   }
@@ -889,7 +898,7 @@ function ProgramEditorPage({ params }) {
       }
       setParticipants(prev => [...prev, { id: newProg.id, athlete_id: targetId, athletes: { name: otherAthletes.find(a => a.id === targetId)?.name } }])
       setOtherAthletes(prev => prev.filter(a => a.id !== targetId))
-      if (program.visible_client !== false) notifyAssigned({ athleteIds: [targetId], kind: 'program', title: program.title })
+      if (program.visible_client !== false) demanderNotification({ athleteIds: [targetId], kind: 'program', title: program.title })
     }
     setAddingParticipantId(null)
   }
@@ -1215,11 +1224,6 @@ function ProgramEditorPage({ params }) {
                   }}>
                     {syncing ? 'Synchronisation…' : '⟳ Lancer la synchro'}
                   </button>
-                  <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, color: 'var(--text3)', cursor: 'pointer' }}>
-                    <input type="checkbox" checked={notifyOnSync} onChange={e => setNotifyOnSync(e.target.checked)}
-                      style={{ accentColor: 'var(--green)', width: 15, height: 15 }} />
-                    Envoyer une notification aux clients concernés
-                  </label>
                 </div>
               )}
             </div>

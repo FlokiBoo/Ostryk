@@ -5,6 +5,7 @@ import ServiceWorkerRegistration from "@/app/components/ServiceWorkerRegistratio
 import ChatWidget from "@/app/components/ChatWidget";
 import CapacitorInit from "@/app/components/CapacitorInit";
 import ResumeLastView from "@/app/components/ResumeLastView";
+import NotifierClientsModal from "@/app/components/coach/NotifierClientsModal";
 
 const cinzel = Cinzel({ subsets: ["latin"], weight: ["400", "600", "700", "900"], variable: "--font-cinzel" });
 const merriweather = Merriweather({ subsets: ["latin"], weight: ["300", "400", "700", "900"], style: ["normal", "italic"], variable: "--font-merriweather" });
@@ -35,6 +36,7 @@ export default function RootLayout({ children }) {
         <ServiceWorkerRegistration />
         <ChatWidget />
         <CapacitorInit />
+        <NotifierClientsModal />
         <Suspense fallback={null}>
           <ResumeLastView />
         </Suspense>

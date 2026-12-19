@@ -10,7 +10,7 @@ import { supabase } from '@/lib/supabase'
 import Link from 'next/link'
 import AthletesSidebar from '@/app/components/AthletesSidebar'
 import { getCoachId } from '@/lib/coach'
-import { notifyAssigned } from '@/lib/notify'
+import { demanderNotification } from '@/lib/notificationsClient'
 import ActivityTypeSelect from '@/app/components/ActivityTypeSelect'
 import { copieExercice } from '@/lib/copieExercice'
 import ImportProgramme from '@/app/components/coach/ImportProgramme'
@@ -251,7 +251,7 @@ function ProgramsPageInner({ params }) {
       }
     }
 
-    if (assignModal.visible_client !== false) notifyAssigned({ athleteIds: selectedIds, kind: 'program', title: assignModal.title })
+    if (assignModal.visible_client !== false) demanderNotification({ athleteIds: selectedIds, kind: 'program', title: assignModal.title })
     setAssigning(false)
     setAssignDone(true)
   }

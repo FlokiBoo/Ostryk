@@ -8,7 +8,7 @@ import {
 import { supabase } from '@/lib/supabase'
 import Link from 'next/link'
 import AthletesSidebar from '@/app/components/AthletesSidebar'
-import { notifyAssigned, notifyProgramAvailable } from '@/lib/notify'
+import { demanderNotification } from '@/lib/notificationsClient'
 import { cloneTemplateToAthlete } from '@/lib/programTemplates'
 import { getCoachId } from '@/lib/coach'
 
@@ -84,7 +84,7 @@ export default function ProgramsPage() {
       alert('Erreur : ' + error.message)
       return
     }
-    if (next) notifyProgramAvailable(p.id)
+    if (next) demanderNotification({ tous: true, kind: 'program_available', title: p.title, programId: p.id })
   }
 
   const saveFreeSessionsCount = async (p, value) => {
@@ -170,7 +170,7 @@ export default function ProgramsPage() {
       if (!error) setGroupTemplateLinks(prev => [...prev, { group_id: assignGroupId, program_id: assignModal.id }])
     }
 
-    notifyAssigned({ athleteIds: selectedIds, kind: 'program', title: assignModal.title })
+    demanderNotification({ athleteIds: selectedIds, kind: 'program', title: assignModal.title })
     setAssigning(false)
     setAssignDone(true)
   }
