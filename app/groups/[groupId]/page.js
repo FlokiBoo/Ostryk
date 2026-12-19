@@ -7,7 +7,7 @@ import { UsersThree, User, CalendarBlank, PencilSimple, NotePencil, ClipboardTex
 import { supabase } from '@/lib/supabase'
 import AthletesSidebar from '@/app/components/AthletesSidebar'
 import { getCoachId } from '@/lib/coach'
-import { notifyAssigned } from '@/lib/notify'
+import { demanderNotification } from '@/lib/notificationsClient'
 import { cloneTemplateToAthlete } from '@/lib/programTemplates'
 import { copieExercice } from '@/lib/copieExercice'
 import PanneauSeanceGroupe from '@/app/components/coach/PanneauSeanceGroupe'
@@ -85,7 +85,7 @@ async function copyProgramToAthletes(sourceProgram, targetAthleteIds, { coachId,
       }
     }
   }
-  notifyAssigned({ athleteIds: targetAthleteIds, kind: 'program', title: sourceProgram.title })
+  demanderNotification({ athleteIds: targetAthleteIds, kind: 'program', title: sourceProgram.title })
 }
 
 export default function GroupDetailPage({ params }) {

@@ -9,7 +9,7 @@ import {
 import { supabase } from '@/lib/supabase'
 import Link from 'next/link'
 import { getCoachId } from '@/lib/coach'
-import { notifyAssigned } from '@/lib/notify'
+import { demanderNotification } from '@/lib/notificationsClient'
 import { coachingHref } from '@/lib/coachingHref'
 import ActivityTypeSelect from '@/app/components/ActivityTypeSelect'
 import { copieExercice } from '@/lib/copieExercice'
@@ -200,7 +200,7 @@ export default function MicrocyclesBlock({ athleteId, athleteToken }) {
       }
     }
 
-    notifyAssigned({ athleteIds: selectedIds, kind: 'program', title: assignModal.title })
+    demanderNotification({ athleteIds: selectedIds, kind: 'program', title: assignModal.title })
     setAssigning(false)
     setAssignDone(true)
   }
