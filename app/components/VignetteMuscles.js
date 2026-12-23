@@ -1,36 +1,31 @@
-import { FRONT_MUSCLES, BACK_MUSCLES, FRONT_VIEWBOX, BACK_VIEWBOX } from '@/app/data/bodyMap'
 import { parseMusclesFromText } from '@/app/components/CelebrationModal'
+import { MUSCLE_GROUPS } from '@/app/components/MuscleAnatomyDiagram'
+import { VignetteSilhouette, articulationsDepuisTexte } from '@/app/components/Silhouette'
 
-// Vignette fixe d'un mouvement : silhouette grise de face et de dos, muscles travaillés en rouge.
-// Dessinée à partir du schéma anatomique déjà présent dans l'appli (body-muscles, Apache 2.0) :
-// pas de banque d'images sous licence. Les GIF animés de Gym visual ont été écartés pour ça.
-const GRIS = '#CFCFCF'
-const CONTOUR = '#A3A3A3'
-const ROUGE = '#E0352B'
+const GROUPE_PAR_LIBELLE = Object.fromEntries(MUSCLE_GROUPS.map(g => [g.label.toLowerCase(), g.key]))
 
-// Mêmes sources que musclesDeLaSeance (Seance.js) : groupes « focus » choisis par le coach, puis
-// ceux déduits du texte libre `muscles` du mouvement.
-export function groupesDuMouvement(muscles, focusGroups) {
-  const focus = focusGroups ? focusGroups.split(',').map(g => g.trim()).filter(Boolean) : []
-  return [...new Set([...focus, ...parseMusclesFromText(muscles || '')])]
+// Libellé exact d'abord : la recherche par mots-clés confond « Avant-bras » avec biceps (« bras ») et
+// « Deltoïde postérieur » avec tout le deltoïde.
+const groupesDuLibelle = (libelle) => {
+  const exact = GROUPE_PAR_LIBELLE[libelle.trim().toLowerCase()]
+  return exact ? [exact] : parseMusclesFromText(libelle)
 }
 
-function Vue({ liste, viewBox, groupes, hauteur }) {
-  return (
-    <svg viewBox={viewBox} style={{ height: hauteur, width: 'auto', display: 'block' }} aria-hidden="true">
-      {liste.map(m => (
-        <path key={m.id} d={m.path} fill={m.group && groupes.includes(m.group) ? ROUGE : GRIS}
-          stroke={CONTOUR} strokeWidth="0.15" strokeLinejoin="round" />
-      ))}
-    </svg>
-  )
+// Groupes « focus » choisis par le coach s'il y en a, sinon le premier muscle du texte = principal ;
+// tous les autres sont secondaires.
+export function groupesDuMouvement(muscles, focusGroups, joints) {
+  const focus = (focusGroups || '').split(',').map(g => g.trim()).filter(Boolean)
+  const parLibelle = (muscles || '').split(',').filter(m => m.trim()).map(groupesDuLibelle)
+  const principaux = focus.length ? focus : (parLibelle[0] || [])
+  const secondaires = [...new Set(parLibelle.flat())].filter(g => !principaux.includes(g))
+  const articulations = principaux.length ? [] : articulationsDepuisTexte(joints)
+  return { principaux, secondaires, articulations }
 }
 
-export default function VignetteMuscles({ groupes, hauteur = 44 }) {
-  return (
-    <span style={{ display: 'flex', gap: 1 }}>
-      <Vue liste={FRONT_MUSCLES} viewBox={FRONT_VIEWBOX} groupes={groupes} hauteur={hauteur} />
-      <Vue liste={BACK_MUSCLES} viewBox={BACK_VIEWBOX} groupes={groupes} hauteur={hauteur} />
-    </span>
-  )
+export function aUneVignette(groupes) {
+  return groupes.principaux.length > 0 || groupes.articulations.length > 0
+}
+
+export default function VignetteMuscles({ groupes, taille = 48 }) {
+  return <VignetteSilhouette {...groupes} taille={taille} />
 }

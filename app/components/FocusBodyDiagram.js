@@ -1,36 +1,8 @@
 'use client'
 
 import { Target } from '@phosphor-icons/react'
-import { FRONT_MUSCLES, BACK_MUSCLES, FRONT_VIEWBOX, BACK_VIEWBOX } from '@/app/data/bodyMap'
 import { MUSCLE_GROUPS } from './MuscleAnatomyDiagram'
-
-const NEUTRAL = '#E8C9AE'
-const STROKE = '#C9A47E'
-const HIGHLIGHT = '#EF4444'
-
-function BodySVG({ view, width, groups }) {
-  const isFront = view === 'front'
-  const list = isFront ? FRONT_MUSCLES : BACK_MUSCLES
-  const viewBox = isFront ? FRONT_VIEWBOX : BACK_VIEWBOX
-
-  return (
-    <svg viewBox={viewBox} style={{ width, height: 'auto' }}>
-      {list.map(m => (
-        <path
-          key={m.id}
-          d={m.path}
-          fill={m.group && groups.includes(m.group) ? HIGHLIGHT : NEUTRAL}
-          stroke={STROKE}
-          strokeWidth="0.15"
-          strokeLinejoin="round"
-        />
-      ))}
-      <text x={isFront ? 17.5 : 54.5} y="91.5" textAnchor="middle" fontSize="2.4" fill={STROKE} fontWeight="700" fontFamily="sans-serif" letterSpacing="0.3">
-        {isFront ? 'AVANT' : 'ARRIÈRE'}
-      </text>
-    </svg>
-  )
-}
+import Silhouette from './Silhouette'
 
 export default function FocusBodyDiagram({ groups = [], onClose }) {
   const labels = MUSCLE_GROUPS.filter(g => groups.includes(g.key)).map(g => g.label)
@@ -47,8 +19,8 @@ export default function FocusBodyDiagram({ groups = [], onClose }) {
         </div>
 
         <div style={{ display: 'flex', justifyContent: 'center', gap: 16 }}>
-          <BodySVG view="front" width={150} groups={groups} />
-          <BodySVG view="back" width={150} groups={groups} />
+          <Silhouette vue="face" principaux={groups} largeur={150} />
+          <Silhouette vue="dos" principaux={groups} largeur={150} />
         </div>
 
         <button onClick={onClose} style={{

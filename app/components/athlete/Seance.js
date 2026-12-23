@@ -5,15 +5,14 @@ import { lirePrescription, MESURES, mesuresDeLigne, valeursSerie, valeurFaite, s
 import TexteRiche from '@/app/components/TexteRiche'
 import { cleExercice } from '@/lib/historiqueExercice'
 import Toast from '@/app/components/Toast'
-import { parseMusclesFromText, randomCitation, BodySVG } from '@/app/components/CelebrationModal'
-import { COLOR_BY_GROUP } from '@/app/components/MuscleAnatomyDiagram'
+import { parseMusclesFromText, randomCitation } from '@/app/components/CelebrationModal'
 import { shareCardImage } from '@/lib/shareCard'
 import { programmerFinRepos, annulerFinRepos } from '@/lib/reposNotification'
 import { MinuteurProvider, useMinuteur } from './MinuteurSeance'
 import SectionTexteVideo, { FenetreVideo } from '@/app/components/SectionTexteVideo'
 import { sectionDeSeance } from '@/lib/sectionsTexte'
-import { groupesDuMouvement } from '@/app/components/VignetteMuscles'
-import VignettePosture, { aUneVignette } from '@/app/components/VignettePosture'
+import VignetteMuscles, { groupesDuMouvement, aUneVignette } from '@/app/components/VignetteMuscles'
+import Silhouette, { TERRACOTTA, TERRACOTTA_PALE } from '@/app/components/Silhouette'
 
 /*
   Écran de séance (maquette Seance.jsx) — étape 1 : mode client, blocs uniquement (échauffement,
@@ -177,7 +176,7 @@ function construireBlocs(session) {
           // Coach uniquement (lot A9) : l'API sportif ne l'envoie jamais.
           note_privee: e.private_coach_note || '',
           video_url: e.video_url || null,
-          groupes: groupesDuMouvement(e.movement_muscles, e.movement_focus_groups),
+          groupes: groupesDuMouvement(e.movement_muscles, e.movement_focus_groups, e.movement_joints),
           prescriptions,
         }
       }),
@@ -469,11 +468,11 @@ function Champ({ exercice, champ, valeur, prevu = null, suffixe, onPas, onSaisie
 // une case par mesure prescrite. Le remplacement (coach) est replié derrière « ⋯ » : c'est ce qui
 // permet à un biset ou un triset de tenir sur l'écran sans défiler. La note du sportif est une par
 // exercice, pas par tour : la même s'affiche à chaque tour.
-// Vignette fixe (posture du mouvement, muscles travaillés en rouge) : elle aide à reconnaître le
+// Vignette fixe (silhouette, muscles travaillés en terracotta) : elle aide à reconnaître le
 // mouvement d'un coup d'œil. Le clic mène à la vidéo YouTube du coach.
 function Vignette({ exercice, onVideo }) {
   const cadre = { flex: 'none', marginRight: 4, padding: 1, border: `1px solid ${T.bordure}`, borderRadius: 9, background: '#fff' }
-  const image = <VignettePosture nom={exercice.nom} groupes={exercice.groupes} />
+  const image = <VignetteMuscles groupes={exercice.groupes} />
   if (!exercice.video_url) return <span style={cadre}>{image}</span>
   return (
     <button type="button" aria-label={`Vidéo de ${exercice.nom}`} onClick={() => onVideo(exercice)} style={{ ...cadre, cursor: 'pointer' }}>
@@ -500,7 +499,7 @@ function CarteExercice({ exercice, valeur, prevus = {}, noteSerie = null, onPas,
   return (
     <div style={{ background: T.blanc, borderRadius: 12, padding: '6px 8px 8px 10px' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-        {exercice.groupes && aUneVignette(exercice.nom, exercice.groupes) ? <Vignette exercice={exercice} onVideo={onVideo} /> : null}
+        {exercice.groupes && aUneVignette(exercice.groupes) ? <Vignette exercice={exercice} onVideo={onVideo} /> : null}
         {exercice.code ? <span style={{ background: T.texteSec, color: T.blanc, borderRadius: 100, fontSize: 11, padding: '2px 7px', flex: 'none', marginRight: 2 }}>{exercice.code}</span> : null}
         <span title={exercice.nom} style={{ fontSize: 13, lineHeight: 1.3, flex: 1, minWidth: 0, overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' }}>{exercice.nom}</span>
         {exercice.tempo ? (
@@ -626,13 +625,12 @@ function Repos({ secondes, chrono }) {
   )
 }
 
-// Silhouette avant / arrière colorée groupe par groupe (même code couleur que l'écran « Bravo ! »
-// du sportif), les secondaires en teinte atténuée, puis la légende.
+// Silhouette face / dos, principaux en terracotta et secondaires plus pâles, puis la légende.
 function Muscles({ muscles, largeur = 120, fond = T.blanc }) {
   if (!muscles.principaux.length) return null
   const pastille = (m, principal) => (
     <span key={m} style={{ display: 'inline-flex', alignItems: 'center', gap: 5, background: principal ? T.sable : 'transparent', border: `1px solid ${T.bordure}`, borderRadius: 100, fontSize: 11, padding: '2px 9px 2px 4px', color: T.texte }}>
-      <span style={{ width: 11, height: 11, borderRadius: '50%', background: COLOR_BY_GROUP[m] || T.muted, opacity: principal ? 1 : 0.45, flex: 'none' }} />
+      <span style={{ width: 11, height: 11, borderRadius: '50%', background: principal ? TERRACOTTA : TERRACOTTA_PALE, flex: 'none' }} />
       {libelleMuscle(m)}
     </span>
   )
@@ -640,8 +638,8 @@ function Muscles({ muscles, largeur = 120, fond = T.blanc }) {
     <div style={{ background: fond, borderRadius: 12, padding: 12 }}>
       <p style={{ fontFamily: TITRE, fontSize: 12, color: T.bordeaux, margin: '0 0 8px' }}>Muscles travaillés</p>
       <div style={{ display: 'flex', justifyContent: 'center', gap: 10, marginBottom: 10 }}>
-        <BodySVG active={muscles.principaux} secondary={muscles.secondaires} view="front" width={largeur} />
-        <BodySVG active={muscles.principaux} secondary={muscles.secondaires} view="back" width={largeur} />
+        <Silhouette vue="face" {...muscles} largeur={largeur} />
+        <Silhouette vue="dos" {...muscles} largeur={largeur} />
       </div>
       <p style={{ fontSize: 11, color: T.texteSec, margin: '0 0 5px' }}>Principaux</p>
       <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap', marginBottom: muscles.secondaires.length ? 9 : 0 }}>

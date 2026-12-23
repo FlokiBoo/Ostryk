@@ -54,7 +54,7 @@ export async function GET(request, { params }) {
   // Bibliothèque récupérée en entier (petit volume) plutôt que filtrée par .in('name', …), qui
   // est sensible à la casse côté Postgres et raterait silencieusement un nom mal accordé.
   // Bibliothèque commune + mouvements privés de son propre coach, pas ceux des autres coachs.
-  const bibliotheque = supabaseAdmin.from('movements').select('id, name, youtube_url, video_url, muscles, focus_groups')
+  const bibliotheque = supabaseAdmin.from('movements').select('id, name, youtube_url, video_url, muscles, focus_groups, joints')
   const [{ data: progs }, { data: comps }, { data: logs }, { data: objectives }, { data: noteBlocks }, { data: exoSets }, { data: trackedMovs }, { data: circuitLogsData }, { data: leaderRows }, { data: coachDuSportif }, { data: movsBiblio }] = await Promise.all([
     supabaseAdmin.from('programs')
       .select('*, program_sessions(*, program_exercises(*))')
@@ -140,7 +140,7 @@ export async function GET(request, { params }) {
 
   const hasExercises = (finalProgs || []).some(p => (p.program_sessions || []).some(s => (s.program_exercises || []).some(e => e.name)))
   const hasSections = (finalProgs || []).some(p => (p.program_sessions || []).some(s => s.warmup_content || s.cooldown_content))
-  let movieMap = {}, musclesMap = {}, focusGroupsMap = {}
+  let movieMap = {}, musclesMap = {}, focusGroupsMap = {}, jointsMap = {}
   let movs = []
   if (hasExercises || hasSections) {
     movs = movsBiblio || []
@@ -148,6 +148,7 @@ export async function GET(request, { params }) {
       movieMap[m.name.trim().toLowerCase()] = m.youtube_url
       if (m.muscles) musclesMap[m.name.trim().toLowerCase()] = m.muscles
       if (m.focus_groups) focusGroupsMap[m.name.trim().toLowerCase()] = m.focus_groups
+      if (m.joints) jointsMap[m.name.trim().toLowerCase()] = m.joints
     })
   }
 
@@ -188,7 +189,7 @@ export async function GET(request, { params }) {
 
   return NextResponse.json(
     {
-      athlete: responseAthlete, programs: programsWithSections, mouvementsSections, completions: comps || [], exerciseLogs: logs || [], movieMap, musclesMap, focusGroupsMap,
+      athlete: responseAthlete, programs: programsWithSections, mouvementsSections, completions: comps || [], exerciseLogs: logs || [], movieMap, musclesMap, focusGroupsMap, jointsMap,
       objectives: objectives || [], noteBlocks: noteBlocks || [], exerciseSets: exoSets || [],
       raceKnown, trackedMovements, isCoach, isGroupLeader, circuitLogs: circuitLogsData || [],
     },

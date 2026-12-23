@@ -1,9 +1,9 @@
 'use client'
 
 import { useState, useRef } from 'react'
-import { FRONT_MUSCLES, BACK_MUSCLES, FRONT_VIEWBOX, BACK_VIEWBOX } from '@/app/data/bodyMap'
 import { shareCardImage } from '@/lib/shareCard'
-import { MUSCLE_GROUPS, COLOR_BY_GROUP } from './MuscleAnatomyDiagram'
+import { MUSCLE_GROUPS } from './MuscleAnatomyDiagram'
+import Silhouette, { TERRACOTTA } from './Silhouette'
 
 const MUSCLE_MAP = {
   'pectoraux':       ['pec', 'poitrine', 'chest', 'pectoral'],
@@ -70,39 +70,6 @@ export function parseMusclesFromText(text) {
     if (keywords.some(k => lower.includes(k))) active.add(group)
   }
   return [...active]
-}
-
-const NEUTRAL = '#E8C9AE'
-const STROKE  = '#C9A47E'
-
-// Schéma anatomique adapté de "body-muscles" (Ivan Vulović, Apache 2.0)
-// https://github.com/vulovix/body-muscles
-// Même code couleur/numérotation que MuscleAnatomyDiagram (Tips) : chaque groupe travaillé
-// garde sa couleur dédiée au lieu d'un simple surlignage binaire.
-// secondary : groupes sollicités en second, même couleur atténuée. Exporté pour Seance.js.
-export function BodySVG({ active, secondary = [], view, width = 130 }) {
-  const isFront = view === 'front'
-  const list = isFront ? FRONT_MUSCLES : BACK_MUSCLES
-  const viewBox = isFront ? FRONT_VIEWBOX : BACK_VIEWBOX
-
-  return (
-    <svg viewBox={viewBox} style={{ width, height: 'auto' }}>
-      {list.map(m => (
-        <path
-          key={m.id}
-          d={m.path}
-          fill={m.group && (active.includes(m.group) || secondary.includes(m.group)) ? (COLOR_BY_GROUP[m.group] || NEUTRAL) : NEUTRAL}
-          fillOpacity={m.group && !active.includes(m.group) && secondary.includes(m.group) ? 0.4 : 1}
-          stroke={STROKE}
-          strokeWidth="0.15"
-          strokeLinejoin="round"
-        />
-      ))}
-      <text x={isFront ? 17.5 : 54.5} y="91.5" textAnchor="middle" fontSize="2.4" fill={STROKE} fontWeight="700" fontFamily="sans-serif" letterSpacing="0.3">
-        {isFront ? 'AVANT' : 'ARRIÈRE'}
-      </text>
-    </svg>
-  )
 }
 
 // citation : imposée par le coach quand il partage le récapitulatif d'une séance coachée (Seance.js,
@@ -176,15 +143,13 @@ export default function CelebrationModal({ tonnage, muscles, records = [], citat
               Muscles travaillés
             </div>
             <div style={{ display: 'flex', justifyContent: 'center', gap: 12, marginBottom: 16 }}>
-              <BodySVG active={muscles} view="front" />
-              <BodySVG active={muscles} view="back" />
+              <Silhouette vue="face" principaux={muscles} />
+              <Silhouette vue="dos" principaux={muscles} />
             </div>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, justifyContent: 'center', marginBottom: 18 }}>
               {MUSCLE_GROUPS.filter(g => muscles.includes(g.key)).map(g => (
-                <span key={g.key} style={{ display: 'flex', alignItems: 'center', gap: 6, background: 'var(--bg2)', border: '1px solid var(--border)', borderRadius: 20, padding: '3px 10px 3px 3px' }}>
-                  <span style={{ width: 18, height: 18, borderRadius: '50%', background: g.color, color: '#fff', fontSize: 10, fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                    {g.n}
-                  </span>
+                <span key={g.key} style={{ display: 'flex', alignItems: 'center', gap: 6, background: 'var(--bg2)', border: '1px solid var(--border)', borderRadius: 20, padding: '3px 10px 3px 6px' }}>
+                  <span style={{ width: 11, height: 11, borderRadius: '50%', background: TERRACOTTA, flexShrink: 0 }} />
                   <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--text)' }}>{g.label}</span>
                 </span>
               ))}
