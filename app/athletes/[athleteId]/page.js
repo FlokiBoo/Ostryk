@@ -9,6 +9,7 @@ import CreerProgrammeClient from '@/app/components/coach/CreerProgrammeClient'
 import LiensInvitation from '@/app/components/coach/LiensInvitation'
 import LancerCoachingModal from '@/app/components/coach/LancerCoachingModal'
 import Seance, { sessionProgressKey } from '@/app/components/athlete/Seance'
+import { CorpsFemme } from '@/app/components/Silhouette'
 import { sectionDeSeance } from '@/lib/sectionsTexte'
 import { historiqueParExercice } from '@/lib/historiqueExercice'
 import { lirePrescription, valeursSerie, valeursFaites } from '@/lib/mesuresSerie'
@@ -212,6 +213,7 @@ async function chargerFiche(athleteId) {
       athlete: {
         id: athlete.id,
         nom: athlete.name || 'Client',
+        femme: athlete.sex === 'F',
         is_1to1_client: !!athlete.is_1to1_client,
         token: athlete.token || null,
         compteActive: !!athlete.auth_user_id,
@@ -284,6 +286,7 @@ export default function FicheSportifPage() {
       <CoachingSeance
         athleteId={athleteId}
         athleteNom={data.athlete.nom}
+        femme={data.athlete.femme}
         brute={brute}
         setsInitiaux={data.brut.setsParExercice}
         historiqueSource={data.brut.historique}
@@ -306,6 +309,7 @@ export default function FicheSportifPage() {
         <CoachingSeance
           athleteId={athleteId}
           athleteNom={data.athlete.nom}
+          femme={data.athlete.femme}
           brute={data.brut.sessionsParId[seance.id]}
           setsInitiaux={data.brut.setsParExercice}
           historiqueSource={data.brut.historique}
@@ -358,7 +362,7 @@ export default function FicheSportifPage() {
 
 // Écran de coaching en présentiel : l'écran de séance du sportif (Seance.js) en mode coach, branché
 // directement sur Supabase (le coach est en ligne, face à son sportif — pas de file hors ligne).
-function CoachingSeance({ athleteId, athleteNom, brute, setsInitiaux, historiqueSource, dejaFaite, onFermer, onTerminee }) {
+function CoachingSeance({ athleteId, athleteNom, femme, brute, setsInitiaux, historiqueSource, dejaFaite, onFermer, onTerminee }) {
   // Saisies passées du sportif sur chaque mouvement (bouton ↺ de chaque exercice). La séance en
   // cours est exclue : ses séries vivent dans exerciseSets et sont déjà sous les yeux.
   const historique = useMemo(
@@ -598,7 +602,7 @@ function CoachingSeance({ athleteId, athleteNom, brute, setsInitiaux, historique
   if (!session) return <div style={{ padding: 24, color: 'var(--text3)' }}>Chargement…</div>
 
   return (
-    <>
+    <CorpsFemme.Provider value={femme}>
     {horsLigne && enAttente > 0 ? (
       <div role="status" style={{
         position: 'fixed', top: 'calc(env(safe-area-inset-top) + 8px)', left: '50%', transform: 'translateX(-50%)', zIndex: 1000,
@@ -626,6 +630,6 @@ function CoachingSeance({ athleteId, athleteNom, brute, setsInitiaux, historique
       onCreerSuivante={creerSuivante}
       onQuitter={onFermer}
     />
-    </>
+    </CorpsFemme.Provider>
   )
 }

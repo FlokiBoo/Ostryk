@@ -7,6 +7,7 @@ import { supabase } from '@/lib/supabase'
 import CelebrationModal, { parseMusclesFromText } from '@/app/components/CelebrationModal'
 import MuscleAnatomyDiagram, { MUSCLE_GROUPS } from '@/app/components/MuscleAnatomyDiagram'
 import FocusBodyDiagram from '@/app/components/FocusBodyDiagram'
+import { CorpsFemme } from '@/app/components/Silhouette'
 import Toast from '@/app/components/Toast'
 import SubscriptionScreen from '@/app/components/athlete/SubscriptionScreen'
 import { SUBSCRIPTION_TIERS, FREE_SESSIONS_DEFAULT, SUBSCRIPTIONS_ENABLED } from '@/lib/subscriptionTiers'
@@ -1352,7 +1353,7 @@ function AthleteView({ params }) {
     const playerActive = !!focusSession && playerStarted && isOwnAthleteSession && !focusSessionHasRun
 
     const workoutContent = (
-      <>
+      <CorpsFemme.Provider value={athlete.sex === 'F'}>
         {/* L'écran de séance (Seance.js) a son propre en-tête (retour + titre) : pas de doublon. */}
         {!playerActive && (
         <div style={{ background: 'var(--bg)', borderBottom: '1px solid var(--border)', padding: '14px 16px', display: 'flex', alignItems: 'center', gap: 10, position: 'sticky', top: 0, zIndex: 10 }}>
@@ -1451,7 +1452,7 @@ function AthleteView({ params }) {
         )}
         <Toast message={toast} show={!!toast} onDone={() => setToast(null)} />
         <Toast message={exerciseToast} show={!!exerciseToast} onDone={() => setExerciseToast(null)} position="top" />
-      </>
+      </CorpsFemme.Provider>
     )
 
     if (runningTimer) {
@@ -1470,6 +1471,7 @@ function AthleteView({ params }) {
   }
 
   return (
+    <CorpsFemme.Provider value={athlete.sex === 'F'}>
     <div style={{ maxWidth: isNative ? 'none' : 480, margin: '0 auto', minHeight: '100svh', background: 'var(--bg2)', paddingBottom: 90 }}>
 
       {/* Header */}
@@ -1686,6 +1688,7 @@ function AthleteView({ params }) {
 
       <Toast message={toast} show={!!toast} onDone={() => setToast(null)} />
     </div>
+    </CorpsFemme.Provider>
   )
 }
 

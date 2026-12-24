@@ -1,6 +1,13 @@
+'use client'
+
+import { createContext, useContext } from 'react'
+
 // Silhouette anatomique : un corps ivoire (face ou dos) sur lequel on superpose un calque terracotta
 // par groupe musculaire (public/anatomie/*.webp). Les secondaires sont le même calque, atténué.
 // Dessin de base : js-rich-body-highlighter (licence MIT), recoloré à la charte.
+// Corps affiché : femme si le profil du sportif l'indique (athletes.sex = 'F'), sinon homme.
+export const CorpsFemme = createContext(false)
+
 export const TERRACOTTA = '#C45E3A'
 export const TERRACOTTA_PALE = '#E2A484'
 
@@ -58,6 +65,20 @@ const CADRES = {
   jambes: { zoom: 1.6, haut: 67 },
 }
 
+// Mêmes repères sur le corps de femme : épaules plus étroites, bras plus écartés du tronc.
+const POINTS_FEMME = {
+  cou: { face: [[50, 14]] },
+  épaules: { face: [[31, 23], [69, 23]] },
+  coudes: { face: [[31, 37], [69, 37]] },
+  poignets: { face: [[18, 49], [82, 49]] },
+  mains: { face: [[14, 54], [86, 54]] },
+  'colonne vertébrale': { dos: [[50, 24], [50, 32], [50, 39]] },
+  hanches: { face: [[36, 48], [64, 48]] },
+  genoux: { face: [[38, 69], [62, 69]] },
+  chevilles: { face: [[37, 90], [63, 90]] },
+  pieds: { face: [[36, 95], [64, 95]] },
+}
+
 const cleArticulation = (a) => a.trim().toLowerCase().replace(/-/g, ' ')
 
 export function articulationsDepuisTexte(texte) {
@@ -67,19 +88,22 @@ export function articulationsDepuisTexte(texte) {
 const image = { position: 'absolute', inset: 0, width: '100%', height: '100%', display: 'block' }
 
 export default function Silhouette({ vue = 'face', principaux = [], secondaires = [], articulations = [], largeur = 130 }) {
+  const femme = useContext(CorpsFemme)
+  const dossier = femme ? '/anatomie/femme' : '/anatomie'
+  const points = femme ? POINTS_FEMME : POINTS
   const calques = (groupes) => [...new Set(groupes.flatMap(g => CALQUES[g]?.[vue] || []))]
   const forts = calques(principaux)
   const pales = calques(secondaires).filter(c => !forts.includes(c))
   const cercles = [
     ...articulations,
     ...[...principaux, ...secondaires].flatMap(g => CALQUES[g]?.points || []),
-  ].flatMap(a => POINTS[a]?.[vue] || [])
+  ].flatMap(a => points[a]?.[vue] || [])
   return (
     <span aria-hidden="true" style={{ position: 'relative', display: 'block', width: largeur, height: largeur * HAUTEUR / LARGEUR, flex: 'none' }}>
       {/* eslint-disable @next/next/no-img-element -- calques superposés déjà compressés, next/image n'apporte rien */}
-      <img src={`/anatomie/${vue}-corps.webp`} alt="" style={image} />
-      {pales.map(c => <img key={c} src={`/anatomie/${vue}-${c}.webp`} alt="" style={{ ...image, opacity: 0.45 }} />)}
-      {forts.map(c => <img key={c} src={`/anatomie/${vue}-${c}.webp`} alt="" style={image} />)}
+      <img src={`${dossier}/${vue}-corps.webp`} alt="" style={image} />
+      {pales.map(c => <img key={c} src={`${dossier}/${vue}-${c}.webp`} alt="" style={{ ...image, opacity: 0.45 }} />)}
+      {forts.map(c => <img key={c} src={`${dossier}/${vue}-${c}.webp`} alt="" style={image} />)}
       {/* eslint-enable @next/next/no-img-element */}
       {cercles.map(([x, y]) => (
         <span key={`${x}-${y}`} style={{
